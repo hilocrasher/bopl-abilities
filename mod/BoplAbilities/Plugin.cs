@@ -3,6 +3,7 @@ using BepInEx.Logging;
 using BoplAbilities.Abilities;
 using BoplAbilities.Arena;
 using BoplAbilities.Core;
+using BoplAbilities.Online;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,7 +20,7 @@ namespace BoplAbilities
     {
         public const string Id = "boplabilities";
         public const string Name = "BoplAbilities";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
 
         internal static ManualLogSource Log = null!;
 
@@ -27,6 +28,7 @@ namespace BoplAbilities
         {
             Log = Logger;
             Tuning.Load(Config);
+            Fingerprint.ReadSettings(Config);
 
             var harmony = new Harmony(Id);
             harmony.PatchAll(typeof(MatchmakingBlock));
@@ -39,6 +41,10 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(Hulk.Touch));
             harmony.PatchAll(typeof(Hulk.NotFood));
             harmony.PatchAll(typeof(Hulk.TooHeavy));
+            harmony.PatchAll(typeof(SyncCheck.Begin));
+            harmony.PatchAll(typeof(SyncCheck.Send));
+            harmony.PatchAll(typeof(SyncCheck.Check));
+            ModMatch.Install();
             if (Tuning.ArenaEnabled) TestArena.Install(harmony);
             if (Tuning.MacFocusEnabled) SceneManager.sceneLoaded += WindowIsUp;
 

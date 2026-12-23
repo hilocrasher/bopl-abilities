@@ -29,7 +29,9 @@ namespace BoplAbilities.SelfTest
                 ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowtable", BowScenarios.Table2),
                 ("mjolnirlooks", MjolnirScenarios.Looks), ("mjolnir", MjolnirScenarios.Table), ("mjolnirtable", MjolnirScenarios.Table2),
                 ("hulklooks", HulkScenarios.Looks), ("hulk", HulkScenarios.Basics), ("hulktable", HulkScenarios.Table),
-                ("sync", Sync), ("end", RoundEnd),
+                ("revival", LifeScenarios.Revival), ("friends", LifeScenarios.Friends), ("trail", LifeScenarios.Trail), ("platforms", LifeScenarios.Platforms), ("sudden", LifeScenarios.SuddenDeath), ("rounds", LifeScenarios.RoundEnds),
+                ("clash1", () => LifeScenarios.Clash(0, 2)), ("clash2", () => LifeScenarios.Clash(2, 4)), ("clash3", () => LifeScenarios.Clash(4, 6)),
+                ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd),
             };
             // An empty list means everything.
             string wanted = System.IO.File.Exists(PartsFile) ? System.IO.File.ReadAllText(PartsFile).Trim() : "";

@@ -25,14 +25,14 @@ namespace BoplAbilities.SelfTest
         private static void Load(Tip tip) => AccessTools.Property(typeof(HawkeyeBow), "Next").SetValue(Bow, tip);
 
         /// <summary>One fully drawn shot. Returns right after the arrow left.</summary>
-        private static IEnumerator Fire(Tip tip, Vec2 aim, int hold = 75)
+        internal static IEnumerator Fire(Tip tip, Vec2 aim, int hold = 75)
         {
             Load(tip);
             Aim = Vec2.NormalizedSafe(aim); Button = 1; yield return hold; Button = 0; yield return 2;
         }
 
         /// <summary>Puts a flying arrow somewhere without the bow.</summary>
-        private static BoplBody Loose(Tip tip, Vec2 at, Vec2 speed)
+        internal static BoplBody Loose(Tip tip, Vec2 at, Vec2 speed)
         {
             BoplBody made = null!;
             var arrows = (BoplBody[])AccessTools.Field(typeof(HawkeyeBow), "Arrows").GetValue(null);
@@ -140,8 +140,9 @@ namespace BoplAbilities.SelfTest
             Check(trail >= 6, $"Fire leaves a trail ({trail} clouds)"); yield return 60;
             Check(Count<FlammableSmoke>() >= trail, "and doesn't light its own trail");
             yield return WaitFor(() => IsSlime(Me), 60);
-            yield return Fire(Tip.Fire, At(0.2, 1)); yield return 200;
-            int left = Object.FindObjectsOfType<FlammableSmoke>().Count(s => !s.IsDestroyed && s.GetComponent<TrailMark>().Shot == Bow.ShotNumber - 2);
+            yield return Fire(Tip.Fire, At(0.2, 1));
+            int OldClouds() => Object.FindObjectsOfType<FlammableSmoke>().Count(s => !s.IsDestroyed && s.GetComponent<TrailMark>().Shot == Bow.ShotNumber - 2);
+            yield return 60; yield return WaitFor(() => OldClouds() == 0, 400); int left = OldClouds();
             TrailState();
             Check(left == 0, $"the next Fire arrow lights the old trail ({left} old clouds left)");
             yield return Stage(OverWater, Away, pin: OverWater);

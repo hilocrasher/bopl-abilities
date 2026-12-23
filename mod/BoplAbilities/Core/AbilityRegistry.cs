@@ -26,6 +26,9 @@ namespace BoplAbilities.Core
         };
 
         private static Transform? shelf;
+        private static bool added;
+
+        internal static System.Collections.Generic.IEnumerable<string> Names => All.Select(a => a.name);
 
         internal static bool IsOurs(string name) => All.Any(a => string.Equals(a.name, name, StringComparison.OrdinalIgnoreCase));
 
@@ -48,11 +51,13 @@ namespace BoplAbilities.Core
         private static void Postfix()
         {
             var list = SteamManager.instance.abilityIcons;
-            if (list.IndexOf(All[0].name) >= 0) return;
+            if (added) return;
+            added = true;
             try
             {
                 Artwork.Load(list.sprites[2].sprite);
-                foreach (var (name, create) in All) Add(list, name, create());
+                foreach (var (name, create) in All)
+                    if (Tuning.IsOn(name)) Add(list, name, create());
                 Plugin.Log.LogInfo($"Abilities added. The list now has {list.sprites.Count} entries.");
             }
             catch (Exception e)

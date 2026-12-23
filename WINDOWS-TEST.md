@@ -15,10 +15,10 @@ Takes about 10 minutes. You need your own Steam copy of Bopl Battle.
 ## Check
 
 - [ ] The game opens from Steam like normal
-- [ ] `BepInEx\LogOutput.log` has a line that says `BoplAbilities 0.2.0 loaded`
+- [ ] `BepInEx\LogOutput.log` has a line that says `BoplAbilities 0.3.0 loaded`
 - [ ] Keyboard, mouse and controller all work
-- [ ] The Repulsor is the last icon in the ability picker
-- [ ] In a local match, it aims, fires and explodes
+- [ ] Six new icons are at the end of the ability picker: Repulsor, Shield, Batons, Hawkeye's Bow, Mjolnir, Hulk Smash
+- [ ] In a local match, each of them works
 - [ ] Public matchmaking says modded games can't join, and inviting a friend still opens a lobby
 
 Send back `BepInEx\LogOutput.log` and anything that looked wrong.

@@ -15,7 +15,7 @@ namespace BoplAbilities.Abilities
         public int shot;
 
         /// <summary>No smoke right at the bow, or the archer would stand in it.</summary>
-        private static readonly Fix CleanStart = (Fix)4L;
+        private static readonly Fix CleanStart = (Fix)6L;
         private static readonly Fix Edge = (Fix)4L;
         private static readonly Fix TipReach = (Fix)0.6;
         private static FlammableSmoke? smoke;

@@ -173,16 +173,7 @@ namespace BoplAbilities.Arena
         private void PrepareStyles()
         {
             if (rounded != null) return;
-            const int size = 32;
-            const float radius = 9f;
-            rounded = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset };
-            for (int i = 0; i < size * size; i++)
-            {
-                float dx = Mathf.Max(0f, radius - Mathf.Min(i % size + 0.5f, size - i % size - 0.5f));
-                float dy = Mathf.Max(0f, radius - Mathf.Min(i / size + 0.5f, size - i / size - 0.5f));
-                rounded.SetPixel(i % size, i / size, new Color(1f, 1f, 1f, Mathf.Clamp01(radius + 0.5f - Mathf.Sqrt(dx * dx + dy * dy))));
-            }
-            rounded.Apply();
+            rounded = Core.RoundedBox.Create(32, 9f);
             box = new GUIStyle { normal = { background = rounded }, border = new RectOffset(10, 10, 10, 10) };
             text = new GUIStyle { alignment = TextAnchor.MiddleCenter, fontSize = 15, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
             heading = new GUIStyle(text) { alignment = TextAnchor.MiddleLeft, fontSize = 16, normal = { textColor = new Color32(0xFF, 0xD1, 0x8A, 0xFF) } };

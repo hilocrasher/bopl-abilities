@@ -226,18 +226,46 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun | Only you can tell | |
 
-## Between the new abilities (not built yet)
+## Between the new abilities
 
 | What should happen | Auto | You |
 |---|---|---|
-| Repulsor and Mjolnir bolts reflect off the Shield | | |
-| Repulsor explosions kill Hulk | | |
-| Lethal arrows kill Hulk | | |
-| Mjolnir bolts kill Hulk | | |
-| A Baton swipe kills Hulk if it lands before touching him | | |
-| Shield against Hulk: both bounce, nobody dies | | |
-| Two Shields bounce off each other | | |
-| Shield kills a Mjolnir player mid-charge | | |
-| A Gravity arrow pulls Shields, arrows and smoke, but not bolts or blasts | | |
-| Repulsor, Batons or Mjolnir light a Fire arrow's trail | | |
-| Batons knock a Shield away, no kill | | |
+| Repulsor and Mjolnir bolts reflect off the Shield | Pass | |
+| Repulsor explosions kill Hulk | Pass | |
+| Lethal arrows kill Hulk | Pass | |
+| Mjolnir bolts kill Hulk | Pass | |
+| A Baton swipe kills Hulk if it lands before touching him | Pass | |
+| Shield against Hulk: both bounce, nobody dies | Pass | |
+| Two Shields bounce off each other | Pass | |
+| Shield kills a Mjolnir player mid-charge | Pass | |
+| A Gravity arrow pulls Shields, arrows and smoke, but not bolts or blasts | Pass for the pull. Bolts and blasts: from the code, not tried | |
+| Repulsor, Batons or Mjolnir light a Fire arrow's trail | Pass. Dashing into it with Batons burns you too | |
+| Batons knock a Shield away, no kill | Pass | |
+
+## Every ability
+
+Tested with all six.
+
+| What should happen | Auto | You |
+|---|---|---|
+| Killed while using it, Revival brings me back normal | Pass | |
+| Two clones both use it and both turn back | Pass | |
+| It hits teammates, like the game's own abilities | Pass | |
+| It rides along on a moving platform (Mjolnir, Bow, Hulk, Shield) | Pass | |
+| The platform is destroyed while I use it | Pass | |
+| It works in Sudden Death | Pass | |
+| The round ends while I use it, and the next one starts normally | Pass | |
+| All 35 other abilities used on me while I'm using it: I always end up normal | Pass, 210 pairs | |
+| Same inputs give exactly the same match | Pass, 9,608 of 9,608 on one Mac | |
+
+## Online
+
+These need two computers. My tests only cover the parts one Mac can check.
+
+| What should happen | Auto | You |
+|---|---|---|
+| Same mods in a friend lobby: a green **Everyone has the same mods** sign | Sign checked, not a real lobby | |
+| A friend without the mod, with another version or other settings: a red sign says who and why | Sign checked, not a real lobby | |
+| A match that comes apart shows **This match is out of sync** | Logic checked, not a real match | |
+| Public matchmaking stays blocked | Not checked | |
+| A full match, Mac against Windows, with every ability | Not possible here | |

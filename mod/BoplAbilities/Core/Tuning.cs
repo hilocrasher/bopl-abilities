@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BepInEx.Configuration;
 using BoplFixedMath;
 
@@ -44,8 +45,16 @@ namespace BoplAbilities.Core
             internal static Fix Cooldown, Lasts, WalkSpeed, JumpStrength, LargestSize, PushedBy, MagnetSlow, DiveSpeed, PoundRange, PoundPush, PoundPlatform, BounceSpeed;
         }
 
+        private static readonly HashSet<string> TurnedOff = new HashSet<string>();
+
+        /// <summary>Abilities that are switched off never enter the game's list, so everyone needs the same switches.</summary>
+        internal static bool IsOn(string ability) => !TurnedOff.Contains(ability);
+
         internal static void Load(ConfigFile file)
         {
+            foreach (string name in AbilityRegistry.Names)
+                if (!file.Bind("Abilities", name.Replace("'", ""), true, "Set to false to take this ability out of the game.").Value) TurnedOff.Add(name);
+
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
                 "Mac only: brings the game to the front once when it opens, because macOS leaves the keyboard with Steam otherwise.").Value;
             ArenaEnabled = file.Bind("Test arena", "Enabled", false,

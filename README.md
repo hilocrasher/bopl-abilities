@@ -10,7 +10,9 @@ Everyone needs their own copy of Bopl Battle on Steam.
 2. Press **Paste friend code**.
 3. Press the slime.
 
-Then invite each other from the game's online menu. Public matchmaking stays off while mods are on.
+Then invite each other from the game's online menu. Everyone presses the slime **before** accepting an invite, because starting the game from Steam always gives the normal game without mods.
+
+Public matchmaking stays off while mods are on.
 
 ## The first time you open it
 

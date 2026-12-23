@@ -17,21 +17,22 @@ test("first start finds the game and has BoplAbilities ready", async t => {
   assert.deepEqual(await readdir(w.game), ["BoplBattle.exe", "BoplBattle_Data"], "nothing in the game folder changes before Play");
 });
 
-test("Play modded installs the loader and mods, and Play vanilla switches them off", async t => {
+test("Play modded installs the loader and mods, but a start from Steam stays the normal game", async t => {
   const w = await world(t);
   await w.launcher.play(true);
   assert.deepEqual(w.platform.launches, [true]);
   assert.equal(await w.read(DLL), "BoplAbilities 0.3.0");
-  assert.match(await w.read("doorstop_config.ini"), /^enabled = true$/m);
+  assert.match(await w.read("doorstop_config.ini"), /^enabled = false$/m);
+  assert.match(await w.read("doorstop_config.ini"), /target_assembly/);
   assert.match(await w.read(CFG), /Cooldown = 3/);
   assert.equal(await w.read("BoplBattle.exe"), "game");
   await w.launcher.play(false);
-  assert.match(await w.read("doorstop_config.ini"), /^enabled = false$/m);
-  assert.match(await w.read("doorstop_config.ini"), /target_assembly/);
+  assert.deepEqual(w.platform.launches, [true, false]);
   assert.equal(await w.read(DLL), "BoplAbilities 0.3.0", "vanilla doesn't uninstall anything");
   assert.equal(w.asked.length, 1, "the loader is downloaded once");
   await w.launcher.play(true);
-  assert.match(await w.read("doorstop_config.ini"), /^enabled = true$/m);
+  assert.deepEqual(w.platform.launches, [true, false, true]);
+  assert.match(await w.read("doorstop_config.ini"), /^enabled = false$/m);
 });
 
 test("vanilla also works before any mods were installed", async t => {

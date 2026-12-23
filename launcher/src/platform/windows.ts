@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { findInSteam, GAME_EXE, GAME_ID } from "../core/game.ts";
+import { MODS_ON } from "../core/loader.ts";
 import { Problem } from "../core/problem.ts";
 import { type Place, type Platform, until } from "./platform.ts";
 import { run, start } from "./run.ts";
@@ -40,11 +41,11 @@ export class Windows implements Platform {
     return false;
   }
 
-  async launch(_place: Place, _modded: boolean, say: (step: string) => void): Promise<void> {
+  async launch(_place: Place, modded: boolean, say: (step: string) => void): Promise<void> {
     const steam = (await this.steamFolders()).map(f => path.join(f, "steam.exe")).find(f => existsSync(f));
     if (!steam) throw new Problem("Steam isn't installed", "Install Steam, sign in, then press Play again.");
     say("Starting through Steam");
-    await start(steam, ["-applaunch", GAME_ID]);
+    await start(steam, ["-applaunch", GAME_ID, ...(modded ? MODS_ON : [])]);
     if (!(await until(() => this.isGameRunning(), 120_000))) throw new Problem("Bopl Battle didn't start", "Check the Steam window for a message, then press Play again.");
   }
 

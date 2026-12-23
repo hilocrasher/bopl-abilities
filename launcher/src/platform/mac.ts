@@ -3,6 +3,7 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import os from "node:os";
 import path from "node:path";
 import { findInSteam, GAME_EXE, GAME_ID } from "../core/game.ts";
+import { MODS_ON } from "../core/loader.ts";
 import { Problem } from "../core/problem.ts";
 import { type Place, type Platform, until, type WineHome } from "./platform.ts";
 import { type Env, run, start } from "./run.ts";
@@ -103,11 +104,12 @@ export class Mac implements Platform {
       }
     }
     say("Opening Bopl Battle");
+    const options = modded ? MODS_ON : [];
     // Starting the game directly, instead of through Steam, also gives it the keyboard right away.
-    await this.startWine(wine, [GAME_EXE], game, { SteamAppId: GAME_ID, SteamGameId: GAME_ID, ...(modded ? { WINEDLLOVERRIDES: "winhttp=n,b" } : {}) });
+    await this.startWine(wine, [GAME_EXE, ...options], game, { SteamAppId: GAME_ID, SteamGameId: GAME_ID, ...(modded ? { WINEDLLOVERRIDES: "winhttp=n,b" } : {}) });
     if (await this.staysOpen(40_000)) return;
     say("Trying through Steam");
-    await this.startWine(wine, [STEAM_EXE, "-applaunch", GAME_ID], prefixOf(wine));
+    await this.startWine(wine, [STEAM_EXE, "-applaunch", GAME_ID, ...options], prefixOf(wine));
     if (!(await this.staysOpen(90_000))) throw new Problem("Bopl Battle didn't start", "Quit and reopen Steam, then press Play again.");
   }
 

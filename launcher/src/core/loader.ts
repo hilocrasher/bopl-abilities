@@ -14,6 +14,8 @@ export const LOADER = {
 
 const NOTE = "BepInEx/launcher-loader.json";
 const SWITCH = "doorstop_config.ini";
+/** Start options that switch the mod loader on for one start only. They win over the file. */
+export const MODS_ON = ["--doorstop-enabled", "true"];
 const needed = ["winhttp.dll", SWITCH, "BepInEx/core/BepInEx.dll", "BepInEx/core/BepInEx.Preloader.dll", "BepInEx/core/0Harmony.dll"];
 
 interface Note { version: string; files: string[] }
@@ -39,23 +41,15 @@ export async function installLoader(game: string, bytes: Uint8Array, backups: Ba
   await writeSafely(path.join(game, NOTE), JSON.stringify({ version: LOADER.version, files: [...files.keys()] } satisfies Note));
 }
 
-/** Turns mods on or off for the next start, without touching anything else. */
-export async function switchLoader(game: string, on: boolean): Promise<void> {
+/** Keeps mods off in the game folder, so a start from Steam is always the normal game. Play modded passes MODS_ON instead. */
+export async function keepLoaderOff(game: string): Promise<void> {
   const file = path.join(game, SWITCH);
   const text = await readFile(file, "utf8").catch(() => undefined);
-  if (text === undefined) {
-    if (on) throw new Problem("The mod loader is missing", "Press Play modded to install it.");
-    return;
-  }
+  if (text === undefined) return;
   const line = /^(\s*enabled\s*=\s*)(true|false)\s*$/im;
   if (!line.test(text)) throw new Problem("The mod loader's settings are damaged", "In Settings, press Remove mods from the game, then Play modded.");
-  const next = text.replace(line, `$1${on}`);
+  const next = text.replace(line, "$1false");
   if (next !== text) await writeSafely(file, next);
-}
-
-export async function isLoaderOn(game: string): Promise<boolean> {
-  const text = await readFile(path.join(game, SWITCH), "utf8").catch(() => "");
-  return /^\s*enabled\s*=\s*true\s*$/im.test(text) && existsSync(path.join(game, "winhttp.dll"));
 }
 
 /** Puts the game back to how Steam installed it. The whole BepInEx folder moves to the backups. */

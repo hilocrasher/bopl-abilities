@@ -4,7 +4,7 @@ One line per cell of the interaction table. **Auto** is my scripted test in the 
 
 ## How to test
 
-1. Start the game, pick **Local**, choose your abilities, and start on your own. A dummy opponent joins you.
+1. Start the game with **Play modded** in the launcher, pick **Local**, choose your abilities, and start on your own. A dummy opponent joins you.
 2. Press **T** for the test arena panel.
 3. Click an object, then click in the level to place it. Right-click stops placing.
 
@@ -312,6 +312,7 @@ These need two computers. My tests only cover the parts one Mac can check.
 | It finds the game inside the Wine wrapper by itself | Pass | |
 | Pressing the slime opens the real game with the mods on | Pass | |
 | **Play vanilla** opens the real game without them | Pass | |
+| Starting the game without the launcher gives the normal game | Pass for starting the game file itself. From Steam's own Play button not tried, Steam was frozen | |
 | The keyboard works right away in a game started by the launcher | The game gets the front window. Typing not tried | |
 | Switching an ability off under **Tune** takes it out of the picker | Pass in two halves: the launcher writes the setting, the game obeys it | |
 | A copied friend code gives a friend the same mods and settings | Pass on one computer | |

@@ -13,6 +13,7 @@ Takes about 10 minutes. You need your own Steam copy of Bopl Battle, with Steam 
 - [ ] It found the game by itself (the slime says "Play modded", not "Find game")
 - [ ] Pressing the slime opens the game, and the launcher then says "Your mods are on"
 - [ ] **Play vanilla** opens the game without the new abilities
+- [ ] Starting the game from Steam itself also opens it without the new abilities
 - [ ] Pressing the slime again brings them back
 - [ ] The word Wine shows up nowhere
 - [ ] **Copy friend code** gives a code that starts with `BOPL1-`, and it works on the Mac

@@ -21,7 +21,7 @@ export interface Platform {
   place(game: string): Promise<Place | undefined>;
   /** Makes sure the mod loader can load. Returns true if something had to change. */
   prepare(place: Place, backupDir: string): Promise<boolean>;
-  /** Starts Steam if needed, then the game. */
+  /** Starts Steam if needed, then the game. Mods are only on for this one start. */
   launch(place: Place, modded: boolean, say: (step: string) => void): Promise<void>;
   isGameRunning(): Promise<boolean>;
   /** Starts a downloaded launcher update. The launcher quits right after. */

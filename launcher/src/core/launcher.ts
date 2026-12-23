@@ -8,7 +8,7 @@ import { acceptable, type Changes, changesIn, isModConfig, isPersonal, parseConf
 import { Backups, readJson, sha256, writeSafely } from "./files.ts";
 import { gameFolderNear, isGameFolder } from "./game.ts";
 import { Library } from "./library.ts";
-import { installLoader, isLoaderOn, LOADER, loaderState, removeLoader, switchLoader } from "./loader.ts";
+import { installLoader, keepLoaderOff, LOADER, loaderState, removeLoader } from "./loader.ts";
 import { applyMods, isLoaderPackage, type Mod, openPackage, OUR_MOD, placeFiles, removeStranger, strangers } from "./mods.ts";
 import { gameIsOpen, Problem } from "./problem.ts";
 import { Releases } from "./releases.ts";
@@ -28,7 +28,6 @@ export interface View {
   game?: string;
   wine?: string;
   loaderInstalled: boolean;
-  modsOn: boolean;
   running: boolean;
   profile: string;
   profiles: { id: string; name: string }[];
@@ -151,7 +150,7 @@ export class Launcher {
     }));
     return {
       platform: this.o.platform.kind, version: this.o.version, ...(game ? { game } : {}), ...(place?.wine ? { wine: place.wine.name } : {}),
-      loaderInstalled: game ? (await loaderState(game)).installed : false, modsOn: game ? await isLoaderOn(game) : false,
+      loaderInstalled: game ? (await loaderState(game)).installed : false,
       running: this.running, profile: this.profile.id, profiles: profiles.map(({ id, name }) => ({ id, name })),
       mods, strangers: game ? (await strangers(game)).filter(name => !this.willReplace(name)) : [], configs: game ? await this.configFiles(game) : [], updates: this.updates, outcome: this.outcome,
     };
@@ -368,7 +367,7 @@ export class Launcher {
       await this.writeConfigs(game);
       await platform.prepare(this.saved.place!, this.backups.dir);
     }
-    await switchLoader(game, modded);
+    await keepLoaderOff(game);
     await this.save();
     const began = Date.now();
     await platform.launch(this.saved.place!, modded, step => this.say(step));

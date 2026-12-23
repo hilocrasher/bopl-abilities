@@ -54,10 +54,14 @@ test("play, tune, share a code and use it", async t => {
   const settings = await readFile(path.join(game, "BepInEx/config/boplabilities.cfg"), "utf8");
   assert.match(settings, /^Shield = false$/m);
   assert.match(settings, /\[Repulsor\][\s\S]*?^Cooldown = 60$/m);
+  await page.click("#dialogBody >> text=Copy friend code");
+  await page.waitForSelector("#toast:popover-open");
+  assert.match((await page.textContent("#toast"))!, /mods and settings/);
+  await page.locator("#dialogBody .actions").last().scrollIntoViewIfNeeded();
+  await shot(page, "4b-tune-share");
   await page.click("#closeDialog");
 
   await page.click("#copyCode");
-  await page.waitForSelector("#toast:popover-open");
   await page.click("#pasteCode");
   await page.waitForFunction(() => /2 changed settings/.test(document.getElementById("dialogBody")!.textContent!));
   assert.match(await page.inputValue("textarea"), /^BOPL1-/);

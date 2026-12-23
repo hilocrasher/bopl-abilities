@@ -101,6 +101,12 @@ const open = () => {
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", event => event.preventDefault());
   window.webContents.session.setPermissionRequestHandler((_, __, allow) => allow(false));
+  if (pretend) {
+    // Test windows work normally but can't be seen or clicked, so they're never in anyone's way.
+    window.setOpacity(0);
+    window.setIgnoreMouseEvents(true);
+    if (process.platform === "darwin") window.setHiddenInMissionControl(true);
+  }
   window.once("ready-to-show", () => (pretend ? window!.showInactive() : window!.show()));
   void window.loadFile(path.join(import.meta.dirname, "ui/index.html"));
 };

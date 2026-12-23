@@ -7,7 +7,7 @@ Everyone needs their own copy of Bopl Battle on Steam.
 ## Play with friends
 
 1. Download BoplLauncher from the [newest release](../../releases/latest) and open it.
-2. Press **Paste friend code**.
+2. Press **Paste friend code**. It sets up the same mods and settings your friend has.
 3. Press the slime.
 
 Then invite each other from the game's online menu. Everyone presses the slime **before** accepting an invite, because starting the game from Steam always gives the normal game without mods.

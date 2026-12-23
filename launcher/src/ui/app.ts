@@ -191,6 +191,9 @@ const readable = (key: string) => { const words = key.replace(/([a-z])([A-Z])/g,
 /** Settings files can't have an apostrophe in a name. */
 const titled = (name: string) => name.replace("Hawkeyes", "Hawkeye's");
 
+/** The code carries the mods, their versions and every changed setting. */
+const copyCode = () => void ask("copyCode").then(() => toast("Friend code copied", "It has your mods and settings. Paste it in a chat.")).catch(() => {});
+
 async function openTuning(file: string, title: string, mod?: ModView) {
   const settings = await ask<(Setting & { personal: boolean })[]>("settings", file);
   const change = async (s: Setting, value: string) => {
@@ -212,8 +215,9 @@ async function openTuning(file: string, title: string, mod?: ModView) {
     settings.length === 0 && el("p", { className: "soft" }, "Nothing to tune yet. Some mods only show their settings after you've played once."),
     abilities.length > 0 && el("div", { className: "abilities" }, ...abilities.map(s => el("label", { className: "row" }, el("img", { src: iconOf(s.key), alt: "", onerror: (e: Event) => (e.target as HTMLElement).remove() }), el("span", { className: "words" }, el("strong", {}, titled(s.key))), toggle(s)))),
     ...sections.filter(name => name !== "Abilities" && !(name === "Mac" && view!.platform === "windows")).map(name => el("details", {}, el("summary", {}, titled(name)), ...settings.filter(s => s.section === name).map(line))),
-    settings.length > 0 && el("p", { className: "soft" }, "Friends need the same settings. Send them a new friend code after changing something."),
+    settings.length > 0 && el("p", { className: "soft" }, "Friends need the same settings. A friend code has all of them, so send a new one after changing something."),
     el("div", { className: "actions" },
+      settings.length > 0 && button("Copy friend code", copyCode, "main"),
       settings.length > 0 && button("Use standard settings", () => void ask("resetSettings", file).then(() => { toast("Standard settings are back"); return openTuning(file, title, mod); }).catch(() => {})),
       mod && button("Remove mod", () => { close(); void removeMod(mod); }, "danger")));
 }
@@ -261,7 +265,7 @@ function openSettings() {
 
 $("slime").onclick = () => void (view?.game ? work("Getting ready", () => ask("play", true)) : work("Looking for the game", async () => { if (!(await ask<boolean>("findGame"))) await ask("pickGame"); }));
 $("vanilla").onclick = () => void work("Getting ready", () => ask("play", false));
-$("copyCode").onclick = () => void ask("copyCode").then(() => toast("Friend code copied", "Paste it in a chat.")).catch(() => {});
+$("copyCode").onclick = copyCode;
 $("pasteCode").onclick = () => void openPaste().catch(() => {});
 $("add").onclick = openAdd;
 $("openLog").onclick = () => void openLog();

@@ -315,7 +315,7 @@ These need two computers. My tests only cover the parts one Mac can check.
 | Starting the game without the launcher gives the normal game | Pass for starting the game file itself. From Steam's own Play button not tried, Steam was frozen | |
 | The keyboard works right away in a game started by the launcher | The game gets the front window. Typing not tried | |
 | Switching an ability off under **Tune** takes it out of the picker | Pass in two halves: the launcher writes the setting, the game obeys it | |
-| A copied friend code gives a friend the same mods and settings | Pass on one computer | |
+| A copied friend code gives a friend the same mods and settings, from the main screen and from **Tune** | Pass on one computer | |
 | Adding a mod from Thunderstore or a zip, and removing it again | Pass with test files | |
 | The downloaded app opens after the Mac's warning | The app opens. The warning itself not tried | |
 | One-click update of the launcher and the mod | Pass for the mod (0.3.0 to 0.4.0) and for swapping the app. Downloading needs a real release | |

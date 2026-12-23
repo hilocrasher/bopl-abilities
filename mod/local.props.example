@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- The folder with BoplBattle.exe in it -->
+    <GameDir>C:/Program Files (x86)/Steam/steamapps/common/Bopl Battle</GameDir>
+    <!-- The BepInEx folder with "core" in it -->
+    <BepInExDir>$(GameDir)/BepInEx</BepInExDir>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,24 @@
+# Game files and anything taken from them. Never commit these.
+private-reference/
+decompiled/
+bopl-replays/
+*.rep
+Assembly-CSharp*.dll
+Assembly-CSharp*.cs
+UnityEngine*.dll
+Facepunch*.dll
+BoplBattle_Data/
+lib/game/
+
+# Builds and tools
+bin/
+obj/
+node_modules/
+dist/
+out/
+*.log
+.env
+.DS_Store
+
+# Each person's own folders
+mod/local.props

@@ -1,8 +1,8 @@
 """One picture with every icon and form, for approving the look."""
 import base64, pathlib
 HERE = pathlib.Path(__file__).parent; W, H = 1600, 1400
-CARDS = [("Repulsor", "repulsor", "repulsor", "#F6F83E"), ("Shield", "shield", "shield", "#4DA8FF"), ("Batons", "batons", "batons", "#FF7AB8"),
-         ("Hawkeye's Bow", "bow_explosive", "bow", "#FF9F2E"), ("Mjolnir", "mjolnir", "mjolnir", "#B78BFF"), ("Hulk Smash", "hulk_smash", "hulk_smash", "#FF5A5A")]
+CARDS = [("Repulsor", "repulsor", "repulsor", "#FCFF52"), ("Shield", "shield", "shield", "#73C7FF"), ("Batons", "batons", "batons", "#FFABC2"),
+         ("Hawkeye's Bow", "bow_explosive", "bow", "#FCFF52"), ("Mjolnir", "mjolnir", "mjolnir", "#73C7FF"), ("Hulk Smash", "hulk_smash", "hulk_smash", "#FF737A")]
 
 def uri(kind, name, colour=None):
     t = (HERE / kind / f"{name}.svg").read_text("utf-8")
@@ -13,7 +13,7 @@ def html():
     cards = "".join(f'<div class="card"><div class="top"><div class="disc"><img src="{uri("icons", i)}"></div><b>{n}</b></div><img class="form" src="{uri("forms", f, c)}"></div>' for n, i, f, c in CARDS)
     small = "".join(f'<div class="disc s" style="background:{c}"><img src="{uri("icons", i)}"></div>' for i, c in (("repulsor", "#33414e"), ("shield", "#33414e"), ("batons", "#33414e"), ("bow_explosive", "#33414e"), ("bow_fire", "#33414e"), ("bow_gravity", "#33414e"), ("mjolnir", "#33414e"), ("hulk_smash", "#33414e")))
     big = "".join(f'<div class="disc m"><img src="{uri("icons", i)}"></div>' for i in ("bow_explosive", "bow_fire", "bow_gravity"))
-    slimes = "".join(f'<img src="{uri("forms", "slime", c)}">' for c in ("#F6F83E", "#4DA8FF", "#FF7AB8"))
+    slimes = "".join(f'<img src="{uri("forms", "slime", c)}">' for c in ("#F6F83E", "#4DA8FF", "#FFABC2"))
     return f"""<!doctype html><meta charset="utf-8"><style>
 *{{box-sizing:border-box;margin:0}} body{{width:{W}px;height:{H}px;padding:36px;font:700 30px 'Arial Rounded MT Bold','Arial Rounded Bold',sans-serif;color:#17212b;background:linear-gradient(#8fbfe0,#c9e4ee)}}
 .grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}} .card{{background:#ffffff59;border-radius:36px;padding:22px;height:520px}}

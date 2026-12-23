@@ -7,27 +7,29 @@ CYAN, WHITE = "#09EDFA", "#FFFFFF"
 
 def svg(w, h, body, wobble=True, defs=""):
     f = ('<filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" '
-         'baseFrequency="0.011" numOctaves="1" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" '
+         'baseFrequency="0.009" numOctaves="1" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7" '
          'xChannelSelector="R" yChannelSelector="G"/></filter>'
          '<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>')
     g = f'<g filter="url(#wob)">{body}</g>' if wobble else body
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">'
             f'<defs>{f}{defs}</defs>{g}</svg>')
 
-def shape(d, fill, sw=7, stroke=INK, extra=""):
+OUT, IN = 6, 4.5        # ink widths, matched to how thick Bopl draws its outlines
+
+def shape(d, fill, sw=OUT, stroke=INK, extra=""):
     s = f'stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round"' if sw else ""
     return f'<path d="{d}" fill="{fill}" {s} {extra}/>'
 
 def flat(d, fill, extra=""): return shape(d, fill, 0, extra=extra)
-def line(d, sw=5, stroke=INK, extra=""): return shape(d, "none", sw, stroke, extra)
+def line(d, sw=IN, stroke=INK, extra=""): return shape(d, "none", sw, stroke, extra)
 
-def ell(cx, cy, rx, ry, fill, sw=6, stroke=INK, extra=""):
+def ell(cx, cy, rx, ry, fill, sw=IN, stroke=INK, extra=""):
     s = f'stroke="{stroke}" stroke-width="{sw}"' if sw else ""
     return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" {s} {extra}/>'
 
 def group(body, t): return f'<g transform="{t}">{body}</g>'
 
-def eye(cx, cy, rx, ry, dx=0, dy=0, pr=7, brow=0, side=1, sw=6):
+def eye(cx, cy, rx, ry, dx=0, dy=0, pr=7, brow=0, side=1, sw=IN):
     """Round Bopl-style eye. brow 0 = wide open; above 0 = angry, sloping down toward the nose.
     side is +1 when the nose is to the right of this eye, -1 when it is to the left."""
     white = ell(cx, cy, rx, ry, WHITE, sw) + ell(cx + dx, cy + dy, pr, pr * 1.15, INK, 0)

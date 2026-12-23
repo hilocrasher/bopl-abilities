@@ -13,6 +13,11 @@ Goal: each ability looks like it shipped with Bopl Battle, and you can tell whic
 **In the match**
 - Slightly wobbly **black ink outlines** with flat colour inside.
 - Player parts are drawn in pure green, which the game swaps for the player's colour.
+- The same colour swap also changes pure red and pure blue. Our glove, metal and arrow tips must go on a separate layer that skips it.
+- Outlines are thin and clean, about 0.09 game units on a Rock-sized form.
+- Characters are flat colour with **no shine**.
+- Effects (explosions, lightning, swipes) have **no outline**.
+- Where the slime stays a slime (Repulsor, Batons), we use the game's own animated slime and draw only the glove or baton on top. Explosions and smoke are the game's own too.
 - A transformed slime **always keeps its face**. The gun, the bow and the rock all have eyes. That's the joke, so ours do too.
 
 ## How each ability gets the Avengers feel

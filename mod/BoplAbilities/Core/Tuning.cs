@@ -34,6 +34,11 @@ namespace BoplAbilities.Core
             internal static Fix Cooldown, ExplosionSize, TrailGap, TrailSize, PullTime, PullRange, PlayerPull, ObjectPull;
         }
 
+        internal static class Mjolnir
+        {
+            internal static Fix Cooldown, StrikeTime, StrikeSize, LongestAim, HoverHeight, Range, Arc, BoltWidth, BoltTime, HoleBend, PushSpeed, WaterSpread, LinkTime, Recover;
+        }
+
         internal static void Load(ConfigFile file)
         {
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
@@ -81,6 +86,22 @@ namespace BoplAbilities.Core
             Bow.PullRange = Number(file, h, "PullRange", 14f, 1f, 100f, "Gravity arrow: how far it reaches.");
             Bow.PlayerPull = Number(file, h, "PlayerPull", 70f, 0f, 1000f, "Gravity arrow: how hard it pulls slimes.");
             Bow.ObjectPull = Number(file, h, "ObjectPull", 120f, 0f, 1000f, "Gravity arrow: how hard it pulls loose things.");
+
+            const string m = "Mjolnir";
+            Mjolnir.Cooldown = Number(file, m, "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
+            Mjolnir.StrikeTime = Number(file, m, "StrikeTime", 0.7f, 0.1f, 5f, "Seconds until lightning strikes the hammer. Let go before that and it's cancelled.");
+            Mjolnir.StrikeSize = Number(file, m, "StrikeSize", 2.3f, 0.5f, 10f, "How close an enemy has to be to die to that lightning.");
+            Mjolnir.LongestAim = Number(file, m, "LongestAim", 3f, 0.1f, 20f, "Seconds you can keep the lightning before it fires by itself.");
+            Mjolnir.HoverHeight = Number(file, m, "HoverHeight", 0.8f, 0f, 5f, "How high the hammer hovers above its platform.");
+            Mjolnir.Range = Number(file, m, "Range", 30f, 3f, 100f, "How far the bolt reaches.");
+            Mjolnir.Arc = Number(file, m, "Arc", 25f, 0f, 90f, "The bolt can end up this many degrees off your aim.") * Fix.Pi / (Fix)180L;
+            Mjolnir.BoltWidth = Number(file, m, "BoltWidth", 0.6f, 0.1f, 5f, "Half the width of the bolt.");
+            Mjolnir.BoltTime = Number(file, m, "BoltTime", 0.18f, 0.02f, 3f, "Seconds the bolt stays deadly.");
+            Mjolnir.HoleBend = Number(file, m, "HoleBend", 0.5f, 0f, 5f, "How much black and white holes bend the bolt.");
+            Mjolnir.PushSpeed = Number(file, m, "PushSpeed", 45f, 0f, 200f, "How fast a Rock flies off when the bolt hits it.");
+            Mjolnir.WaterSpread = Number(file, m, "WaterSpread", 8f, 0f, 50f, "How far the bolt spreads to each side on water.");
+            Mjolnir.LinkTime = Number(file, m, "LinkTime", 0.7f, 0.05f, 5f, "Seconds water and coils stay deadly after the bolt hits them.");
+            Mjolnir.Recover = Number(file, m, "Recover", 0.25f, 0f, 2f, "Seconds after the bolt before you are a slime again.");
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

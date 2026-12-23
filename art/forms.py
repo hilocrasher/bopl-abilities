@@ -94,6 +94,18 @@ def mjolnir():
     z = "".join(zap(*p, 4, 13, 14, k + 3) for k, p in enumerate(((112, 150, 46, 110), (116, 230, 54, 270), (488, 140, 556, 108), (486, 236, 550, 284))))
     return form(glow(300, 172, 230, ICE, .4) + z + handle + head + face + zap(392, -40, 304, 98, 5, 26, 40, 9, .55))
 
+def hammer_head():
+    """The head in the player's colour with neutral grey ends, which the slime shader leaves alone."""
+    light, dark = "#E6E6E6", "#A0A0A0"
+    out = "M150 92H450L478 118V228L450 254H150L122 228V118Z"
+    cap = lambda s: flat(f"M{300-s*150} 92L{300-s*178} 118V228L{300-s*150} 254H{300-s*118}V92Z", light) + flat(f"M{300-s*177} 200H{300-s*119}V253H{300-s*149}L{300-s*177} 227Z", dark)
+    head = shape(out, PLAYER) + cap(1) + cap(-1) + line(out + "M182 92V254M418 92V254", OUT)
+    face = eye(256, 162, 35, 36, 9, 5, 8, .9, 1) + tilted(346, 164, -6, rx=28, ry=34, dx=-4, dy=5, pr=7.5, brow=.9, side=-1) + line("M268 230Q300 214 338 228", 5)
+    return svg(400, 360, group(head + face, "translate(-100 -62)"))
+def hammer_handle():
+    h = shape("M272 240H328V376Q300 386 272 376Z", "#8A5733") + line("M275 292L325 272M275 324L325 304M275 356L325 336") + shape("M260 372Q300 360 340 372V394Q300 408 260 394Z", STEELD)
+    return svg(400, 360, group(h, "translate(-100 -62)"))
+
 def hulk(owner=PLAYER):
     G, GD = "#3DBB2F", "#2A8F22"
     body = "M104 356C66 362 52 330 74 312C92 298 98 288 92 270C64 220 72 146 124 98C176 54 242 40 306 42C390 44 470 78 504 142C532 196 528 240 508 272C504 290 512 300 528 312C548 332 532 362 496 356C474 352 462 340 440 346C414 354 408 366 380 364C352 362 344 346 318 348C292 350 282 366 252 364C222 362 212 346 184 346C156 346 134 352 104 356Z"
@@ -107,7 +119,7 @@ def hulk(owner=PLAYER):
     return form(group(b + line("M160 404L200 396L224 410L270 400M340 402L382 412L410 398L450 406") + puff + fist(86, 1) + fist(514, -1), "translate(33 22) scale(.89)"))
 
 FORMS = {"slime": plain, "repulsor": repulsor, "shield": shield, "batons": batons, "bow": bow, "mjolnir": mjolnir, "hulk_smash": hulk,
-         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_pull": lambda: svg(400, 400, ell(200, 200, 188, 188, "none", 0, extra='stroke="#fff" stroke-width="10"')),
+         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_hammer": hammer_head, "part_hammer_handle": hammer_handle, "part_pull": lambda: svg(400, 400, ell(200, 200, 188, 188, "none", 0, extra='stroke="#fff" stroke-width="10"')),
          "part_well": lambda: svg(220, 220, glow(110, 110, 104, "#A56BFF", .7) + ell(110, 110, 62, 62, "#6A25D9", OUT) + line("M110 110m-20 0a20 20 0 0 1 40 0a32 32 0 0 1 -64 0a44 44 0 0 1 74 -31", 8, "#D9B8FF") + ell(110, 110, 8, 8, WHITE, 0)),
          **{f"part_tip_{k}": (lambda k=k: svg(140, 140, group(inktip(k), "translate(70 110) rotate(-90)"))) for k in ("explosive", "fire", "gravity")},
          "part_spark": lambda: svg(140, 140, zap(12, 104, 128, 30, 5, 15, 15, 4) + zap(52, 18, 92, 124, 4, 11, 10, 9)), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),

@@ -151,23 +151,41 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun | Only you can tell | |
 
-## Mjolnir (not built yet)
+## Mjolnir
 
-| Meets | What should happen | Auto | You |
-|---|---|---|---|
-| Smoke | Whole bolt lights it. Burning smoke kills me | | |
-| Blink Gun | I get teleported, charge is cancelled | | |
-| Black hole | Bends the bolt slightly. Kills me on contact | | |
-| White hole | Bends the bolt away | | |
-| Gust | Pushes me, no effect on the bolt | | |
-| Rock | Bolt pushes it, no kill | | |
-| Time Stop | Bolt is grey and harmless if I'm the frozen one | | |
-| Growth / Shrink | Hammer and bolt scale with me | | |
-| Magnet Gun | Grab cancels the charge | | |
-| Duplicator | Nothing to test | | |
-| Grenade / Mine / Missile | Bolt sets them off. Explosions kill me | | |
-| Tesla coil | Bolt powers a coil's link briefly. The line kills me | | |
-| Water | Bolt spreads along the surface briefly, kills on touch | | |
+| Meets | What should happen | How to try it | Auto | You |
+|---|---|---|---|---|
+| Smoke | The whole bolt lights it. Burning smoke kills me | Dummy: **Smoke**. Fire at the cloud, then stand in one | Pass | |
+| Blink Gun | I get teleported, the charge is cancelled | Dummy: **Blink gun**, click **Use it at me** while you charge | Pass | |
+| Black hole | Bends the bolt towards it. Kills me on contact | Place **Black hole**, fire past it | Pass | |
+| White hole | Bends the bolt away | Place **White hole**, fire past it | Pass | |
+| Gust | Pushes me, no effect on the bolt | Dummy: **Gust**, next to you | Pass | |
+| Rock | The bolt pushes it, no kill | Dummy: **Rock**, click **Hold it**, fire at it | Pass | |
+| Time Stop | Frozen: my hammer waits, the bolt is harmless. If I stopped time, it works | Dummy: **Time stop**, then give it to yourself | Pass | |
+| Growth / Shrink | Hammer and bolt scale with me | Dummy: **Growth ray** or **Shrink ray**, click **Use it at me**, then fire | Pass, reach 14 to 40 | |
+| Magnet Gun | A grab cancels the charge | Dummy: **Magnet gun**, click **Hold it**, charge | Pass | |
+| Duplicator | Nothing to copy | Nothing to test | - | |
+| Grenade / Mine / Missile | The bolt sets them off. Explosions kill me | Place each one, fire at it | Pass | |
+| Tesla coil | The bolt links lone coils for a moment. A coil line kills me | Place one **Tesla coil** and have the dummy place another, fire past one | Pass | |
+| Water | The bolt spreads along the water and kills for a moment. Water kills me | Fire at the water | Pass | |
+
+Also check:
+
+| What | Auto | You |
+|---|---|---|
+| Lightning strikes after 0.7 seconds, letting go earlier cancels | Pass | |
+| It fires by itself after 3 seconds | Pass | |
+| A platform overhead blocks the strike, it fizzles | Pass | |
+| The sky strike kills enemies touching me, not ones further away | Pass | |
+| The bolt ends within 25 degrees of my aim, different every time | Pass, 12 bolts from -18 to +20 degrees | |
+| The bolt bounces off a Shield, and can then hit me | Pass | |
+| A Shield hitting me while I charge kills me | Pass | |
+| An arrow kills me while I'm the hammer, and I come back normal | Pass | |
+| 6 second cooldown | Pass | |
+| Same match on every tick with the same inputs | Pass, 7,500 of 7,500, one Mac | |
+| Looks right: hammer, strike, bolt, water, coils | Checked in screenshots | |
+| Sounds right | Not checked, tests are muted | |
+| Feels fun | Only you can tell | |
 
 ## Hulk Smash (not built yet)
 

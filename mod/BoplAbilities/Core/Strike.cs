@@ -71,6 +71,8 @@ namespace BoplAbilities.Core
             box.UpdatePhysicsPositions();
         }
 
+        internal void HurtsOwnerToo() => GetComponent<Explosion>().canHurtOwner = true;
+
         /// <summary>Off while its owner is frozen in time.</summary>
         internal void SetDeadly(bool on)
         {

@@ -83,7 +83,7 @@ namespace BoplAbilities.Core
             AudioManager.Get().Play("waterExplosion");
         }
 
-        private static Fix DistanceToLineSquared(Vec2 point, Vec2 a, Vec2 b)
+        internal static Fix DistanceToLineSquared(Vec2 point, Vec2 a, Vec2 b)
         {
             Vec2 line = b - a;
             Fix length = Vec2.SqrMagnitude(line);

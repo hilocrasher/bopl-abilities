@@ -52,6 +52,16 @@ namespace BoplAbilities.Core
             return component;
         }
 
+        /// <summary>Gives the ability a hurtbox of its own instead of the slime's. Half the width and half the height.</summary>
+        protected static void SetBody(GameObject template, Vec2 halfSize)
+        {
+            StartExtents(template.GetComponent<DPhysicsBox>()) = halfSize;
+            template.GetComponent<FixTransform>().offset = Vec2.zero;
+        }
+
+        /// <summary>The picture the slime grows back out of. None means it just appears.</summary>
+        protected virtual Sprite? ExitPose => sprite.sprite;
+
         protected virtual void Awake()
         {
             Updater.RegisterUpdatable(this);
@@ -103,7 +113,7 @@ namespace BoplAbilities.Core
             exit.currentlyAttachedGround = physics.getAttachedGround();
             exit.groundedLocalPosition = physics.LocalPlatformPos;
             exit.radius = physics.radius;
-            exit.lastSprite = sprite.sprite;
+            exit.lastSprite = ExitPose;
             physics.gravity_modifier = Fix.One;
             ability.ExitAbility(exit);
         }

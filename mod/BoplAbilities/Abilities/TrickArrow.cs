@@ -72,7 +72,7 @@ namespace BoplAbilities.Abilities
                 Vec2 spot = lastPlace + step * (along / length);
                 if (!OnScreen(spot)) continue;
                 if (smoke == null) smoke = GameAssets.Prefab<FlammableSmoke>("SmokeCircle");
-                FlammableSmoke cloud = FixTransform.InstantiateFixed(smoke, spot, Updater.RandomFix(Fix.Zero, Fix.PiTimes2));
+                FlammableSmoke cloud = FixTransform.InstantiateFixed(smoke, spot, Luck.Between(Fix.Zero, Fix.PiTimes2));
                 cloud.GetComponent<DPhysicsCircle>().Scale = Tuning.Bow.TrailSize * body.Scale;
                 cloud.SetPlayerOwnerId(projectile.GetPlayerId());
                 cloud.gameObject.AddComponent<TrailMark>().Shot = shot;

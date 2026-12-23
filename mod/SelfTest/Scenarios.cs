@@ -27,6 +27,7 @@ namespace BoplAbilities.SelfTest
                 ("shieldlooks", ShieldScenarios.Looks), ("shield", ShieldScenarios.Table),
                 ("batonslooks", BatonScenarios.Looks), ("batons", BatonScenarios.Table),
                 ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowtable", BowScenarios.Table2),
+                ("mjolnirlooks", MjolnirScenarios.Looks), ("mjolnir", MjolnirScenarios.Table), ("mjolnirtable", MjolnirScenarios.Table2),
                 ("sync", Sync), ("end", RoundEnd),
             };
             // An empty list means everything.
@@ -381,7 +382,7 @@ namespace BoplAbilities.SelfTest
                 Dummy.UseAbility(); yield return 15;
                 for (int i = 0; i < 4; i++)
                 {
-                    Aim = new Vec2(Updater.RandomFix(Fix.Zero, Fix.Pi)); Button = 1; yield return 12; Button = 0; yield return 30;
+                    Aim = new Vec2(Updater.RandomFix(Fix.Zero, Fix.Pi)); Button = 1; yield return mine == Abilities.Mjolnir.Name ? 50 : 12; Button = 0; yield return 30;
                 }
                 TestArena.Do(() => Spawner.Place("White hole", At(10, 5))); yield return 30;
                 Aim = Vec2.right; Button = 1; yield return 12; Button = 0; yield return 60;

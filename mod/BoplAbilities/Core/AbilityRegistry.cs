@@ -21,6 +21,7 @@ namespace BoplAbilities.Core
             (Shield.Name, Shield.CreateTemplate),
             (Batons.Name, Batons.CreateTemplate),
             (HawkeyeBow.Name, HawkeyeBow.CreateTemplate),
+            (Mjolnir.Name, Mjolnir.CreateTemplate),
         };
 
         private static Transform? shelf;

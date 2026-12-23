@@ -10,7 +10,7 @@ namespace BoplAbilities.Core
         private static readonly Color Cyan = new Color32(0x09, 0xED, 0xFA, 0xFF);
         private static readonly AnimationCurve Taper = AnimationCurve.Linear(0f, 1f, 1f, 0.7f);
         private const float Life = 0.24f, Width = 1.0f;
-        private static Material? light;
+        private static Material? light, grey;
 
         private readonly List<SpriteRenderer> rings = new List<SpriteRenderer>();
         private LineRenderer line = null!;
@@ -85,23 +85,24 @@ namespace BoplAbilities.Core
         }
 
         /// <summary>White core, cyan edge and a soft rim, so the edges stay smooth at any angle.</summary>
-        private static Material Light
+        internal static Material Light => light != null ? light : light = Profile(Cyan, Color.white);
+
+        /// <summary>The same line without its power.</summary>
+        internal static Material Grey => grey != null ? grey : grey = Profile(new Color32(0x8C, 0x8C, 0x8C, 0xFF), new Color32(0xD8, 0xD8, 0xD8, 0xFF));
+
+        private static Material Profile(Color edge, Color core)
         {
-            get
+            const int across = 64;
+            var profile = new Texture2D(1, across, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            for (int i = 0; i < across; i++)
             {
-                if (light != null) return light;
-                const int across = 64;
-                var profile = new Texture2D(1, across, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                for (int i = 0; i < across; i++)
-                {
-                    float fromEdge = Mathf.Min(i + 0.5f, across - i - 0.5f) / (across / 2f);
-                    Color color = Color.Lerp(Cyan, Color.white, Mathf.InverseLerp(0.42f, 0.5f, fromEdge));
-                    color.a = Mathf.InverseLerp(0f, 0.14f, fromEdge);
-                    profile.SetPixel(0, i, color);
-                }
-                profile.Apply();
-                return light = new Material(Artwork.Plain) { mainTexture = profile, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                float fromEdge = Mathf.Min(i + 0.5f, across - i - 0.5f) / (across / 2f);
+                Color color = Color.Lerp(edge, core, Mathf.InverseLerp(0.42f, 0.5f, fromEdge));
+                color.a = Mathf.InverseLerp(0f, 0.14f, fromEdge);
+                profile.SetPixel(0, i, color);
             }
+            profile.Apply();
+            return new Material(Artwork.Plain) { mainTexture = profile, hideFlags = HideFlags.DontUnloadUnusedAsset };
         }
     }
 }

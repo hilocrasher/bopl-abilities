@@ -11,7 +11,7 @@ namespace BoplAbilities.Core
         /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
         private static readonly (string name, string file)[] IconFiles =
         {
-            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
         };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
@@ -24,6 +24,8 @@ namespace BoplAbilities.Core
         internal static Sprite Baton { get; private set; } = null!;
         internal static Sprite Spark { get; private set; } = null!;
         internal static Sprite Well { get; private set; } = null!;
+        internal static Sprite Hammer { get; private set; } = null!;
+        internal static Sprite HammerHandle { get; private set; } = null!;
         internal static Sprite Pull { get; private set; } = null!;
         /// <summary>In the order of the Tip list.</summary>
         internal static Sprite[] Tips { get; private set; } = null!;
@@ -44,6 +46,8 @@ namespace BoplAbilities.Core
             Baton = Picture("baton", new Vector2(0.5f, 0.215f), 72f); // held at the grip
             Spark = Picture("spark", new Vector2(0.5f, 0.5f), 90f);
             Pull = Picture("pull", new Vector2(0.5f, 0.5f), 90f);
+            Hammer = Picture("hammer", new Vector2(0.5f, 0.5f), 102f);
+            HammerHandle = Picture("hammer_handle", new Vector2(0.5f, 0.5f), 102f);
             Well = Picture("well", new Vector2(0.5f, 0.5f), 90f);
             var neck = new Vector2(0.5f, 30f / 140f);
             Tips = new[] { Picture("tip_explosive", neck, 100f), Picture("tip_fire", neck, 100f), Picture("tip_gravity", neck, 100f) };

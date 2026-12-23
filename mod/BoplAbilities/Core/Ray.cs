@@ -83,7 +83,15 @@ namespace BoplAbilities.Core
             return water ? mask | 1 << LayerMask.NameToLayer("Water") : mask;
         }
 
-        private static RaycastInformation First(Vec2 from, Vec2 direction, Fix range, LayerMask mask, int shooter)
+        /// <summary>Everything along a line, nearest first.</summary>
+        internal static List<RaycastInformation> All(Vec2 from, Vec2 direction, Fix range, LayerMask mask, int shooter)
+        {
+            Buffer.Clear();
+            DetPhysics.Get().RaycastAll(from, direction, range, mask, Buffer, shooter);
+            return Buffer;
+        }
+
+        internal static RaycastInformation First(Vec2 from, Vec2 direction, Fix range, LayerMask mask, int shooter)
         {
             Buffer.Clear();
             DetPhysics.Get().RaycastAll(from, direction, range, mask, Buffer, shooter);

@@ -22,3 +22,4 @@ out/
 
 # Each person's own folders
 mod/local.props
+__pycache__/

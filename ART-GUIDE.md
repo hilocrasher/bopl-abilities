@@ -40,3 +40,7 @@ Hulk is always green, so he also gets an outline in the player's colour. Otherwi
 ## How we agree on it
 
 Before the first ability goes in the game, you get one picture with all six icons and forms beside a plain Bopl-style slime. Nothing goes in until you like it.
+
+## Files
+
+The drawings live in `art/`. `python3 art/render.py` rebuilds every SVG and `art/preview.png`. It needs Google Chrome.

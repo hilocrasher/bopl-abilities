@@ -83,23 +83,37 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun: speed, bounces, flight time | Only you can tell | |
 
-## Batons (not built yet)
+## Batons
 
-| Meets | What should happen | Auto | You |
-|---|---|---|---|
-| Smoke | Swipe lights it | | |
-| Blink Gun | I get teleported, dash ends | | |
-| Black hole | Kills me on contact | | |
-| White hole | Pushes me | | |
-| Gust | Knocks me off course | | |
-| Rock | Pushes it, no kill | | |
-| Time Stop | I can dash if I'm the one moving | | |
-| Growth / Shrink | Scales with me | | |
-| Magnet Gun | Grab ends the dash | | |
-| Duplicator | Nothing to test | | |
-| Grenade / Mine / Missile | Swipe sets them off | | |
-| Tesla coil | Line kills me | | |
-| Water | Kills me | | |
+| Meets | What should happen | How to try it | Auto | You |
+|---|---|---|---|---|
+| Smoke | Swing lights it | Dummy: **Smoke**. Dash at the cloud | Pass | |
+| Blink Gun | I get teleported, the dash and swing end | Dummy: **Blink gun**, click **Use it at me**, dash as it fires | Pass | |
+| Black hole | Kills me on contact | Place **Black hole**, dash into it | Pass | |
+| White hole | Pushes me | Place **White hole**, dash past it | Pass, a small push | |
+| Gust | Knocks me off course | Dummy: **Gust**, next to you. Dash as it goes off | Pass | |
+| Rock | Knocks it away, no kill | Dummy: **Rock**, click **Hold it**, dash at it | Pass | |
+| Time Stop | I can dash if I'm the one moving | Give yourself **Time stop** and **Batons** | Pass | |
+| Growth / Shrink | Scales with me | Dummy: **Growth ray** or **Shrink ray**, click **Use it at me**, then dash | Pass | |
+| Magnet Gun | A grab ends the dash | Dummy: **Magnet gun**, click **Hold it**, dash | Pass | |
+| Duplicator | Nothing to copy | Nothing to test | - | |
+| Grenade / Mine / Missile | The swing sets them off. The explosion can kill me | Place each one, dash at it | Pass | |
+| Tesla coil | The line kills me | Place two **Tesla coil**s, dash between them | Pass | |
+| Water | Kills me | Dash into the water | Pass | |
+
+Also check:
+
+| What | Auto | You |
+|---|---|---|
+| Kills enemies in front, from right next to me to about 10 away | Pass | |
+| Enemies behind me and past the dash are safe | Pass | |
+| Hitting a Shield knocks it away, no kill | Pass | |
+| Dash along the ground, up, down and into the floor | Pass | |
+| 3 second cooldown | Pass | |
+| Nothing deadly stays behind when the dash ends early | Pass | |
+| Looks right: batons, swing, icon | Checked in screenshots | |
+| Sounds right | Not checked, tests are muted | |
+| Feels fun: speed, reach, timing | Only you can tell | |
 
 ## Hawkeye's Bow (not built yet)
 

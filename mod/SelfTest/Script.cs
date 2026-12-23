@@ -92,6 +92,7 @@ namespace BoplAbilities.SelfTest
         internal static IEnumerator Stage(Vec2 me, Vec2 foe, string foeAbility = "Rock", Vec2? pin = null)
         {
             Button = 0;
+            yield return WaitFor(() => !GameTime.IsTimeStopped(), 900);
             if (Updater.SimTimeSinceLevelLoaded > (Fix)45L || home != null && (Floor == null || Vec2.Magnitude(Floor.position - home.Value) > (Fix)0.6)) yield return Fresh();
             home ??= Floor!.position;
             Diary.Clear();

@@ -24,6 +24,11 @@ namespace BoplAbilities.Core
             internal static int Bounces;
         }
 
+        internal static class Batons
+        {
+            internal static Fix Cooldown, WindUp, DashSpeed, DashTime, EndSpeed, Reach, SwingTime, PushSpeed, Recover;
+        }
+
         internal static void Load(ConfigFile file)
         {
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
@@ -50,6 +55,17 @@ namespace BoplAbilities.Core
             Shield.ReturnSpeed = Number(file, s, "ReturnSpeed", 60f, 5f, 200f, "How fast it flies back.");
             Shield.LongestAim = Number(file, s, "LongestAim", 1.5f, 0.1f, 10f, "Seconds you can hold it before it launches by itself. Nothing can shoot you while you hold it.");
             Shield.ThrownTime = Number(file, s, "ThrownTime", 1.5f, 0.1f, 10f, "Seconds you stay a shield after a Magnet Gun throws you.");
+
+            const string b = "Batons";
+            Batons.Cooldown = Number(file, b, "Cooldown", 3f, 0f, 60f, "Seconds before it can be used again.");
+            Batons.WindUp = Number(file, b, "WindUp", 0.07f, 0f, 2f, "Seconds between pressing the button and dashing.");
+            Batons.DashSpeed = Number(file, b, "DashSpeed", 60f, 5f, 200f, "How fast you dash.");
+            Batons.DashTime = Number(file, b, "DashTime", 0.2f, 0.05f, 2f, "Seconds the dash lasts.");
+            Batons.EndSpeed = Number(file, b, "EndSpeed", 20f, 0f, 200f, "The speed you have left after the dash.");
+            Batons.Reach = Number(file, b, "Reach", 4.2f, 1f, 20f, "How far the baton reaches from the middle of the slime. A slime is about 2.7 wide.");
+            Batons.SwingTime = Number(file, b, "SwingTime", 0.18f, 0.02f, 2f, "Seconds the swing takes. Only the swing kills.");
+            Batons.PushSpeed = Number(file, b, "PushSpeed", 80f, 0f, 200f, "How fast a Rock or Shield flies off when you hit it. Slower than your dash and you run into it.");
+            Batons.Recover = Number(file, b, "Recover", 0.15f, 0f, 2f, "Seconds after the dash before you are a normal slime again.");
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

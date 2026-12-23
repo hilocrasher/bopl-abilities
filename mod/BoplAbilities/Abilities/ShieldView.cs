@@ -16,30 +16,15 @@ namespace BoplAbilities.Abilities
         internal static void AddTo(GameObject template)
         {
             var look = template.GetComponent<SpriteRenderer>();
-            Add(template, "Pointer", Artwork.Pointer, look, -1);
-            var tail = new GameObject("Trail") { layer = template.layer };
-            tail.transform.SetParent(template.transform, worldPositionStays: false);
-            var trail = tail.AddComponent<TrailRenderer>();
-            trail.sharedMaterial = Artwork.Plain;
+            Parts.Picture(template, "Pointer", Artwork.Pointer, look, -1);
+            var trail = Parts.Child(template, "Trail").AddComponent<TrailRenderer>();
+            Parts.Blend(trail, look, -2);
             trail.time = 0.16f;
             trail.minVertexDistance = 0.3f;
             trail.widthCurve = AnimationCurve.EaseInOut(0f, 1f, 1f, 0.1f);
             trail.startColor = new Color(1f, 1f, 1f, 0.55f);
             trail.endColor = new Color(1f, 1f, 1f, 0f);
-            trail.sortingLayerID = look.sortingLayerID;
-            trail.sortingOrder = look.sortingOrder - 2;
             template.AddComponent<ShieldView>();
-        }
-
-        private static void Add(GameObject template, string name, Sprite picture, SpriteRenderer like, int order)
-        {
-            var part = new GameObject(name) { layer = template.layer };
-            part.transform.SetParent(template.transform, worldPositionStays: false);
-            var drawing = part.AddComponent<SpriteRenderer>();
-            drawing.sprite = picture;
-            drawing.sharedMaterial = Artwork.Plain;
-            drawing.sortingLayerID = like.sortingLayerID;
-            drawing.sortingOrder = like.sortingOrder + order;
         }
 
         private void Awake()

@@ -18,23 +18,9 @@ namespace BoplAbilities.Abilities
         internal static void AddTo(GameObject template)
         {
             var look = template.GetComponent<SpriteRenderer>();
-            var hand = new GameObject("Glove") { layer = template.layer };
-            hand.transform.SetParent(template.transform, worldPositionStays: false);
-            AddPicture(hand, Artwork.Glove, look, 1);
-            var glow = new GameObject("Glow") { layer = template.layer };
-            glow.transform.SetParent(hand.transform, worldPositionStays: false);
-            glow.transform.localPosition = new Vector3(PalmReach, 0.23f, 0f);
-            AddPicture(glow, Artwork.Orb, look, 2);
+            GameObject hand = Parts.Picture(template, "Glove", Artwork.Glove, look, 1).gameObject;
+            Parts.Picture(hand, "Glow", Artwork.Orb, look, 2).transform.localPosition = new Vector3(PalmReach, 0.23f, 0f);
             hand.AddComponent<GloveView>();
-        }
-
-        private static void AddPicture(GameObject on, Sprite picture, SpriteRenderer like, int order)
-        {
-            var drawing = on.AddComponent<SpriteRenderer>();
-            drawing.sprite = picture;
-            drawing.sharedMaterial = Artwork.Plain;
-            drawing.sortingLayerID = like.sortingLayerID;
-            drawing.sortingOrder = like.sortingOrder + order;
         }
 
         private void Awake()

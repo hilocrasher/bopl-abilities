@@ -107,7 +107,7 @@ def hulk(owner=PLAYER):
     return form(group(b + line("M160 404L200 396L224 410L270 400M340 402L382 412L410 398L450 406") + puff + fist(86, 1) + fist(514, -1), "translate(33 22) scale(.89)"))
 
 FORMS = {"slime": plain, "repulsor": repulsor, "shield": shield, "batons": batons, "bow": bow, "mjolnir": mjolnir, "hulk_smash": hulk,
-         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),
+         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_spark": lambda: svg(140, 140, zap(12, 104, 128, 30, 5, 15, 15, 4) + zap(52, 18, 92, 124, 4, 11, 10, 9)), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),
          "part_swipe": lambda: svg(320, 460, swipe(20, 236)), "part_beam": lambda: svg(300, 120, blast(40, 296, 60)),
          "part_shield": shield_whole, "part_pointer": pointer,
          "part_ring": lambda: svg(120, 120, f'<ellipse cx="60" cy="60" rx="17" ry="54" fill="none" stroke="{WHITE}" stroke-width="7"/>'),

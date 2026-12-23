@@ -20,9 +20,9 @@ def embed(svg, name, w, h, zoom=1):
 
 # Only what the mod uses so far. Icons are 340 x 292, the size of a cell on the game's icon sheet.
 # The number is how much of the cell the drawing fills. Less than 1 leaves the cooldown ring visible around it.
-MOD_ICONS = {"repulsor": .88, "shield": .76}
+MOD_ICONS = {"repulsor": .88, "shield": .76, "batons": .84}
 MOD_PARTS = {"glove": (240, 240), "ring": (120, 120), "orb": (200, 200),
-             "shield": (320, 320), "pointer": (120, 120)}
+             "shield": (320, 320), "pointer": (120, 120), "baton": (120, 260), "spark": (140, 140)}
 
 if __name__ == "__main__":
     want = sys.argv[1:] or ["icons", "forms", "sheet", "mod"]

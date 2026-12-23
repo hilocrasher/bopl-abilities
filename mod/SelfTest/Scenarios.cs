@@ -25,6 +25,7 @@ namespace BoplAbilities.SelfTest
                 ("looks", Looks), ("basics", Basics), ("water", Water), ("smoke", Smoke), ("objects", Objects), ("holes", Holes), ("rock", Rock),
                 ("time", TimeStop), ("sizes", Sizes), ("interrupted", Interrupted), ("everything", Everything), 
                 ("shieldlooks", ShieldScenarios.Looks), ("shield", ShieldScenarios.Table),
+                ("batonslooks", BatonScenarios.Looks), ("batons", BatonScenarios.Table),
                 ("sync", Sync), ("end", RoundEnd),
             };
             // An empty list means everything.
@@ -370,7 +371,7 @@ namespace BoplAbilities.SelfTest
         private static IEnumerator SyncPlay()
         {
             Blasts = 0; Pin = null;
-            foreach (string mine in new[] { Abilities.Repulsor.Name, Abilities.Shield.Name })
+            foreach (string mine in SteamManager.instance.abilityIcons.sprites.Skip(31).Select(a => a.name).ToArray())
             foreach (string foe in new[] { "Grenade", "Rock", "Smoke", "Growth ray" })
             {
                 NamedSprite ability = GameAssets.Ability(foe);

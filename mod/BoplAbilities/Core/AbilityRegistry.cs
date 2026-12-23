@@ -1,0 +1,65 @@
+using System;
+using BoplAbilities.Abilities;
+using HarmonyLib;
+using UnityEngine;
+
+namespace BoplAbilities.Core
+{
+    /// <summary>
+    /// Adds our abilities to the end of the game's shared ability list. Every menu, the Random ability,
+    /// Revive and online matches read that same list. Abilities travel online as a position in it, so
+    /// the order here must never depend on anything local.
+    /// </summary>
+    [HarmonyPatch(typeof(SteamManager), "Awake")]
+    internal static class AbilityRegistry
+    {
+        private static Transform? shelf;
+
+        /// <summary>An inactive, permanent parent. Templates under it exist without ever waking up.</summary>
+        internal static Transform Shelf
+        {
+            get
+            {
+                if (shelf == null)
+                {
+                    var holder = new GameObject("BoplAbilities templates");
+                    holder.SetActive(false);
+                    UnityEngine.Object.DontDestroyOnLoad(holder);
+                    shelf = holder.transform;
+                }
+                return shelf;
+            }
+        }
+
+        private static void Postfix()
+        {
+            var list = SteamManager.instance.abilityIcons;
+            if (list.IndexOf(Repulsor.Name) >= 0) return;
+            try
+            {
+                Artwork.Load(list.sprites[2].sprite);
+                Add(list, Repulsor.Name, Repulsor.CreateTemplate());
+                Plugin.Log.LogInfo($"Abilities added. The list now has {list.sprites.Count} entries.");
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"Could not add the abilities. The game carries on without them.\n{e}");
+            }
+        }
+
+        private static void Add(NamedSpriteList list, string name, GameObject template) =>
+            list.sprites.Add(new NamedSprite(name, Artwork.Icon(name), template, isOffensiveAbility: true));
+    }
+
+    /// <summary>The game looks ability names up in its translations. Ours aren't there, so show them as they are.</summary>
+    [HarmonyPatch(typeof(LocalizationTable), nameof(LocalizationTable.GetText))]
+    internal static class AbilityNames
+    {
+        private static bool Prefix(string enText, ref string __result)
+        {
+            if (!string.Equals(enText, Repulsor.Name, StringComparison.OrdinalIgnoreCase)) return true;
+            __result = enText;
+            return false;
+        }
+    }
+}

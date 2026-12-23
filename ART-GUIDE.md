@@ -49,3 +49,7 @@ Before the first ability goes in the game, you get one picture with all six icon
 ## Files
 
 The drawings live in `art/`. `python3 art/render.py` rebuilds every SVG and `art/preview.png`. It needs Google Chrome.
+
+## Icons above the slime
+
+The game tints a disc behind each icon and sweeps it during the cooldown. It reads that disc from the top left cell of the icon sheet, so `Artwork.cs` draws one there. Icons are 340 x 292 with the drawing at 88%, so the disc's rim stays visible.

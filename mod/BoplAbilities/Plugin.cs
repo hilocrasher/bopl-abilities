@@ -1,4 +1,7 @@
 using BepInEx;
+using BepInEx.Logging;
+using BoplAbilities.Arena;
+using BoplAbilities.Core;
 using HarmonyLib;
 using UnityEngine;
 
@@ -14,12 +17,23 @@ namespace BoplAbilities
     {
         public const string Id = "boplabilities";
         public const string Name = "BoplAbilities";
-        public const string Version = "0.1.1";
+        public const string Version = "0.2.0";
+
+        internal static ManualLogSource Log = null!;
 
         private void Awake()
         {
-            new Harmony(Id).PatchAll(typeof(MatchmakingBlock));
-            Logger.LogInfo($"{Name} {Version} loaded (Unity {Application.unityVersion})");
+            Log = Logger;
+            Tuning.Load(Config);
+
+            var harmony = new Harmony(Id);
+            harmony.PatchAll(typeof(MatchmakingBlock));
+            harmony.PatchAll(typeof(AbilityRegistry));
+            harmony.PatchAll(typeof(AbilityNames));
+            harmony.PatchAll(typeof(PickerLayout));
+            if (Tuning.ArenaEnabled) TestArena.Install(harmony);
+
+            Logger.LogInfo($"{Name} {Version} loaded (Unity {Application.unityVersion}, test arena {(Tuning.ArenaEnabled ? "on" : "off")})");
         }
     }
 }

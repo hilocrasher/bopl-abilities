@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace BoplAbilities.Core
+{
+    /// <summary>Our own drawings, packed inside the DLL.</summary>
+    internal static class Artwork
+    {
+        private static readonly string[] IconNames = { "Repulsor" };
+        private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
+        private static Material? plain;
+
+        internal static Sprite Glove { get; private set; } = null!;
+        internal static Sprite Ring { get; private set; } = null!;
+        internal static Sprite Orb { get; private set; } = null!;
+
+        /// <summary>Draws a sprite as it is, without the player colour swap.</summary>
+        internal static Material Plain => plain != null ? plain : plain = Keep(new Material(Shader.Find("Sprites/Default")));
+
+        internal static Sprite Icon(string name) => Icons[name];
+
+        internal static void Load(Sprite gameIcon)
+        {
+            LoadIcons(gameIcon);
+            Glove = Picture("glove", new Vector2(40f / 240f, 80f / 240f), 114f);
+            Ring = Picture("ring", new Vector2(0.5f, 0.5f), 114f);
+            Orb = Picture("orb", new Vector2(0.5f, 0.5f), 114f);
+        }
+
+        /// <summary>
+        /// The icons above a slime use a shader that expects the layout of the game's own icon sheet:
+        /// the same size, the same cells, and a team-coloured disc in the top left one. So we build a
+        /// sheet like that, filled with our own drawings from the bottom up.
+        /// </summary>
+        private static void LoadIcons(Sprite gameIcon)
+        {
+            Texture2D theirs = gameIcon.texture;
+            var cell = gameIcon.rect.size;
+            var sheet = Keep(new Texture2D(theirs.width, theirs.height, TextureFormat.RGBA32, mipChain: true));
+            sheet.filterMode = theirs.filterMode;
+            sheet.anisoLevel = theirs.anisoLevel;
+            sheet.SetPixels32(new Color32[theirs.width * theirs.height]);
+            DrawDisc(sheet, 169, theirs.height - 141);
+            int perRow = theirs.width / (int)cell.x;
+            for (int i = 0; i < IconNames.Length; i++)
+            {
+                Texture2D icon = Decode("icon_" + IconNames[i].ToLowerInvariant());
+                if (icon.width != (int)cell.x || icon.height != (int)cell.y)
+                    throw new InvalidDataException($"Icon {IconNames[i]} is {icon.width}x{icon.height}, expected {cell.x}x{cell.y}.");
+                var area = new RectInt(i % perRow * icon.width, i / perRow * icon.height, icon.width, icon.height);
+                sheet.SetPixels32(area.x, area.y, area.width, area.height, icon.GetPixels32());
+                UnityEngine.Object.Destroy(icon);
+                Icons[IconNames[i]] = Keep(Sprite.Create(sheet, new Rect(area.x, area.y, area.width, area.height),
+                    new Vector2(0.5f, 0.5f), gameIcon.pixelsPerUnit, 0, SpriteMeshType.FullRect));
+            }
+            sheet.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+        }
+
+        /// <summary>The disc behind every icon. White and grey, because the game multiplies it by the team colour.</summary>
+        private static void DrawDisc(Texture2D sheet, int x, int y)
+        {
+            const int radius = 104, rim = 14;
+            for (int dy = -radius; dy <= radius; dy++)
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                float shade = Mathf.Lerp(1f, 0.565f, distance - (radius - rim) + 0.5f);
+                sheet.SetPixel(x + dx, y + dy, new Color(shade, shade, shade, Mathf.Clamp01(radius + 0.5f - distance)));
+            }
+        }
+
+        private static Sprite Picture(string name, Vector2 pivot, float pixelsPerUnit)
+        {
+            Texture2D texture = Keep(Decode(name));
+            return Keep(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect));
+        }
+
+        private static Texture2D Decode(string name)
+        {
+            using Stream? stream = typeof(Artwork).Assembly.GetManifestResourceStream(name + ".png");
+            if (stream == null) throw new FileNotFoundException($"Picture {name} is missing from the mod.");
+            var bytes = new byte[stream.Length];
+            int read = 0;
+            while (read < bytes.Length) read += stream.Read(bytes, read, bytes.Length - read);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: true);
+            if (!texture.LoadImage(bytes)) throw new InvalidDataException($"Picture {name} could not be read.");
+            texture.wrapMode = TextureWrapMode.Clamp;
+            return texture;
+        }
+
+        /// <summary>Stops Unity from clearing it away when a level loads.</summary>
+        private static T Keep<T>(T asset) where T : UnityEngine.Object
+        {
+            asset.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return asset;
+        }
+    }
+}

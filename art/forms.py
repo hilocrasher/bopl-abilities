@@ -96,4 +96,6 @@ def hulk(owner=PLAYER):
 
 FORMS = {"slime": plain, "repulsor": repulsor, "shield": shield, "batons": batons, "bow": bow, "mjolnir": mjolnir, "hulk_smash": hulk,
          "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),
-         "part_swipe": lambda: svg(320, 460, swipe(20, 236)), "part_beam": lambda: svg(300, 120, blast(40, 296, 60))}
+         "part_swipe": lambda: svg(320, 460, swipe(20, 236)), "part_beam": lambda: svg(300, 120, blast(40, 296, 60)),
+         "part_ring": lambda: svg(120, 120, f'<ellipse cx="60" cy="60" rx="17" ry="54" fill="none" stroke="{WHITE}" stroke-width="7"/>'),
+         "part_orb": lambda: svg(200, 200, glow(100, 100, 98, CYAN, .75) + ell(100, 100, 46, 46, CYAN, 0) + ell(100, 100, 29, 29, WHITE, 0))}

@@ -1,0 +1,133 @@
+using BoplFixedMath;
+using HarmonyLib;
+using UnityEngine;
+
+namespace BoplAbilities.Core
+{
+    /// <summary>
+    /// Shared base for our abilities. The game switches the slime off and this object on, runs
+    /// UpdateSim 60 times a second, and gets the slime back through ExitAbility, deaths included.
+    /// Everything in UpdateSim must stay deterministic: Fix maths and Updater's random only.
+    /// </summary>
+    internal abstract class CustomAbility : MonoUpdatable, IAbilityComponent
+    {
+        private static readonly AccessTools.FieldRef<DPhysicsBox, Vec2> StartExtents =
+            AccessTools.FieldRefAccess<DPhysicsBox, Vec2>("startExtents");
+
+        protected Ability ability = null!;
+        protected PlayerBody body = null!;
+        protected PlayerPhysics physics = null!;
+        protected DPhysicsBox hurtbox = null!;
+        protected SpriteAnimator animator = null!;
+        protected SpriteRenderer sprite = null!;
+        protected PlayerInfo info;
+        protected Player player = null!;
+
+        /// <summary>Where the player is aiming. Never zero.</summary>
+        internal Vec2 Aim { get; private set; }
+
+        protected int PlayerId => info.playerId;
+        protected bool ButtonHeld => player.AbilityButtonIsDown(info.AbilityButtonUsedIndex012);
+
+        /// <summary>
+        /// Builds the hidden original that the game copies for each player. It starts as the game's ray
+        /// gun, which already has a killable, pushable, scalable player body, minus the gun itself.
+        /// </summary>
+        protected static T CreateTemplate<T>(string name, Fix cooldown) where T : CustomAbility
+        {
+            GameObject template = Instantiate(GameAssets.Ability("Growth ray").associatedGameObject, AbilityRegistry.Shelf);
+            template.name = name;
+            int place = template.GetComponent<GunTransform>().HierarchyNumber;
+            DestroyImmediate(template.GetComponent<GunTransform>());
+            DestroyImmediate(template.GetComponent<ShootScaleChange>());
+
+            // The ray gun is longer than a slime. Ours looks like a slime, so it gets the slime's body.
+            SlimeController slime = GameAssets.Prefab<SlimeController>("Player");
+            StartExtents(template.GetComponent<DPhysicsBox>()) = StartExtents(slime.GetComponent<DPhysicsBox>());
+            template.GetComponent<FixTransform>().offset = slime.GetComponent<FixTransform>().offset;
+
+            template.GetComponent<Ability>().Cooldown = cooldown;
+            var component = template.AddComponent<T>();
+            component.HierarchyNumber = place;
+            return component;
+        }
+
+        protected virtual void Awake()
+        {
+            Updater.RegisterUpdatable(this);
+            ability = GetComponent<Ability>();
+            body = GetComponent<PlayerBody>();
+            physics = GetComponent<PlayerPhysics>();
+            hurtbox = GetComponent<DPhysicsBox>();
+            animator = GetComponent<SpriteAnimator>();
+            sprite = GetComponent<SpriteRenderer>();
+        }
+
+        public override void Init() { }
+
+        public virtual void OnScaleChanged(Fix scaleMultiplier) { }
+
+        public void OnEnterAbility()
+        {
+            info = ability.GetPlayerInfo();
+            player = PlayerHandler.Get().GetPlayer(info.playerId);
+            sprite.material = info.playerMaterial;
+            physics.SyncPhysicsTo(info);
+            hurtbox.UpdatePhysicsPositions();
+            Aim = info.isFacingRight ? Vec2.right : Vec2.left;
+            UpdateAim();
+            Enter();
+        }
+
+        protected abstract void Enter();
+
+        /// <summary>Follows the stick or mouse, and keeps the last direction when there is no input.</summary>
+        protected void UpdateAim()
+        {
+            Vec2 input = player.AimVector();
+            Fix length = Vec2.Magnitude(input);
+            if (length > Constants.DEADZONE) Aim = input / length;
+        }
+
+        protected void Exit() => ExitAbility(default);
+
+        /// <summary>Also called by the game when the player dies or their platform drops them.</summary>
+        public virtual void ExitAbility(AbilityExitInfo exit)
+        {
+            exit.position = body.position;
+            exit.selfImposedVelocity = body.selfImposedVelocity;
+            exit.externalVelocity = body.externalVelocity;
+            exit.isFacingRight = Aim.x >= 0L;
+            exit.isGrounded = physics.IsGrounded();
+            exit.groundedSpeed = physics.groundedSpeed;
+            exit.currentlyAttachedGround = physics.getAttachedGround();
+            exit.groundedLocalPosition = physics.LocalPlatformPos;
+            exit.radius = physics.radius;
+            exit.lastSprite = sprite.sprite;
+            physics.gravity_modifier = Fix.One;
+            ability.ExitAbility(exit);
+        }
+
+        /// <summary>
+        /// Stands still on a platform, or falls. Returns false if the ability ended because of it.
+        /// </summary>
+        protected bool StandOrFall(Fix dt, Fix fallSpeed)
+        {
+            if (physics.IsGrounded())
+            {
+                physics.Move(Vec2.zero, dt);
+                if (!gameObject.activeInHierarchy) return false;
+            }
+            if (physics.IsGrounded())
+            {
+                physics.getAttachedGround().alignRotation(body);
+                return true;
+            }
+            body.rotation = Fix.Zero;
+            physics.gravity_modifier = fallSpeed;
+            physics.AddGravityFactor();
+            physics.VelocityBasedRaycasts(attachToGroundIfHit: true, dt);
+            return true;
+        }
+    }
+}

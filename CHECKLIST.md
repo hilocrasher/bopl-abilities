@@ -115,23 +115,41 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun: speed, reach, timing | Only you can tell | |
 
-## Hawkeye's Bow (not built yet)
+## Hawkeye's Bow
 
-| Meets | What should happen | Auto | You |
-|---|---|---|---|
-| Smoke | Explosive and Fire light it. Gravity pulls it in | | |
-| Blink Gun | Arrow vanishes, then carries on. A stuck Gravity arrow comes back with time left | | |
-| Black hole | Arrows bend and get eaten | | |
-| White hole | Deflects arrows | | |
-| Gust | Deflects arrows | | |
-| Rock | Arrow sticks, tip still triggers | | |
-| Time Stop | Freezes, launches after | | |
-| Growth / Shrink | Arrow, explosion and pull all scale | | |
-| Magnet Gun | Arrows can be grabbed | | |
-| Duplicator | Copies keep the same tip | | |
-| Grenade / Mine / Missile | Any arrow sets them off | | |
-| Tesla coil | Passes through | | |
-| Water | Arrow is lost | | |
+| Meets | What should happen | How to try it | Auto | You |
+|---|---|---|---|---|
+| Smoke | Explosive and Fire light it. Gravity pulls it in | Dummy: **Smoke**. Shoot each arrow at the cloud | Pass | |
+| Blink Gun | The arrow vanishes, then carries on. A stuck Gravity arrow comes back with its time left | Dummy: **Blink gun**, shoot past it as it fires | Pass | |
+| Black hole | Bends arrows and eats them | Place **Black hole**, shoot past it | Pass | |
+| White hole | Deflects arrows | Place **White hole**, shoot past it | Pass | |
+| Gust | Deflects arrows | Dummy: **Gust**. Shoot at it as it goes off | Pass | |
+| Rock | The arrow sticks, the tip still works, Rock lives | Dummy: **Rock**, click **Hold it**, shoot it | Pass | |
+| Time Stop | The arrow freezes and launches after | Give yourself **Time stop** and the bow | Pass | |
+| Growth / Shrink | Arrow, explosion and pull all scale | Dummy: **Growth ray** or **Shrink ray**, click **Use it at me**, then shoot | Pass | |
+| Magnet Gun | Can grab an arrow | Dummy: **Magnet gun**, click **Hold it**, shoot past it | Pass | |
+| Duplicator | Copies keep the same tip | Dummy: **Duplicator**. Shoot between you | Pass, 5 arrows from 1 | |
+| Grenade / Mine / Missile | Any arrow sets them off | Place each one, shoot it | Pass, all 9 pairs | |
+| Tesla coil | Arrows pass through | Place two **Tesla coil**s, shoot between them | Pass | |
+| Water | The arrow is lost | Shoot the water | Pass | |
+
+Also check:
+
+| What | Auto | You |
+|---|---|---|
+| Order is Explosive, Fire, Gravity, and the icon and tip show the next one | Pass | |
+| Fire doesn't light its own trail, the next Fire arrow does | Pass | |
+| One explosion burns the whole trail | Pass | |
+| Gravity pulls slimes, loose things, arrows and Shields for 2.5 seconds, never kills or eats | Pass | |
+| A black hole eats a stuck Gravity arrow | Pass | |
+| Its platform is blinked away: it waits and comes back with it | Pass | |
+| 2.5 second cooldown | Pass | |
+| Killed while drawing the bow: I come back as a normal slime | Pass | |
+| Same match on every tick with the same inputs | Pass, 6,000 of 6,000, one Mac | |
+| An Explosive arrow at your own feet kills you, like a grenade | Works that way on purpose | |
+| Looks right: tips, trail, pull rings, icons | Checked in screenshots | |
+| Sounds right | Not checked, tests are muted | |
+| Feels fun | Only you can tell | |
 
 ## Mjolnir (not built yet)
 

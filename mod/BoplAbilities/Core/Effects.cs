@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using BoplAbilities.Abilities;
 using BoplFixedMath;
 using UnityEngine;
 
@@ -14,8 +16,21 @@ namespace BoplAbilities.Core
         /// <summary>A starting black hole has mass 15, so this moves it about 12 units.</summary>
         private static readonly Fix HoleShove = (Fix)4L;
 
+        private static readonly List<Vec2> Path = new List<Vec2>();
+
         /// <summary>Lights every smoke cloud the ray passes through. The game then burns and spreads it as usual.</summary>
-        internal static void LightSmoke(Ray ray, Fix width)
+        internal static void LightSmoke(Ray ray, Fix width) => LightSmoke(ray.Points, width, 0);
+
+        /// <param name="exceptShot">Leaves the trail of this Fire arrow alone.</param>
+        internal static void LightSmoke(Vec2 from, Vec2 to, Fix width, int exceptShot = 0)
+        {
+            Path.Clear();
+            Path.Add(from);
+            Path.Add(to);
+            LightSmoke(Path, width, exceptShot);
+        }
+
+        private static void LightSmoke(List<Vec2> points, Fix width, int exceptShot)
         {
             int smoke = LayerMask.NameToLayer("Smoke");
             var circles = DetPhysics.Get().circles;
@@ -24,10 +39,11 @@ namespace BoplAbilities.Core
                 PhysicsParent parent = circles.physicsParents[i];
                 if (circles.colliders[i].layer != smoke || !DetPhysics.IsActive(parent)) continue;
                 if (!parent.fixTrans.gameObject.Is(Tag.Flammable)) continue;
+                if (exceptShot != 0 && parent.fixTrans.TryGetComponent(out TrailMark mark) && mark.Shot == exceptShot) continue;
                 Fix reach = circles.colliders[i].radius + width;
-                for (int p = 1; p < ray.Points.Count; p++)
+                for (int p = 1; p < points.Count; p++)
                 {
-                    if (DistanceToLineSquared(circles.colliders[i].center, ray.Points[p - 1], ray.Points[p]) > reach * reach) continue;
+                    if (DistanceToLineSquared(circles.colliders[i].center, points[p - 1], points[p]) > reach * reach) continue;
                     parent.fixTrans.GetComponent<FlammableSmoke>().Ignite();
                     break;
                 }

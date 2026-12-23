@@ -20,6 +20,7 @@ namespace BoplAbilities.Core
             (Repulsor.Name, Repulsor.CreateTemplate),
             (Shield.Name, Shield.CreateTemplate),
             (Batons.Name, Batons.CreateTemplate),
+            (HawkeyeBow.Name, HawkeyeBow.CreateTemplate),
         };
 
         private static Transform? shelf;

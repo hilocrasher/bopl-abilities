@@ -8,7 +8,11 @@ namespace BoplAbilities.Core
     /// <summary>Our own drawings, packed inside the DLL.</summary>
     internal static class Artwork
     {
-        private static readonly string[] IconNames = { "Repulsor", "Shield", "Batons" };
+        /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
+        private static readonly (string name, string file)[] IconFiles =
+        {
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+        };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
 
@@ -19,6 +23,10 @@ namespace BoplAbilities.Core
         internal static Sprite Pointer { get; private set; } = null!;
         internal static Sprite Baton { get; private set; } = null!;
         internal static Sprite Spark { get; private set; } = null!;
+        internal static Sprite Well { get; private set; } = null!;
+        internal static Sprite Pull { get; private set; } = null!;
+        /// <summary>In the order of the Tip list.</summary>
+        internal static Sprite[] Tips { get; private set; } = null!;
 
         /// <summary>Draws a sprite as it is, without the player colour swap.</summary>
         internal static Material Plain => plain != null ? plain : plain = Keep(new Material(Shader.Find("Sprites/Default")));
@@ -35,6 +43,10 @@ namespace BoplAbilities.Core
             Pointer = Picture("pointer", new Vector2(0.5f, 0.5f), 90f);
             Baton = Picture("baton", new Vector2(0.5f, 0.215f), 72f); // held at the grip
             Spark = Picture("spark", new Vector2(0.5f, 0.5f), 90f);
+            Pull = Picture("pull", new Vector2(0.5f, 0.5f), 90f);
+            Well = Picture("well", new Vector2(0.5f, 0.5f), 90f);
+            var neck = new Vector2(0.5f, 30f / 140f);
+            Tips = new[] { Picture("tip_explosive", neck, 100f), Picture("tip_fire", neck, 100f), Picture("tip_gravity", neck, 100f) };
         }
 
         /// <summary>
@@ -52,15 +64,15 @@ namespace BoplAbilities.Core
             sheet.SetPixels32(new Color32[theirs.width * theirs.height]);
             DrawDisc(sheet, 169, theirs.height - 141);
             int perRow = theirs.width / (int)cell.x;
-            for (int i = 0; i < IconNames.Length; i++)
+            for (int i = 0; i < IconFiles.Length; i++)
             {
-                Texture2D icon = Decode("icon_" + IconNames[i].ToLowerInvariant());
+                Texture2D icon = Decode("icon_" + IconFiles[i].file);
                 if (icon.width != (int)cell.x || icon.height != (int)cell.y)
-                    throw new InvalidDataException($"Icon {IconNames[i]} is {icon.width}x{icon.height}, expected {cell.x}x{cell.y}.");
+                    throw new InvalidDataException($"Icon {IconFiles[i].file} is {icon.width}x{icon.height}, expected {cell.x}x{cell.y}.");
                 var area = new RectInt(i % perRow * icon.width, i / perRow * icon.height, icon.width, icon.height);
                 sheet.SetPixels32(area.x, area.y, area.width, area.height, icon.GetPixels32());
                 UnityEngine.Object.Destroy(icon);
-                Icons[IconNames[i]] = Keep(Sprite.Create(sheet, new Rect(area.x, area.y, area.width, area.height),
+                Icons[IconFiles[i].name] = Keep(Sprite.Create(sheet, new Rect(area.x, area.y, area.width, area.height),
                     new Vector2(0.5f, 0.5f), gameIcon.pixelsPerUnit, 0, SpriteMeshType.FullRect));
             }
             sheet.Apply(updateMipmaps: true, makeNoLongerReadable: true);

@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Logging;
+using BoplAbilities.Abilities;
 using BoplAbilities.Arena;
 using BoplAbilities.Core;
 using HarmonyLib;
@@ -33,6 +34,8 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(AbilityNames));
             harmony.PatchAll(typeof(PickerLayout));
             harmony.PatchAll(typeof(Blinks));
+            harmony.PatchAll(typeof(NextIcon.KeepShowing));
+            harmony.PatchAll(typeof(HawkeyeBow.Shots));
             if (Tuning.ArenaEnabled) TestArena.Install(harmony);
             if (Tuning.MacFocusEnabled) SceneManager.sceneLoaded += WindowIsUp;
 

@@ -26,6 +26,7 @@ namespace BoplAbilities.SelfTest
                 ("time", TimeStop), ("sizes", Sizes), ("interrupted", Interrupted), ("everything", Everything), 
                 ("shieldlooks", ShieldScenarios.Looks), ("shield", ShieldScenarios.Table),
                 ("batonslooks", BatonScenarios.Looks), ("batons", BatonScenarios.Table),
+                ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowtable", BowScenarios.Table2),
                 ("sync", Sync), ("end", RoundEnd),
             };
             // An empty list means everything.
@@ -347,7 +348,7 @@ namespace BoplAbilities.SelfTest
                 Scenes.LoadLevel(99);
                 yield return 1;
                 for (int i = 0; i < 600 && Updater.SimTimeSinceLevelLoaded < (Fix)4L; i++) yield return 1;
-                Speed = run == 0 ? 1 : 5; // different frame rates must not matter
+                Speed = run == 0 ? 2 : 7; // different frame rates must not matter
                 Updater.InitSeed(1234);
                 var sums = runs[run] = new List<ulong>(); var text = states[run] = new List<string>();
                 IEnumerator play = SyncPlay();

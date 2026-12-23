@@ -107,7 +107,10 @@ def hulk(owner=PLAYER):
     return form(group(b + line("M160 404L200 396L224 410L270 400M340 402L382 412L410 398L450 406") + puff + fist(86, 1) + fist(514, -1), "translate(33 22) scale(.89)"))
 
 FORMS = {"slime": plain, "repulsor": repulsor, "shield": shield, "batons": batons, "bow": bow, "mjolnir": mjolnir, "hulk_smash": hulk,
-         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_spark": lambda: svg(140, 140, zap(12, 104, 128, 30, 5, 15, 15, 4) + zap(52, 18, 92, 124, 4, 11, 10, 9)), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),
+         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_pull": lambda: svg(400, 400, ell(200, 200, 188, 188, "none", 0, extra='stroke="#fff" stroke-width="10"')),
+         "part_well": lambda: svg(220, 220, glow(110, 110, 104, "#A56BFF", .7) + ell(110, 110, 62, 62, "#6A25D9", OUT) + line("M110 110m-20 0a20 20 0 0 1 40 0a32 32 0 0 1 -64 0a44 44 0 0 1 74 -31", 8, "#D9B8FF") + ell(110, 110, 8, 8, WHITE, 0)),
+         **{f"part_tip_{k}": (lambda k=k: svg(140, 140, group(inktip(k), "translate(70 110) rotate(-90)"))) for k in ("explosive", "fire", "gravity")},
+         "part_spark": lambda: svg(140, 140, zap(12, 104, 128, 30, 5, 15, 15, 4) + zap(52, 18, 92, 124, 4, 11, 10, 9)), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),
          "part_swipe": lambda: svg(320, 460, swipe(20, 236)), "part_beam": lambda: svg(300, 120, blast(40, 296, 60)),
          "part_shield": shield_whole, "part_pointer": pointer,
          "part_ring": lambda: svg(120, 120, f'<ellipse cx="60" cy="60" rx="17" ry="54" fill="none" stroke="{WHITE}" stroke-width="7"/>'),

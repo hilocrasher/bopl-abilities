@@ -29,6 +29,11 @@ namespace BoplAbilities.Core
             internal static Fix Cooldown, WindUp, DashSpeed, DashTime, EndSpeed, Reach, SwingTime, PushSpeed, Recover;
         }
 
+        internal static class Bow
+        {
+            internal static Fix Cooldown, ExplosionSize, TrailGap, TrailSize, PullTime, PullRange, PlayerPull, ObjectPull;
+        }
+
         internal static void Load(ConfigFile file)
         {
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
@@ -66,6 +71,16 @@ namespace BoplAbilities.Core
             Batons.SwingTime = Number(file, b, "SwingTime", 0.18f, 0.02f, 2f, "Seconds the swing takes. Only the swing kills.");
             Batons.PushSpeed = Number(file, b, "PushSpeed", 80f, 0f, 200f, "How fast a Rock or Shield flies off when you hit it. Slower than your dash and you run into it.");
             Batons.Recover = Number(file, b, "Recover", 0.15f, 0f, 2f, "Seconds after the dash before you are a normal slime again.");
+
+            const string h = "Hawkeyes Bow";
+            Bow.Cooldown = Number(file, h, "Cooldown", 2.5f, 0f, 60f, "Seconds before it can be used again.");
+            Bow.ExplosionSize = Number(file, h, "ExplosionSize", 0.6f, 0.1f, 5f, "Explosive arrow: size of the explosion. 1 is a normal grenade.");
+            Bow.TrailSize = Number(file, h, "TrailSize", 0.6f, 0.1f, 3f, "Fire arrow: size of the smoke clouds it leaves. 1 is a cloud from a smoke grenade.");
+            Bow.TrailGap = Number(file, h, "TrailGap", 2.6f, 0.5f, 20f, "Fire arrow: distance between those clouds.");
+            Bow.PullTime = Number(file, h, "PullTime", 2.5f, 0.1f, 20f, "Gravity arrow: seconds it pulls.");
+            Bow.PullRange = Number(file, h, "PullRange", 14f, 1f, 100f, "Gravity arrow: how far it reaches.");
+            Bow.PlayerPull = Number(file, h, "PlayerPull", 70f, 0f, 1000f, "Gravity arrow: how hard it pulls slimes.");
+            Bow.ObjectPull = Number(file, h, "ObjectPull", 120f, 0f, 1000f, "Gravity arrow: how hard it pulls loose things.");
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

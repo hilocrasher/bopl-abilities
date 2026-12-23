@@ -25,6 +25,7 @@ namespace BoplAbilities.Abilities
         private static readonly Fix LongestReturn = (Fix)2.5;
         private static readonly Fix SlowestSkip = (Fix)14L;
         private const int TicksBetweenBounces = 3;
+        private static readonly Fix SlowestSlide = (Fix)0.25, SlideLoss = (Fix)0.95;
 
         private Ability ability = null!;
         private BoplBody body = null!;
@@ -161,7 +162,7 @@ namespace BoplAbilities.Abilities
             {
                 // Something like a Gust or a hole can still drag it off the platform.
                 if (!GroundIsThere || Vec2.SqrMagnitude(body.velocity) > (Fix)36L) ground = null;
-                else { body.position = RestingPlace(); body.velocity = Vec2.zero; }
+                else SlideAlong();
             }
             if (player.AbilityButtonIsDown(info.AbilityButtonUsedIndex012) && timer < Tuning.Shield.LongestAim) return;
 
@@ -173,6 +174,17 @@ namespace BoplAbilities.Abilities
             body.angularVelocity = (Aim.x >= 0L ? -Fix.One : Fix.One) * Tuning.Shield.Spin;
             touched = false;
             AudioManager.Get().Play("rollRelease");
+        }
+
+        /// <summary>Stays on the platform, but a pull or a push can slide it along, like any slime.</summary>
+        private void SlideAlong()
+        {
+            Vec2 normal = ground!.currentNormal(body.position);
+            Vec2 slide = body.velocity - normal * Vec2.Dot(body.velocity, normal);
+            if (Vec2.SqrMagnitude(slide) > SlowestSlide) groundSpot = ground.LocalPlayerPosFromPos(body.position, circle.radius);
+            else slide = Vec2.zero;
+            body.position = RestingPlace();
+            body.velocity = slide * SlideLoss;
         }
 
         private void Flying()

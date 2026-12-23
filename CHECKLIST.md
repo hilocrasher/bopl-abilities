@@ -47,23 +47,41 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun: range, size, recoil | Only you can tell | |
 
-## Shield (not built yet)
+## Shield
 
-| Meets | What should happen | Auto | You |
-|---|---|---|---|
-| Smoke | Pass through it. Burning smoke can't kill me | | |
-| Blink Gun | I get teleported and turn back | | |
-| Black hole | Bends my path, kills me on contact | | |
-| White hole | Deflects me | | |
-| Gust | Deflects me, then I still return | | |
-| Rock | Both bounce, nobody dies | | |
-| Time Stop | Freezes me mid-flight, continues after | | |
-| Growth / Shrink | Shield scales with me | | |
-| Magnet Gun | Can grab and fire me. I stay deadly and don't return | | |
-| Duplicator | Nothing to test | | |
-| Grenade / Mine / Missile | I set them off and survive | | |
-| Tesla coil | I pass through the line safely | | |
-| Water | I skip off once, the second touch kills me | | |
+| Meets | What should happen | How to try it | Auto | You |
+|---|---|---|---|---|
+| Smoke | Pass through it. Burning smoke can't kill me | Dummy: **Smoke**. Launch through the cloud, or place a **Grenade** in it first | Pass | |
+| Blink Gun | I get teleported and turn back | Dummy: **Blink gun**. Hold your button, click **Use it at me** | Pass | |
+| Black hole | Bends my path, kills me on contact | Place **Black hole**, launch past it, then into it | Pass | |
+| White hole | Deflects me | Place **White hole**, launch past it | Pass | |
+| Gust | Deflects me, then I still return | Dummy: **Gust**, next to you. Launch as it goes off | Pass | |
+| Rock | Both bounce, nobody dies | Dummy: **Rock**, click **Hold it**, launch into it | Pass | |
+| Time Stop | Freezes me mid-flight, continues after | Give yourself **Time stop**. Stop time, then launch | Pass | |
+| Growth / Shrink | Shield scales with me | Dummy: **Growth ray** or **Shrink ray**, click **Use it at me**, then launch | Pass | |
+| Magnet Gun | Can grab and fire me. I stay deadly and don't return | Dummy: **Magnet gun**, click **Hold it** while you aim, then let go | Pass | |
+| Duplicator | Nothing to copy | Nothing to test | - | |
+| Grenade / Mine / Missile | I set them off and survive | Place each one, launch into it | Pass | |
+| Tesla coil | I pass through the line safely | Place two **Tesla coil**s, launch between them | Pass | |
+| Water | I skip off once, the second touch kills me | Jump over open water, launch down at an angle | Pass | |
+
+Also check:
+
+| What | Auto | You |
+|---|---|---|
+| Hold to aim, let go to launch. It launches by itself after 1.5 seconds | Pass | |
+| Up to 4 bounces, then it flies back through terrain | Pass | |
+| Touching an enemy kills them, and I fly on | Pass | |
+| The platform moved: I return to its new place | Pass | |
+| The platform is gone: I turn back where the flight ends | Pass | |
+| Something is in the way when I land: I stand on it instead of being squished | Pass | |
+| Two Shields bounce off each other | Pass | |
+| Repulsor blasts reflect off the Shield | Pass | |
+| Arrows can't kill me | Pass | |
+| Same inputs give exactly the same match (sync) | Pass on one Mac. Online not tested | |
+| Looks right: shield, trail, aim arrow, icon | Checked in screenshots | |
+| Sounds right | Not checked, tests are muted | |
+| Feels fun: speed, bounces, flight time | Only you can tell | |
 
 ## Batons (not built yet)
 

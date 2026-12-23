@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BoplAbilities.Abilities;
 using HarmonyLib;
 using UnityEngine;
@@ -13,7 +14,16 @@ namespace BoplAbilities.Core
     [HarmonyPatch(typeof(SteamManager), "Awake")]
     internal static class AbilityRegistry
     {
+        /// <summary>In list order. Only ever add to the end.</summary>
+        private static readonly (string name, Func<GameObject> create)[] All =
+        {
+            (Repulsor.Name, Repulsor.CreateTemplate),
+            (Shield.Name, Shield.CreateTemplate),
+        };
+
         private static Transform? shelf;
+
+        internal static bool IsOurs(string name) => All.Any(a => string.Equals(a.name, name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>An inactive, permanent parent. Templates under it exist without ever waking up.</summary>
         internal static Transform Shelf
@@ -34,11 +44,11 @@ namespace BoplAbilities.Core
         private static void Postfix()
         {
             var list = SteamManager.instance.abilityIcons;
-            if (list.IndexOf(Repulsor.Name) >= 0) return;
+            if (list.IndexOf(All[0].name) >= 0) return;
             try
             {
                 Artwork.Load(list.sprites[2].sprite);
-                Add(list, Repulsor.Name, Repulsor.CreateTemplate());
+                foreach (var (name, create) in All) Add(list, name, create());
                 Plugin.Log.LogInfo($"Abilities added. The list now has {list.sprites.Count} entries.");
             }
             catch (Exception e)
@@ -57,7 +67,7 @@ namespace BoplAbilities.Core
     {
         private static bool Prefix(string enText, ref string __result)
         {
-            if (!string.Equals(enText, Repulsor.Name, StringComparison.OrdinalIgnoreCase)) return true;
+            if (!AbilityRegistry.IsOurs(enText)) return true;
             __result = enText;
             return false;
         }

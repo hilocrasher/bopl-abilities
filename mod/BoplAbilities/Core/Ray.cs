@@ -1,14 +1,16 @@
 using System.Collections.Generic;
+using BoplAbilities.Abilities;
 using BoplFixedMath;
 using UnityEngine;
 
 namespace BoplAbilities.Core
 {
-    /// <summary>A straight, instant ray that follows the game's rules: it stops at the first thing it hits and bounces off water.</summary>
+    /// <summary>A straight, instant ray that follows the game's rules: it stops at the first thing it hits and bounces off water and shields.</summary>
     internal sealed class Ray
     {
         private static readonly string[] SolidLayers =
             { "Player", "Projectile", "item", "wall", "LethalTerrain", "NonLethalTerrain", "RigidBodyAffector", "orb" };
+        private const int MostReflections = 3;
         private static readonly List<RaycastInformation> Buffer = new List<RaycastInformation>();
 
         /// <summary>Start, any bounces, end.</summary>
@@ -37,6 +39,16 @@ namespace BoplAbilities.Core
                 from = hit.nearPos;
                 range -= hit.nearDist;
                 hit = First(from, direction, range, SolidMask(water: false), shooter: 0);
+            }
+            // Shields throw rays back, and the ray can then hit whoever fired it.
+            for (int i = 0; i < MostReflections && hit && hit.pp.fixTrans.GetComponent<Shield>() != null; i++)
+            {
+                Vec2 normal = Vec2.NormalizedSafe(hit.nearPos - hit.pp.fixTrans.position);
+                ray.Points.Add(hit.nearPos);
+                direction = ray.Direction = direction - normal * (Vec2.Dot(direction, normal) * (Fix)2L);
+                from = hit.nearPos;
+                range -= hit.nearDist;
+                hit = First(from, direction, range, SolidMask(water: false), hit.pp.instanceId);
             }
             ray.Hit = hit;
             ray.Points.Add(hit ? hit.nearPos : from + direction * range);

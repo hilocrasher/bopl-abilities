@@ -60,6 +60,7 @@ namespace BoplAbilities.SelfTest
         {
             if (ok) passed++; else failed++;
             Say($"{(ok ? "PASS" : "FAIL")}  {what}");
+            if (!ok) foreach (string line in Script.Diary) Say("      " + line);
         }
 
         internal static void Shot(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(Folder, name + ".png"));

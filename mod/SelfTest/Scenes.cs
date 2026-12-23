@@ -15,7 +15,7 @@ namespace BoplAbilities.SelfTest
         {
             yield return new WaitForSecondsRealtime(1f);
             NamedSpriteList list = SteamManager.instance.abilityIcons;
-            Check(list.sprites.Count == 32 && list.IndexOf("Repulsor") == 31, $"Repulsor is entry 31 of the shared list (count {list.sprites.Count})");
+            Check(list.IndexOf("Repulsor") == 31 && list.sprites.Skip(31).All(a => AbilityRegistry.IsOurs(a.name)), $"our abilities follow the game's 31 ({string.Join(", ", list.sprites.Skip(31).Select(a => a.name))})");
 
             SceneManager.LoadScene("CharacterSelect");
             yield return new WaitForSecondsRealtime(1f);

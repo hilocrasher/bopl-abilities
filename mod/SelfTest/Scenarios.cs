@@ -19,17 +19,21 @@ namespace BoplAbilities.SelfTest
         internal static IEnumerator All()
         {
             yield return 240;
+            Watch();
             var parts = new (string name, System.Func<IEnumerator> run)[]
             {
                 ("looks", Looks), ("basics", Basics), ("water", Water), ("smoke", Smoke), ("objects", Objects), ("holes", Holes), ("rock", Rock),
-                ("time", TimeStop), ("sizes", Sizes), ("interrupted", Interrupted), ("everything", Everything), ("sync", Sync), ("end", RoundEnd),
+                ("time", TimeStop), ("sizes", Sizes), ("interrupted", Interrupted), ("everything", Everything), 
+                ("shieldlooks", ShieldScenarios.Looks), ("shield", ShieldScenarios.Table),
+                ("sync", Sync), ("end", RoundEnd),
             };
             // An empty list means everything.
             string wanted = System.IO.File.Exists(PartsFile) ? System.IO.File.ReadAllText(PartsFile).Trim() : "";
             foreach (var (name, run) in parts)
             {
                 if (wanted != "" && !wanted.Split(',').Contains(name)) continue;
-                Speed = name == "looks" ? 1 : 8;
+                Speed = name.EndsWith("looks") ? 1 : 8;
+                MyAbility = Abilities.Repulsor.Name;
                 TestArena.ComeBack = TestArena.NoCooldowns = true;
                 float began = Time.realtimeSinceStartup;
                 yield return run();
@@ -366,10 +370,11 @@ namespace BoplAbilities.SelfTest
         private static IEnumerator SyncPlay()
         {
             Blasts = 0; Pin = null;
+            foreach (string mine in new[] { Abilities.Repulsor.Name, Abilities.Shield.Name })
             foreach (string foe in new[] { "Grenade", "Rock", "Smoke", "Growth ray" })
             {
                 NamedSprite ability = GameAssets.Ability(foe);
-                TestArena.Do(() => { Dummy.ChangeAbility(ability); Slimes.Respawn(Me, Left); }); yield return 90;
+                TestArena.Do(() => { Take(mine); Dummy.ChangeAbility(ability); Slimes.Respawn(Me, Left); }); yield return 90;
                 TestArena.Do(() => Spawner.Place("Grenade", At(0, 0))); TestArena.Do(() => Spawner.Place("Smoke", At(3, -2)));
                 Dummy.UseAbility(); yield return 15;
                 for (int i = 0; i < 4; i++)

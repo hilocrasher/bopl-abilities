@@ -17,6 +17,9 @@ namespace BoplAbilities.SelfTest
         internal static Vec2 Aim = Vec2.right;
         internal static Vec2? Pin;
 
+        /// <summary>What my first button does from the next Stage on.</summary>
+        internal static string MyAbility = Abilities.Repulsor.Name;
+
         internal static int Blasts;
         internal static Vec2 BlastAt;
         internal static Fix BlastSize;
@@ -70,19 +73,45 @@ namespace BoplAbilities.SelfTest
 
         internal static Vec2 At(double x, double y) => new Vec2((Fix)x, (Fix)y);
 
+        private static Vec2? home;
+
+        /// <summary>The long platform most tests stand on.</summary>
+        private static FixTransform? Floor => Object.FindObjectsOfType<StickyRoundedRectangle>().Select(g => g.GetComponent<FixTransform>())
+            .OrderBy(g => (float)Vec2.SqrMagnitude(g.position - (home ?? At(-0.4, -7)))).FirstOrDefault();
+
+        /// <summary>The level as it was, for when a test has moved the platforms.</summary>
+        internal static IEnumerator Fresh()
+        {
+            Scenes.LoadLevel(7);
+            yield return 1;
+            yield return WaitFor(() => Updater.SimTimeSinceLevelLoaded > Fix.One && Updater.SimTimeSinceLevelLoaded < (Fix)10L && Slime(Me) != null && Slime(Foe) != null, 600);
+            yield return 60;
+        }
+
         /// <summary>A clean stage with both players standing where asked.</summary>
         internal static IEnumerator Stage(Vec2 me, Vec2 foe, string foeAbility = "Rock", Vec2? pin = null)
         {
             Button = 0;
+            if (Updater.SimTimeSinceLevelLoaded > (Fix)45L || home != null && (Floor == null || Vec2.Magnitude(Floor.position - home.Value) > (Fix)0.6)) yield return Fresh();
+            home ??= Floor!.position;
+            Diary.Clear();
             Pin = pin;
             Dummy.Holding = false;
             Spawner.ClearAll();
             NamedSprite ability = GameAssets.Ability(foeAbility);
             for (int i = 0; i < Foe.Abilities.Count; i++) { Foe.Abilities[i] = ability.associatedGameObject; Foe.AbilityIcons[i] = ability.sprite; }
+            Take(MyAbility);
             Slimes.Respawn(Foe, foe);
             Slimes.Respawn(Me, me);
             yield return 130;
             Blasts = 0;
+        }
+
+        internal static void Take(string name)
+        {
+            NamedSprite mine = GameAssets.Ability(name);
+            Me.Abilities[0] = mine.associatedGameObject;
+            Me.AbilityIcons[0] = mine.sprite;
         }
 
         internal static IEnumerator Shoot(Vec2 aim, int hold = 14)
@@ -105,6 +134,16 @@ namespace BoplAbilities.SelfTest
             Say($"SHOT {name} {at.x:0} {at.y:0} {Screen.width} {Screen.height}");
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Folder, name + ".png"), 2);
             yield return 1;
+        }
+
+        /// <summary>What happened to whom since the last Stage, printed when a check fails.</summary>
+        internal static readonly List<string> Diary = new List<string>();
+        internal static void Note(string what) => Diary.Add($"{Updater.SimTimeSinceLevelLoaded.ToString().Split('.')[0]}s {what}");
+
+        internal static void Watch()
+        {
+            foreach (Player p in new[] { Me, Foe })
+                p.playerDied += (id, cause) => Note($"{(p == Me ? "I" : "foe")} died ({cause}) at {p.Position}");
         }
 
         [HarmonyPatch(typeof(HeldExplosion), nameof(HeldExplosion.Spawn))]

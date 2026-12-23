@@ -19,8 +19,10 @@ def embed(svg, name, w, h, zoom=1):
     shoot(f'<style>body{{margin:0;width:{w}px;height:{h}px;display:grid;place-items:center}}svg{{display:block;zoom:{zoom}}}</style>{svg}', HERE.parent / "mod/BoplAbilities/Art" / f"{name}.png", w, h)
 
 # Only what the mod uses so far. Icons are 340 x 292, the size of a cell on the game's icon sheet.
-MOD_ICONS = ["repulsor"]
-MOD_PARTS = {"glove": (240, 240), "ring": (120, 120), "orb": (200, 200)}
+# The number is how much of the cell the drawing fills. Less than 1 leaves the cooldown ring visible around it.
+MOD_ICONS = {"repulsor": .88, "shield": .76}
+MOD_PARTS = {"glove": (240, 240), "ring": (120, 120), "orb": (200, 200),
+             "shield": (320, 320), "pointer": (120, 120)}
 
 if __name__ == "__main__":
     want = sys.argv[1:] or ["icons", "forms", "sheet", "mod"]
@@ -30,5 +32,5 @@ if __name__ == "__main__":
     if "mod" in want:
         from icons import ICONS
         from forms import FORMS
-        for n in MOD_ICONS: embed(ICONS[n](), f"icon_{n}", 340, 292, .88) # leaves the cooldown ring visible around it
+        for n, zoom in MOD_ICONS.items(): embed(ICONS[n](), f"icon_{n}", 340, 292, zoom)
         for n, (w, h) in MOD_PARTS.items(): embed(FORMS[f"part_{n}"](), n, w, h)

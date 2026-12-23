@@ -4,6 +4,7 @@ using BoplAbilities.Arena;
 using BoplAbilities.Core;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace BoplAbilities
 {
@@ -31,9 +32,17 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(AbilityRegistry));
             harmony.PatchAll(typeof(AbilityNames));
             harmony.PatchAll(typeof(PickerLayout));
+            harmony.PatchAll(typeof(Blinks));
             if (Tuning.ArenaEnabled) TestArena.Install(harmony);
+            if (Tuning.MacFocusEnabled) SceneManager.sceneLoaded += WindowIsUp;
 
             Logger.LogInfo($"{Name} {Version} loaded (Unity {Application.unityVersion}, test arena {(Tuning.ArenaEnabled ? "on" : "off")})");
+        }
+
+        private static void WindowIsUp(Scene scene, LoadSceneMode mode)
+        {
+            SceneManager.sceneLoaded -= WindowIsUp;
+            MacFocus.TakeKeyboard();
         }
     }
 }

@@ -48,6 +48,18 @@ def shield():
     face += shape("M280 240Q322 250 366 232Q362 270 330 274Q288 274 280 240Z", WHITE) + line("M300 246L304 270M322 247V275M344 242L340 272", 3.5)
     return form(spin(172, 128, 206, 10, .95) + spin(192, 140, 190, 7, .6) + spin(172, 34, 66, 8, .8) + star(474, 92, 62, "#FFE53B", 11, 9) + group(disc + face, "translate(-22 8) rotate(-9 322 206)"))
 
+def shield_whole():
+    """The shield as one picture. The game's slime shader recolours green but leaves plain greys alone, so the steel is neutral grey."""
+    light, dark = "#E6E6E6", "#A0A0A0"
+    d = shape("M322 58A148 148 0 1 1 321.9 58Z", PLAYER, 7) + ell(322, 206, 118, 118, light) + flat("M239 289A117 117 0 0 0 405 289L389 273A94 94 0 0 1 255 273Z", dark)
+    d += ell(322, 206, 118, 118, "none") + ell(322, 206, 92, 92, PLAYER) + "".join(ell(322 + 105*math.cos(a), 206 + 105*math.sin(a), 5, 5, INK, 0) for a in (math.pi/4 + k*math.pi/2 for k in range(4)))
+    d += eye(284, 188, 32, 33, 9, 3, 7, .85, 1) + tilted(360, 188, -8, rx=25, ry=31, dx=0, dy=3, pr=6.5, brow=.85, side=-1)
+    d += shape("M280 240Q322 250 366 232Q362 270 330 274Q288 274 280 240Z", WHITE) + line("M300 246L304 270M322 247V275M344 242L340 272", 3.5)
+    return svg(320, 320, group(d, "translate(-162 -46)"))
+def pointer():
+    """A plain white chevron that points right. No outline, like the game's effects."""
+    return svg(120, 120, flat("M34 14Q40 8 48 14L92 54Q98 60 92 66L48 106Q40 112 34 106Q30 100 36 92L62 60L36 28Q30 20 34 14Z", WHITE))
+
 def baton():
     """Upright baton, grip at the bottom, about 210 tall, centred on 0,0."""
     s = shape("M-13 -86H13V70Q0 80 -13 70Z", RUBBER) + flat("M-9 -82H-3V68H-9Z", "#70767E") + shape("M-17 18H17V78Q0 90 -17 78Z", "#232529") + line("M-14 34H14M-14 52H14", 6, CYAN)
@@ -97,5 +109,6 @@ def hulk(owner=PLAYER):
 FORMS = {"slime": plain, "repulsor": repulsor, "shield": shield, "batons": batons, "bow": bow, "mjolnir": mjolnir, "hulk_smash": hulk,
          "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),
          "part_swipe": lambda: svg(320, 460, swipe(20, 236)), "part_beam": lambda: svg(300, 120, blast(40, 296, 60)),
+         "part_shield": shield_whole, "part_pointer": pointer,
          "part_ring": lambda: svg(120, 120, f'<ellipse cx="60" cy="60" rx="17" ry="54" fill="none" stroke="{WHITE}" stroke-width="7"/>'),
          "part_orb": lambda: svg(200, 200, glow(100, 100, 98, CYAN, .75) + ell(100, 100, 46, 46, CYAN, 0) + ell(100, 100, 29, 29, WHITE, 0))}

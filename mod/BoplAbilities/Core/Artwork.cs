@@ -8,13 +8,15 @@ namespace BoplAbilities.Core
     /// <summary>Our own drawings, packed inside the DLL.</summary>
     internal static class Artwork
     {
-        private static readonly string[] IconNames = { "Repulsor" };
+        private static readonly string[] IconNames = { "Repulsor", "Shield" };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
 
         internal static Sprite Glove { get; private set; } = null!;
         internal static Sprite Ring { get; private set; } = null!;
         internal static Sprite Orb { get; private set; } = null!;
+        internal static Sprite Shield { get; private set; } = null!;
+        internal static Sprite Pointer { get; private set; } = null!;
 
         /// <summary>Draws a sprite as it is, without the player colour swap.</summary>
         internal static Material Plain => plain != null ? plain : plain = Keep(new Material(Shader.Find("Sprites/Default")));
@@ -27,6 +29,8 @@ namespace BoplAbilities.Core
             Glove = Picture("glove", new Vector2(40f / 240f, 80f / 240f), 114f);
             Ring = Picture("ring", new Vector2(0.5f, 0.5f), 114f);
             Orb = Picture("orb", new Vector2(0.5f, 0.5f), 114f);
+            Shield = Picture("shield", new Vector2(0.5f, 0.5f), 70.5f);
+            Pointer = Picture("pointer", new Vector2(0.5f, 0.5f), 90f);
         }
 
         /// <summary>

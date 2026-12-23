@@ -11,14 +11,23 @@ namespace BoplAbilities.Core
     internal static class Tuning
     {
         internal static bool ArenaEnabled { get; private set; }
+        internal static bool MacFocusEnabled { get; private set; }
 
         internal static class Repulsor
         {
             internal static Fix Cooldown, Range, ExplosionSize, BlastWidth, PushSpeed, Recoil, WindUp, Recover, WhiteHoleBend;
         }
 
+        internal static class Shield
+        {
+            internal static Fix Cooldown, Speed, FlightTime, ReturnSpeed, LongestAim, ThrownTime, Spin = (Fix)14L;
+            internal static int Bounces;
+        }
+
         internal static void Load(ConfigFile file)
         {
+            MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
+                "Mac only: brings the game to the front once when it opens, because macOS leaves the keyboard with Steam otherwise.").Value;
             ArenaEnabled = file.Bind("Test arena", "Enabled", false,
                 "Testing tools for local matches. Never active online.").Value;
 
@@ -32,6 +41,15 @@ namespace BoplAbilities.Core
             Repulsor.WindUp = Number(file, r, "WindUp", 0.1f, 0f, 2f, "Shortest time between pressing the button and firing, in seconds.");
             Repulsor.Recover = Number(file, r, "Recover", 0.2f, 0f, 2f, "Seconds after firing before you are a normal slime again.");
             Repulsor.WhiteHoleBend = Number(file, r, "WhiteHoleBend", 0.5f, 0f, 5f, "How strongly white holes push the end of the blast away.");
+
+            const string s = "Shield";
+            Shield.Cooldown = Number(file, s, "Cooldown", 3f, 0f, 60f, "Seconds before it can be used again. Starts when you turn back.");
+            Shield.Speed = Number(file, s, "Speed", 50f, 5f, 200f, "How fast it flies out.");
+            Shield.FlightTime = Number(file, s, "FlightTime", 0.6f, 0.1f, 5f, "Seconds it flies before turning around. Every bounce starts this again.");
+            Shield.Bounces = file.Bind(s, "Bounces", 4, new ConfigDescription("How often it bounces before it flies back.", new AcceptableValueRange<int>(0, 20))).Value;
+            Shield.ReturnSpeed = Number(file, s, "ReturnSpeed", 60f, 5f, 200f, "How fast it flies back.");
+            Shield.LongestAim = Number(file, s, "LongestAim", 1.5f, 0.1f, 10f, "Seconds you can hold it before it launches by itself. Nothing can shoot you while you hold it.");
+            Shield.ThrownTime = Number(file, s, "ThrownTime", 1.5f, 0.1f, 10f, "Seconds you stay a shield after a Magnet Gun throws you.");
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

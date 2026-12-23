@@ -103,7 +103,8 @@ You were right: only inputs are sent, and each computer runs the match itself.
 - The random seed is shared at match start, so `Updater.RandomFix` and the other `Updater.Random...` calls match everywhere.
 - The game has a desync detector (`Client.CheckForDesyncs`) but ships with it **off**. We should turn it on for modded matches, so a desync ends the round visibly instead of quietly giving two different matches.
 - The lobby already refuses players on another game version. We can do the same for the mod version and gameplay settings.
-- The game blocks public matchmaking when mods are loaded. We leave that alone.
+- The game blocks public matchmaking when mods are loaded (`CharacterSelectHandler_online.CheckForMods`). It decides by looking for the `BepInEx_Manager` object, which is already destroyed by the main menu on our setup (seen in game on 2026-12-22), so on its own the block fails. Our plugin always reports itself as a mod to keep the block on.
+- The same thing destroys our plugin's own object, so mod code must run from Harmony patches or objects it creates later.
 
 ## 7. What can hit what
 
@@ -128,3 +129,7 @@ Our objects must sit on the right collision layer to get interactions for free.
 | [All-Bopl-Mods](https://github.com/Pizzaman730/All-Bopl-Mods) | None | Not opened beyond its file list. Has a shield ability. |
 
 No other mod is needed to run ours.
+
+## 9. Playing on a Mac
+
+- The keyboard can seem dead after launch while the mouse works. macOS hasn't given the game window the keys yet. Press Cmd+Tab to another app and back. The launcher should bring the game to the front by itself.

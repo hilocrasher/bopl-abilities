@@ -6,7 +6,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>BoplAbilities</AssemblyName>
     <RootNamespace>BoplAbilities</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <DebugType>none</DebugType>
@@ -29,6 +29,8 @@
     <Reference Include="System.Core" HintPath="$(Managed)/System.Core.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(Managed)/UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(Managed)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExDir)/core/0Harmony.dll" Private="false" />
     <Reference Include="BepInEx" HintPath="$(BepInExDir)/core/BepInEx.dll" Private="false" />
   </ItemGroup>
 

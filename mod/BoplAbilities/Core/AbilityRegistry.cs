@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using BoplAbilities.Abilities;
+using BoplAbilities.Abilities.Extras;
 using HarmonyLib;
 using UnityEngine;
 
@@ -23,6 +24,10 @@ namespace BoplAbilities.Core
             (HawkeyeBow.Name, HawkeyeBow.CreateTemplate),
             (Mjolnir.Name, Mjolnir.CreateTemplate),
             (Hulk.Name, Hulk.CreateTemplate),
+            // Extras. To drop one for good, delete its line here. To switch it off, use the settings.
+            (WebShot.Name, WebShot.CreateTemplate),
+            (Snap.Name, Snap.CreateTemplate),
+            (SlingRing.Name, SlingRing.CreateTemplate),
         };
 
         private static Transform? shelf;

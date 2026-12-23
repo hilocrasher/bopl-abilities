@@ -1,4 +1,4 @@
-"""Writes the SVGs and renders them to PNG with a headless Chrome. Usage: python3 render.py [icons|forms|sheet|mod ...]"""
+"""Writes the SVGs and renders them to PNG with a headless Chrome. Usage: python3 render.py [icons|forms|sheet|mod|extras ...]"""
 import os, subprocess, sys, tempfile, pathlib
 HERE = pathlib.Path(__file__).parent; sys.path.insert(0, str(HERE))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -27,11 +27,15 @@ MOD_PARTS = {"glove": (240, 240), "ring": (120, 120), "orb": (200, 200),
 
 if __name__ == "__main__":
     want = sys.argv[1:] or ["icons", "forms", "sheet", "mod"]
-    if "icons" in want: from icons import ICONS; save("icons", ICONS)
+    if "icons" in want: import extras, icons; save("icons", {**icons.ICONS, **extras.ICONS})
     if "forms" in want: from forms import FORMS; save("forms", FORMS)
     if "sheet" in want: from sheet import html, W, H; shoot(html(), HERE / "preview.png", W, H, 2)
     if "mod" in want:
-        from icons import ICONS
-        from forms import FORMS
-        for n, zoom in MOD_ICONS.items(): embed(ICONS[n](), f"icon_{n}", 340, 292, zoom)
-        for n, (w, h) in MOD_PARTS.items(): embed(FORMS[f"part_{n}"](), n, w, h)
+        import extras, forms, icons
+        for kind, zooms, parts in ((icons.ICONS, MOD_ICONS, {}), (extras.ICONS, extras.MOD_ICONS, {}), (forms.FORMS, {}, MOD_PARTS), (extras.FORMS, {}, extras.MOD_PARTS)):
+            for n, zoom in zooms.items(): embed(kind[n](), f"icon_{n}", 340, 292, zoom)
+            for n, (w, h) in parts.items(): embed(kind[f"part_{n}"](), n, w, h)
+    if "extras" in want:
+        import extras
+        for n, zoom in extras.MOD_ICONS.items(): embed(extras.ICONS[n](), f"icon_{n}", 340, 292, zoom)
+        for n, (w, h) in extras.MOD_PARTS.items(): embed(extras.FORMS[f"part_{n}"](), n, w, h)

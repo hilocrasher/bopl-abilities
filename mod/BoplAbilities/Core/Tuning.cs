@@ -45,6 +45,21 @@ namespace BoplAbilities.Core
             internal static Fix Cooldown, Lasts, WalkSpeed, JumpStrength, LargestSize, PushedBy, MagnetSlow, DiveSpeed, PoundRange, PoundPush, PoundPlatform, BounceSpeed;
         }
 
+        internal static class WebShot
+        {
+            internal static Fix Cooldown, Range, ZipSpeed, PullSpeed, EndSpeed;
+        }
+
+        internal static class Snap
+        {
+            internal static Fix Cooldown, WindUp, Share;
+        }
+
+        internal static class SlingRing
+        {
+            internal static Fix Cooldown, Range, Lasts, Size;
+        }
+
         private static readonly HashSet<string> TurnedOff = new HashSet<string>();
 
         /// <summary>Abilities that are switched off never enter the game's list, so everyone needs the same switches.</summary>
@@ -130,6 +145,24 @@ namespace BoplAbilities.Core
             Hulk.PoundPush = Number(file, k, "PoundPush", 4f, 0f, 50f, "How hard it pushes players and loose things.");
             Hulk.PoundPlatform = Number(file, k, "PoundPlatform", 8f, 0f, 50f, "How hard it shoves the platform.");
             Hulk.BounceSpeed = Number(file, k, "BounceSpeed", 32f, 0f, 200f, "How fast a Rock or Shield flies off when you bump into it.");
+
+            const string w = "Web Shot";
+            WebShot.Cooldown = Number(file, w, "Cooldown", 2f, 0f, 60f, "Seconds before it can be used again.");
+            WebShot.Range = Number(file, w, "Range", 30f, 3f, 200f, "How far the web reaches. A slime is about 2.7 wide.");
+            WebShot.ZipSpeed = Number(file, w, "ZipSpeed", 65f, 5f, 200f, "How fast it pulls you to a platform.");
+            WebShot.PullSpeed = Number(file, w, "PullSpeed", 62f, 0f, 200f, "How fast it pulls players and loose things to you from medium range.");
+            WebShot.EndSpeed = Number(file, w, "EndSpeed", 22f, 0f, 200f, "The speed you have left if the platform is gone when you get there.");
+
+            const string p = "Snap";
+            Snap.Cooldown = Number(file, p, "Cooldown", 14f, 0f, 60f, "Seconds before it can be used again.");
+            Snap.WindUp = Number(file, p, "WindUp", 0.8f, 0.1f, 5f, "Seconds you have to hold the button. Let go before that and it's cancelled.");
+            Snap.Share = Number(file, p, "Share", 0.5f, 0.05f, 1f, "The part of everything that vanishes. 0.5 is half.");
+
+            const string o = "Sling Ring";
+            SlingRing.Cooldown = Number(file, o, "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
+            SlingRing.Range = Number(file, o, "Range", 26f, 6f, 150f, "How far away the second portal opens.");
+            SlingRing.Lasts = Number(file, o, "Lasts", 5f, 0.5f, 60f, "Seconds the portals stay open.");
+            SlingRing.Size = Number(file, o, "Size", 2.1f, 0.8f, 8f, "Radius of the portals. A slime is about 2.7 wide.");
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

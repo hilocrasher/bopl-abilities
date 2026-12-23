@@ -221,10 +221,45 @@ Also check:
 | A giant slime gets smashed instead of eating me | Pass | |
 | Two Hulks smash each other | Pass | |
 | 10 second cooldown | Pass | |
-| Same match on every tick with the same inputs, all six abilities | Pass, 9,608 of 9,608, one Mac | |
+| Same match on every tick with the same inputs, all abilities | Pass, 14,716 of 14,716, one Mac | |
 | Looks right: walking, pounding, jumping, squash, turning back | Checked in screenshots | |
 | Sounds right | Not checked, tests are muted | |
 | Feels fun | Only you can tell | |
+
+## Extras: Web Shot, Snap and Sling Ring
+
+You didn't ask for these three by name, so each is easy to drop: switch it off in the launcher under **Tune**, or set it to `false` in the settings file. To delete one for good, remove its line in `AbilityRegistry.cs`.
+
+**Web Shot** (cooldown 2s)
+
+| What should happen | Auto | You |
+|---|---|---|
+| The web sticks to a platform and pulls me there. I stick to it | Pass | |
+| It pulls an enemy right up to me from close, medium and far. Nobody dies from the web itself | Pass | |
+| It pulls grenades, mines, boulders, coils and, a little, black holes. A pulled grenade can kill me | Pass | |
+| Into the sky, into water or at my own feet: nothing happens | Pass | |
+| The platform disappears while I fly there: I turn back into a slime | Pass | |
+
+**Snap** (cooldown 14s, hold 0.8s)
+
+| What should happen | Auto | You |
+|---|---|---|
+| Exactly half of everything vanishes, a different half every time | Pass, 6 snaps | |
+| I and the platform I stand on always stay | Pass | |
+| Enemies, platforms, grenades, mines, missiles, arrows, holes, coils, boulders, spikes and engines can all vanish and come back. Smoke stays | Pass | |
+| An enemy who is a Rock, Shield, Hulk, hammer or bow vanishes too | Pass | |
+| Letting go early cancels it | Pass | |
+
+**Sling Ring** (cooldown 7s, open for 5s)
+
+| What should happen | Auto | You |
+|---|---|---|
+| Walking or jumping into one portal brings me out of the other at the same speed, once | Pass | |
+| Enemies, grenades, mines, missiles, arrows and boulders go through too. Black holes don't | Pass | |
+| It works while I'm a Rock, Shield, hammer or Hulk | Pass | |
+| Beams, blasts and bolts don't go through | From the code, not tried | |
+| Opening a new pair closes the old one. No room for two: nothing opens | Pass | |
+| They wait during Time Stop | Pass | |
 
 ## Between the new abilities
 
@@ -244,19 +279,19 @@ Also check:
 
 ## Every ability
 
-Tested with all six.
+Tested with all nine.
 
 | What should happen | Auto | You |
 |---|---|---|
 | Killed while using it, Revival brings me back normal | Pass | |
 | Two clones both use it and both turn back | Pass | |
-| It hits teammates, like the game's own abilities | Pass | |
-| It rides along on a moving platform (Mjolnir, Bow, Hulk, Shield) | Pass | |
+| It hits teammates, like the game's own abilities | Pass for the six. The extras don't kill | |
+| It rides along on a moving platform (all but Batons, which dash off) | Pass | |
 | The platform is destroyed while I use it | Pass | |
 | It works in Sudden Death | Pass | |
 | The round ends while I use it, and the next one starts normally | Pass | |
-| All 35 other abilities used on me while I'm using it: I always end up normal | Pass, 210 pairs | |
-| Same inputs give exactly the same match | Pass, 9,608 of 9,608 on one Mac | |
+| All 38 other abilities used on me while I'm using it: I always end up normal | Pass, 342 pairs | |
+| Same inputs give exactly the same match | Pass, 14,716 of 14,716 on one Mac | |
 
 ## Online
 

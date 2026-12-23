@@ -77,7 +77,7 @@ namespace BoplAbilities.Core
             }
         }
 
-        private static LayerMask SolidMask(bool water)
+        internal static LayerMask SolidMask(bool water)
         {
             int mask = LayerMask.GetMask(SolidLayers);
             return water ? mask | 1 << LayerMask.NameToLayer("Water") : mask;

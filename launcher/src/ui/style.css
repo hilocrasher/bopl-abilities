@@ -117,7 +117,7 @@ textarea { resize: none; height: 96px; word-break: break-all; }
 .setting p { color: var(--quiet); line-height: 1.3; }
 .setting.changed b::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--slime); }
 .abilities { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 28px; }
-.abilities .row img { width: 38px; height: 38px; object-fit: contain; }
+.abilities .row img { width: 40px; height: 40px; padding: 4px; border-radius: 50%; background: var(--sky); object-fit: contain; }
 details { border-top: 2px solid #d9e2f0; padding-top: 10px; }
 summary { font-size: 18px; font-weight: 800; cursor: pointer; }
 .results { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }

@@ -87,6 +87,14 @@ Details to remember:
 - Sudden Death starts at 120 s on all 124 levels. Platforms sink faster and faster, so Shield's return point must follow the platform.
 - A level load wipes every object and resets Time Stop. Anything we store between ticks must be cleared at the same moment (`Updater.PreLevelLoad`).
 
+### The three extras
+
+| Ability | The game's own system it uses |
+|---|---|
+| Web Shot | A ray like the guns, a shove like our Repulsor's but backwards, and the slime's own way of sticking to platforms |
+| Snap | The Blink Gun's own code (`ShootQuantum.BlinkObject`) on each thing it picks, so all of its timing and safe landing spots apply. The pick uses the synced dice |
+| Sling Ring | The same list of movable things as the game's Teleport, minus holes, smoke and orbs. It only changes a position, so speed is kept |
+
 ## 5. How abilities work inside the game
 
 - **List:** all menus and prefabs share one ability list with 31 entries. Adding ours once, at the end, when `SteamManager` starts reaches all of them, including Random.

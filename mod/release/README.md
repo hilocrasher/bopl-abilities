@@ -1,6 +1,6 @@
 # BoplAbilities
 
-Six new abilities for Bopl Battle: Repulsor, Shield, Batons, Hawkeye's Bow, Mjolnir and Hulk Smash.
+Nine new abilities for Bopl Battle: Repulsor, Shield, Batons, Hawkeye's Bow, Mjolnir, Hulk Smash, Web Shot, Snap and Sling Ring.
 
 - Everyone in the match needs the same version and the same settings. A sign in the lobby tells you if something differs.
 - Play with friends through invites. Public matchmaking stays blocked while mods are on.

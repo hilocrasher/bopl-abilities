@@ -11,7 +11,7 @@ namespace BoplAbilities.Core
         /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
         private static readonly (string name, string file)[] IconFiles =
         {
-            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Snap", "snap"), ("Sling Ring", "sling_ring"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
         };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
@@ -34,6 +34,13 @@ namespace BoplAbilities.Core
         internal static Sprite Pancake { get; private set; } = null!;
         internal static Sprite Bang { get; private set; } = null!;
         internal static Sprite Puff { get; private set; } = null!;
+        internal static Sprite WebGlove { get; private set; } = null!;
+        internal static Sprite SnapGlove { get; private set; } = null!;
+        internal static Sprite RingHand { get; private set; } = null!;
+        internal static Sprite Web { get; private set; } = null!;
+        internal static Sprite Portal { get; private set; } = null!;
+        internal static Sprite PortalSparks { get; private set; } = null!;
+        internal static Sprite Dot { get; private set; } = null!;
         /// <summary>In the order of the Tip list.</summary>
         internal static Sprite[] Tips { get; private set; } = null!;
 
@@ -64,6 +71,14 @@ namespace BoplAbilities.Core
             Bang = Picture("bang", middle, 60f);
             Puff = Picture("puff", middle, 90f, allWhite: true);
             Well = Picture("well", new Vector2(0.5f, 0.5f), 90f);
+            var wrist = new Vector2(40f / 240f, 80f / 240f);
+            WebGlove = Picture("web_glove", wrist, 114f);
+            SnapGlove = Picture("snap_glove", wrist, 114f);
+            RingHand = Picture("ring_hand", wrist, 114f);
+            Web = Picture("web", middle, 104f, allWhite: true);
+            Portal = Picture("portal", middle, 142f); // so the inside of the ring has radius 1
+            PortalSparks = Picture("portal_sparks", middle, 142f);
+            Dot = Picture("dot", middle, 56f, allWhite: true); // 1 across
             var neck = new Vector2(0.5f, 30f / 140f);
             Tips = new[] { Picture("tip_explosive", neck, 100f), Picture("tip_fire", neck, 100f), Picture("tip_gravity", neck, 100f) };
         }

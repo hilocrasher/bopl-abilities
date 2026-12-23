@@ -1,6 +1,6 @@
 # BoplLauncher and BoplAbilities
 
-Six Avengers-inspired abilities for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game.
+Nine Avengers-inspired abilities for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game.
 
 Everyone needs their own copy of Bopl Battle on Steam.
 
@@ -32,6 +32,9 @@ On a Mac you also need Windows Steam in [Sikarugir](https://github.com/Sikarugir
 | Hawkeye's Bow | Explosive, Fire and Gravity arrows, one after the other |
 | Mjolnir | Hover as the hammer, get struck by lightning, and fire it |
 | Hulk Smash | Get huge and smash everyone you touch for 5 seconds |
+| Web Shot | Zip to a platform, or pull players and loose things to you |
+| Snap | Half of everything vanishes for a few seconds. You and your platform are safe |
+| Sling Ring | Two linked portals. Players, grenades and arrows go through |
 
 Press **Tune** in the launcher to switch abilities off or change their numbers. Send friends a new code afterwards, because everyone needs the same settings.
 
@@ -44,7 +47,7 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 - `art/`: every drawing, as code.
 - [INTERACTIONS.md](INTERACTIONS.md): how the game's systems work and what each ability does with them.
 
-To release: build the mod, run `npm run pack:mod` in `launcher/`, use the same version in `launcher/package.json`, commit, and push a tag like `v0.3.0`.
+To release: build the mod, run `npm run pack:mod` in `launcher/`, use the same version in `launcher/package.json`, commit, and push a tag like `v0.4.0`.
 
 Never commit the game's own files.
 

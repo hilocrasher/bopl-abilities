@@ -14,7 +14,7 @@ const manifest = {
   name: "BoplAbilities",
   version_number: version,
   website_url: "",
-  description: "Six new abilities, from Repulsor to Hulk Smash.",
+  description: "Nine new abilities, from Repulsor to Sling Ring.",
   dependencies: ["BepInEx-BepInExPack-5.4.2100"],
 };
 const settings = await readFile(path.join(release, "boplabilities.cfg"), "utf8");

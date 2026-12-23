@@ -1,4 +1,4 @@
-# Tests every change on Windows and Mac. A version tag like v0.3.0 also builds and publishes a release,
+# Tests every change on Windows and Mac. A version tag like v0.4.0 also builds and publishes a release,
 # but only if everything before it passed on both.
 name: Launcher
 on:

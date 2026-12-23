@@ -1,0 +1,501 @@
+import { existsSync } from "node:fs";
+import { open as openFile, readFile, readdir, stat } from "node:fs/promises";
+import path from "node:path";
+import type { Place, Platform } from "../platform/platform.ts";
+import { sleep } from "../platform/platform.ts";
+import { fromCode, toCode } from "./code.ts";
+import { acceptable, type Changes, changesIn, isModConfig, isPersonal, parseConfig, type Setting, withChanges } from "./config.ts";
+import { Backups, readJson, sha256, writeSafely } from "./files.ts";
+import { gameFolderNear, isGameFolder } from "./game.ts";
+import { Library } from "./library.ts";
+import { installLoader, isLoaderOn, LOADER, loaderState, removeLoader, switchLoader } from "./loader.ts";
+import { applyMods, isLoaderPackage, type Mod, openPackage, OUR_MOD, placeFiles, removeStranger, strangers } from "./mods.ts";
+import { gameIsOpen, Problem } from "./problem.ts";
+import { Releases } from "./releases.ts";
+import { type StoreMod, Thunderstore } from "./thunderstore.ts";
+import { download, type Fetch, isNewer } from "./web.ts";
+
+export interface Profile { id: string; name: string; mods: Mod[]; changes: Changes }
+interface Saved { place?: Place; active: string; profiles: Profile[] }
+
+export interface ModView extends Mod { name: string; about: string; icon?: string; missing: boolean; settings?: string }
+export interface Updates { launcher?: string; mods: { id: string; to: string }[] }
+export type Outcome = "" | "loaded" | "not loaded";
+
+export interface View {
+  platform: "windows" | "mac";
+  version: string;
+  game?: string;
+  wine?: string;
+  loaderInstalled: boolean;
+  modsOn: boolean;
+  running: boolean;
+  profile: string;
+  profiles: { id: string; name: string }[];
+  mods: ModView[];
+  strangers: string[];
+  configs: string[];
+  updates: Updates;
+  outcome: Outcome;
+}
+
+export interface Options {
+  data: string;
+  version: string;
+  platform: Platform;
+  fetch: Fetch;
+  /** The BoplAbilities zip that ships inside the app. */
+  bundled?: string;
+  repo?: string;
+  loaderChecksum?: string;
+  say?: (step: string, share?: number) => void;
+  changed?: () => void;
+}
+
+const PROFILE_NOTE = "BepInEx/launcher-profile.json";
+const LOG = "BepInEx/LogOutput.log";
+const MAX_LOG = 400_000;
+
+/** Everything the launcher can do. The window only shows this and calls it. */
+export class Launcher {
+  readonly releases: Releases;
+  readonly store: Thunderstore;
+  readonly library: Library;
+  private readonly o: Options;
+  private readonly backups: Backups;
+  private saved: Saved = { active: "main", profiles: [] };
+  private updates: Updates = { mods: [] };
+  private outcome: Outcome = "";
+  private running = false;
+  private line: Promise<unknown> = Promise.resolve();
+
+  constructor(options: Options) {
+    this.o = options;
+    this.releases = new Releases(options.fetch, options.repo);
+    this.store = new Thunderstore(options.fetch);
+    this.library = new Library(path.join(options.data, "mods"), options.fetch, this.store, this.releases);
+    this.backups = new Backups(path.join(options.data, "backups"));
+  }
+
+  /** One change at a time, so two quick clicks can't trip over each other. */
+  private queue<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.line.then(work, work);
+    this.line = next.catch(() => {});
+    return next;
+  }
+
+  private say(step: string, share?: number) { this.o.say?.(step, share); }
+
+  private get profile(): Profile {
+    return this.saved.profiles.find(p => p.id === this.saved.active) ?? this.saved.profiles[0]!;
+  }
+
+  private get game(): string {
+    const game = this.saved.place?.game;
+    if (!game || !isGameFolder(game)) throw new Problem("Bopl Battle isn't here", "Install it in Steam, or pick its folder in Settings.");
+    return game;
+  }
+
+  private save = () => writeSafely(path.join(this.o.data, "launcher.json"), JSON.stringify(this.saved, null, 1));
+
+  open(): Promise<void> {
+    return this.queue(async () => {
+      const saved = await readJson<Saved>(path.join(this.o.data, "launcher.json"));
+      if (saved && Array.isArray(saved.profiles) && saved.profiles.length > 0) this.saved = saved;
+      const ours = await this.addBundled();
+      if (this.saved.profiles.length === 0) this.saved.profiles = [{ id: "main", name: "My mods", mods: ours ? [ours] : [], changes: {} }];
+      if (!this.saved.place || !isGameFolder(this.saved.place.game)) await this.look();
+      await this.readBack();
+      this.running = await this.o.platform.isGameRunning();
+      await this.save();
+    });
+  }
+
+  private async addBundled(): Promise<Mod | undefined> {
+    const bytes = this.o.bundled && (await readFile(this.o.bundled).catch(() => undefined));
+    if (!bytes) return undefined;
+    const { version } = openPackage(bytes, path.basename(this.o.bundled!));
+    return this.library.addBytes({ id: OUR_MOD, version, source: "ours" }, bytes);
+  }
+
+  private async look(): Promise<void> {
+    const place = await this.o.platform.find();
+    if (place) this.saved.place = place;
+    else delete this.saved.place;
+  }
+
+  findGame = () => this.queue(async () => { await this.look(); await this.readBack(); await this.save(); return this.saved.place !== undefined; });
+
+  pickGame = (folder: string) => this.queue(async () => {
+    const game = gameFolderNear(folder);
+    if (!game) throw new Problem("Bopl Battle isn't in that folder", "Pick the folder that has BoplBattle.exe in it.");
+    const place = await this.o.platform.place(game);
+    if (!place) throw new Problem("No Wine wrapper found", "The game needs Windows Steam in Sikarugir or CrossOver.");
+    this.saved.place = place;
+    await this.readBack();
+    await this.save();
+  });
+
+  // ---- what the window shows
+
+  async view(): Promise<View> {
+    const { place, profiles } = this.saved, game = place && isGameFolder(place.game) ? place.game : undefined;
+    const mods = await Promise.all(this.profile.mods.map(async (mod): Promise<ModView> => {
+      const about = await this.library.describe(mod);
+      const settings = about && [...placeFiles(mod.id, about.files).configs.keys()][0];
+      return {
+        ...mod, name: (about?.name ?? mod.id.replace(/^[^-]+-/, "")).replaceAll("_", " "), about: about?.about ?? "", missing: !about,
+        ...(about?.icon ? { icon: `data:image/png;base64,${Buffer.from(about.icon).toString("base64")}` } : {}),
+        ...(settings ? { settings } : {}),
+      };
+    }));
+    return {
+      platform: this.o.platform.kind, version: this.o.version, ...(game ? { game } : {}), ...(place?.wine ? { wine: place.wine.name } : {}),
+      loaderInstalled: game ? (await loaderState(game)).installed : false, modsOn: game ? await isLoaderOn(game) : false,
+      running: this.running, profile: this.profile.id, profiles: profiles.map(({ id, name }) => ({ id, name })),
+      mods, strangers: game ? await strangers(game) : [], configs: game ? await this.configFiles(game) : [], updates: this.updates, outcome: this.outcome,
+    };
+  }
+
+  // ---- mods
+
+  private setMods(change: (mods: Mod[]) => Mod[]): Promise<void> {
+    this.profile.mods = change(this.profile.mods);
+    this.updates = { ...this.updates, mods: this.updates.mods.filter(u => this.profile.mods.some(m => m.id === u.id && m.version !== u.to)) };
+    return this.save();
+  }
+
+  private put = (added: Mod) => this.setMods(mods => (mods.some(m => m.id === added.id) ? mods.map(m => (m.id === added.id ? { ...added, on: m.on } : m)) : [...mods, added]));
+
+  switchMod = (id: string, on: boolean) => this.queue(() => this.setMods(mods => mods.map(m => (m.id === id ? { ...m, on } : m))));
+  removeMod = (id: string) => this.queue(() => this.setMods(mods => mods.filter(m => m.id !== id)));
+
+  addZip = (file: string) => this.queue(async () => {
+    const { size } = await stat(file);
+    if (size > 200 * 1024 * 1024) throw new Problem("This zip is too big to be a mod");
+    const bytes = await readFile(file), found = openPackage(bytes, path.basename(file));
+    if (isLoaderPackage(found.name) || found.files.has("BepInEx/core/BepInEx.dll")) throw new Problem("That's the mod loader, not a mod", "The launcher already installs it for you.");
+    // A zip we published is the same one friends can download, so it doesn't count as "from a file".
+    const known = found.name === OUR_MOD && (await this.library.describe({ id: OUR_MOD, version: found.version, source: "ours", on: true, sha256: sha256(bytes) }));
+    const mod = await this.library.addBytes({ id: found.name, version: found.version, source: known ? "ours" : "file" }, bytes);
+    await this.put(mod);
+    return found.name;
+  });
+
+  search = (words: string): Promise<StoreMod[]> => this.store.search(words);
+
+  addFromStore = (id: string, version: string) => this.queue(async () => {
+    const list = await this.store.withNeeds(id, version);
+    const ready: Mod[] = [];
+    for (const need of list) {
+      const had = this.profile.mods.find(m => m.id === need.id);
+      if (had && need.id !== id && !isNewer(need.version, had.version)) continue;
+      this.say(`Getting ${need.id.replace(/^[^-]+-/, "").replaceAll("_", " ")}`, 0);
+      ready.push(await this.library.get({ ...need, source: "thunderstore", on: true, sha256: "" }, share => this.say("Downloading", share)));
+    }
+    for (const mod of ready) await this.put(mod);
+  });
+
+  removeStranger = (name: string) => this.queue(async () => {
+    if (await this.o.platform.isGameRunning()) throw gameIsOpen();
+    await removeStranger(this.game, name, this.backups);
+  });
+
+  // ---- profiles and friend codes
+
+  private freeName(name: string): string {
+    const used = new Set(this.saved.profiles.map(p => p.name.toLowerCase()));
+    const clean = name.trim().slice(0, 40) || "Mods";
+    for (let i = 1; ; i++) {
+      const next = i === 1 ? clean : `${clean} ${i}`;
+      if (!used.has(next.toLowerCase())) return next;
+    }
+  }
+
+  private add(name: string, mods: Mod[], changes: Changes): void {
+    const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    this.saved.profiles.push({ id, name: this.freeName(name), mods, changes });
+    this.saved.active = id;
+    this.updates = { ...this.updates, mods: [] };
+  }
+
+  newProfile = (name: string) => this.queue(async () => {
+    await this.readBack();
+    this.add(name, structuredClone(this.profile.mods), structuredClone(this.profile.changes));
+    await this.save();
+  });
+
+  selectProfile = (id: string) => this.queue(async () => {
+    if (!this.saved.profiles.some(p => p.id === id)) return;
+    await this.readBack();
+    this.saved.active = id;
+    this.updates = { ...this.updates, mods: [] };
+    await this.save();
+  });
+
+  renameProfile = (name: string) => this.queue(async () => {
+    const profile = this.profile;
+    if (name.trim() === profile.name || !name.trim()) return;
+    profile.name = "";
+    profile.name = this.freeName(name);
+    await this.save();
+  });
+
+  deleteProfile = () => this.queue(async () => {
+    if (this.saved.profiles.length < 2) throw new Problem("This is your only profile", "Make another one first.");
+    const gone = this.profile.id;
+    this.saved.profiles = this.saved.profiles.filter(p => p.id !== gone);
+    this.saved.active = this.saved.profiles[0]!.id;
+    await this.save();
+  });
+
+  copyCode = () => this.queue(async () => {
+    await this.readBack();
+    const { name, mods, changes } = this.profile;
+    const ready = await Promise.all(mods.filter(m => m.on).map(m => this.library.get(m)));
+    return toCode({ name, mods: ready, changes });
+  });
+
+  /** What a code would do, before anything changes. */
+  async previewCode(code: string) {
+    const shared = fromCode(code);
+    return {
+      name: shared.name,
+      mods: shared.mods.map(m => ({ name: m.id.replace(/^[^-]+-/, "").replaceAll("_", " "), version: m.version, source: m.source })),
+      settings: Object.values(shared.changes).flatMap(f => Object.values(f)).reduce((sum, keys) => sum + Object.keys(keys).length, 0),
+    };
+  }
+
+  useCode = (code: string) => this.queue(async () => {
+    const shared = fromCode(code), ready: Mod[] = [];
+    for (const mod of shared.mods) {
+      this.say(`Getting ${mod.id.replace(/^[^-]+-/, "").replaceAll("_", " ")}`, 0);
+      ready.push(await this.library.get(mod, share => this.say("Downloading", share)));
+    }
+    await this.readBack();
+    this.add(shared.name, ready, shared.changes);
+    await this.save();
+  });
+
+  // ---- mod settings
+
+  private async configFiles(game: string): Promise<string[]> {
+    return (await readdir(path.join(game, "BepInEx/config")).catch(() => [])).filter(isModConfig).sort();
+  }
+
+  /** The game folder's files are the truth for the profile that was played last, since people can edit them by hand. */
+  private async readBack(): Promise<void> {
+    const game = this.saved.place?.game;
+    if (!game || !isGameFolder(game)) return;
+    const files = await this.configFiles(game);
+    if (files.length === 0) return;
+    const note = await readJson<{ profile: string }>(path.join(game, PROFILE_NOTE));
+    const owner = note ? this.saved.profiles.find(p => p.id === note.profile) : this.profile;
+    if (!owner) return;
+    for (const file of files) owner.changes[file] = changesIn(file, await readFile(path.join(game, "BepInEx/config", file), "utf8"));
+    for (const [file, sections] of Object.entries(owner.changes)) if (Object.keys(sections).length === 0) delete owner.changes[file];
+    if (!note) await writeSafely(path.join(game, PROFILE_NOTE), JSON.stringify({ profile: owner.id }));
+  }
+
+  /** The settings text for this profile: the game's file or the mod's template, with this profile's changes in it. */
+  private async configText(file: string): Promise<string> {
+    if (!isModConfig(file)) throw new Problem("That isn't a settings file");
+    const game = this.saved.place?.game;
+    let text = game ? await readFile(path.join(game, "BepInEx/config", file), "utf8").catch(() => undefined) : undefined;
+    let fresh: string | undefined;
+    for (const mod of this.profile.mods) {
+      const about = await this.library.describe(mod);
+      fresh ??= about && placeFiles(mod.id, about.files).configs.get(file);
+    }
+    return withChanges(file, text ?? fresh ?? "", this.profile.changes[file] ?? {}, fresh);
+  }
+
+  settings = (file: string): Promise<(Setting & { personal: boolean })[]> => this.queue(async () => {
+    await this.readBack();
+    return parseConfig(await this.configText(file)).map(s => ({ ...s, personal: isPersonal(file, s) }));
+  });
+
+  changeSetting = (file: string, section: string, key: string, value: string) => this.queue(async () => {
+    if (await this.o.platform.isGameRunning()) throw gameIsOpen();
+    await this.readBack();
+    const setting = parseConfig(await this.configText(file)).find(s => s.section === section && s.key === key);
+    const next = setting && acceptable(setting, value);
+    if (next === undefined) throw new Problem("That value doesn't work here", setting?.about);
+    const changes = structuredClone(this.profile.changes[file] ?? {});
+    if (!isPersonal(file, setting!) && next === setting!.standard) delete changes[section]?.[key];
+    else (changes[section] ??= {})[key] = next;
+    const game = this.saved.place?.game;
+    if (game && existsSync(path.join(game, "BepInEx"))) {
+      // Personal settings live only in the game folder. Others go there too if this profile is the one in there.
+      const mine = (await readJson<{ profile: string }>(path.join(game, PROFILE_NOTE)))?.profile === this.profile.id;
+      const target = path.join(game, "BepInEx/config", file);
+      const text = await readFile(target, "utf8").catch(() => this.configText(file));
+      if (isPersonal(file, setting!)) await writeSafely(target, setPersonal(text, section, key, next));
+      else if (mine) await writeSafely(target, withChanges(file, text, changes));
+    }
+    if (!isPersonal(file, setting!)) this.profile.changes[file] = changes;
+    await this.save();
+    return next;
+  });
+
+  resetSettings = (file: string) => this.queue(async () => {
+    if (await this.o.platform.isGameRunning()) throw gameIsOpen();
+    await this.readBack();
+    delete this.profile.changes[file];
+    const game = this.saved.place?.game, target = game && path.join(game, "BepInEx/config", file);
+    const mine = game && (await readJson<{ profile: string }>(path.join(game, PROFILE_NOTE)))?.profile === this.profile.id;
+    if (target && mine && existsSync(target)) await writeSafely(target, withChanges(file, await readFile(target, "utf8"), {}));
+    await this.save();
+  });
+
+  // ---- playing
+
+  play = (modded: boolean) => this.queue(async () => {
+    const game = this.game, { platform } = this.o;
+    if (await platform.isGameRunning()) throw gameIsOpen();
+    this.outcome = "";
+    if (modded) {
+      this.say("Checking your mods");
+      await this.readBack();
+      await this.ensureLoader(game);
+      const ready: Mod[] = [];
+      for (const mod of this.profile.mods) ready.push(mod.on ? await this.library.get(mod, share => this.say("Downloading", share)) : mod);
+      this.profile.mods = ready;
+      await applyMods(game, ready, mod => this.library.open(mod), this.backups);
+      await this.writeConfigs(game);
+      await platform.prepare(this.saved.place!, this.backups.dir);
+    }
+    await switchLoader(game, modded);
+    await this.save();
+    const began = Date.now();
+    await platform.launch(this.saved.place!, modded, step => this.say(step));
+    this.running = true;
+    if (modded) void this.watchLoading(game, began);
+    void this.watchClosing();
+  });
+
+  private async ensureLoader(game: string): Promise<void> {
+    const { installed, current } = await loaderState(game);
+    if (current) return;
+    this.say(installed ? "Checking the mod loader" : "Installing the mod loader");
+    const cache = path.join(this.o.data, "cache", `loader-${LOADER.version}.zip`), checksum = this.o.loaderChecksum ?? LOADER.sha256;
+    let bytes: Uint8Array | undefined = await readFile(cache).catch(() => undefined);
+    if (!bytes || sha256(bytes) !== checksum) {
+      try {
+        bytes = await download(this.o.fetch, LOADER.url, 20 * 1024 * 1024);
+      } catch (error) {
+        if (installed) return; // what's there works, and there's no internet
+        throw error;
+      }
+    }
+    await installLoader(game, bytes, this.backups, checksum);
+    await writeSafely(cache, bytes);
+  }
+
+  private async writeConfigs(game: string): Promise<void> {
+    const { id, changes } = this.profile;
+    for (const file of new Set([...(await this.configFiles(game)), ...Object.keys(changes)])) {
+      const target = path.join(game, "BepInEx/config", file), old = await readFile(target, "utf8").catch(() => "");
+      const next = withChanges(file, old, changes[file] ?? {});
+      if (next !== old) await writeSafely(target, next);
+    }
+    await writeSafely(path.join(game, PROFILE_NOTE), JSON.stringify({ profile: id }));
+  }
+
+  /** The loader writes a new log on every start. No new log means the mods didn't load. */
+  private async watchLoading(game: string, began: number): Promise<void> {
+    for (let i = 0; i < 45 && this.running; i++) {
+      await sleep(1000);
+      const file = path.join(game, LOG), info = await stat(file).catch(() => undefined);
+      if (!info || info.mtimeMs < began - 2000) continue;
+      if (/Chainloader startup complete/i.test(await readFile(file, "utf8").catch(() => ""))) { this.outcome = "loaded"; this.o.changed?.(); return; }
+    }
+    if (this.running) { this.outcome = "not loaded"; this.o.changed?.(); }
+  }
+
+  private async watchClosing(): Promise<void> {
+    do await sleep(2000); while (await this.o.platform.isGameRunning());
+    this.running = false;
+    await this.queue(() => this.readBack().then(this.save)).catch(() => {});
+    this.o.changed?.();
+  }
+
+  /** Notices when the game was opened or closed without the launcher. */
+  async refresh(): Promise<void> {
+    const now = await this.o.platform.isGameRunning();
+    if (now === this.running) return;
+    this.running = now;
+    if (now) void this.watchClosing();
+    this.o.changed?.();
+  }
+
+  removeMods = () => this.queue(async () => {
+    if (await this.o.platform.isGameRunning()) throw gameIsOpen();
+    await this.readBack();
+    await removeLoader(this.game, this.backups);
+    this.outcome = "";
+    await this.save();
+    return this.backups.dir;
+  });
+
+  async log(): Promise<string> {
+    const file = await openFile(path.join(this.game, LOG), "r").catch(() => undefined);
+    if (!file) return "";
+    try {
+      const { size } = await file.stat(), start = Math.max(0, size - MAX_LOG), buffer = Buffer.alloc(size - start);
+      await file.read(buffer, 0, buffer.length, start);
+      const text = buffer.toString("utf8");
+      return start > 0 ? text.slice(text.indexOf("\n") + 1) : text;
+    } finally { await file.close(); }
+  }
+
+  // ---- updates
+
+  /** Looks for a newer launcher and newer mods. Being offline is fine. */
+  async checkUpdates(): Promise<void> {
+    const launcher = await this.releases.newerLauncher(this.o.version, this.o.platform.kind).catch(() => undefined);
+    const published = await this.releases.abilities().catch(() => new Map<string, unknown>());
+    const bundled = this.o.bundled && (await readFile(this.o.bundled).then(b => openPackage(b, "x.zip").version).catch(() => undefined));
+    const ours = [...published.keys(), ...(bundled ? [bundled] : [])].sort((a, b) => (isNewer(b, a) ? 1 : -1))[0];
+    const { id: profile, mods } = this.profile, found: Updates["mods"] = [];
+    for (const mod of mods) {
+      const newest = mod.source === "ours" ? ours : mod.source === "thunderstore" ? await this.store.newest(mod.id).catch(() => undefined) : undefined;
+      if (newest && isNewer(newest, mod.version)) found.push({ id: mod.id, to: newest });
+    }
+    if (this.profile.id !== profile) return;
+    this.updates = { ...(launcher ? { launcher: launcher.version } : {}), mods: found };
+    this.o.changed?.();
+  }
+
+  updateMods = async () => {
+    const wanted = this.updates.mods;
+    for (const { id, to } of wanted) {
+      const mod = this.profile.mods.find(m => m.id === id);
+      if (mod?.source === "thunderstore") await this.addFromStore(id, to);
+      else if (mod) await this.queue(async () => this.put(await this.library.get({ ...mod, version: to, sha256: "" }, share => this.say("Downloading", share))));
+    }
+  };
+
+  /** Downloads the new launcher and starts it installing. The caller quits the app afterwards. */
+  updateLauncher = () => this.queue(async () => {
+    const asset = await this.releases.newerLauncher(this.o.version, this.o.platform.kind);
+    if (!asset) throw new Problem("You already have the newest launcher");
+    if (!asset.sha256) throw new Problem("This update can't be checked", "Download it from the website instead.");
+    this.say("Downloading the update", 0);
+    const bytes = await download(this.o.fetch, asset.url, 600 * 1024 * 1024, share => this.say("Downloading the update", share));
+    if (sha256(bytes) !== asset.sha256) throw new Problem("The update is damaged", "Try again.");
+    const file = path.join(this.o.data, "update", this.o.platform.kind === "windows" ? "BoplLauncher-Setup.exe" : "BoplLauncher.dmg");
+    await writeSafely(file, bytes);
+    await this.o.platform.installUpdate(file);
+  });
+}
+
+/** Changes one line and leaves the rest of the file alone. */
+function setPersonal(text: string, section: string, key: string, value: string): string {
+  let now = "";
+  const lines = text.split(/\r?\n/).map(raw => {
+    now = /^\s*\[(.+)\]\s*$/.exec(raw)?.[1] ?? now;
+    return now === section && !raw.trim().startsWith("#") && raw.split("=")[0]!.trim() === key && raw.includes("=") ? `${key} = ${value}` : raw;
+  });
+  return lines.join("\n");
+}

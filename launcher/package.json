@@ -1,0 +1,30 @@
+{
+  "name": "bopl-launcher",
+  "productName": "BoplLauncher",
+  "version": "0.3.0",
+  "description": "Installs Bopl Battle mods and starts the game",
+  "author": "BoplLauncher",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "out/main.cjs",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:app": "npm run build && node --test test/app.e2e.ts",
+    "pack:mod": "node scripts/pack-mod.mjs",
+    "dist": "npm run build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@fontsource-variable/grandstander": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

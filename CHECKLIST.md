@@ -187,23 +187,44 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun | Only you can tell | |
 
-## Hulk Smash (not built yet)
+## Hulk Smash
 
-| Meets | What should happen | Auto | You |
-|---|---|---|---|
-| Smoke | Burning smoke kills me | | |
-| Blink Gun | Teleported, still Hulk | | |
-| Black hole | Kills me | | |
-| White hole | Pushes me a little | | |
-| Gust | Pushes me at half strength | | |
-| Rock | Both bounce, nobody dies | | |
-| Time Stop | Timer pauses if I'm frozen | | |
-| Growth / Shrink | Stacks up to a cap. Shrink cuts the time left | | |
-| Magnet Gun | Can't be grabbed, just slowed | | |
-| Duplicator | Nothing to test | | |
-| Grenade / Mine / Missile | Explosions kill me | | |
-| Tesla coil | Line kills me | | |
-| Water | Kills me | | |
+| Meets | What should happen | How to try it | Auto | You |
+|---|---|---|---|---|
+| Smoke | Burning smoke kills me | Place **Smoke**, light it with an explosion while you stand in it | Pass | |
+| Blink Gun | Teleported, still the Hulk | Dummy: **Blink gun**, click **Use it at me** | Pass | |
+| Black hole | Kills me | Place **Black hole** next to you | Pass | |
+| White hole | Pushes me a little | Place **White hole** next to you | Pass | |
+| Gust | Pushes me at about half strength | Dummy: **Gust**, not too close or you smash it | Pass, 4.2 against 8.2 for a slime | |
+| Rock | Both bounce, nobody dies | Dummy: **Rock**, click **Hold it**, walk into it | Pass | |
+| Time Stop | My timer pauses while I'm frozen | Dummy: **Time stop**, transform just before it goes off | Pass | |
+| Growth / Shrink | Stacks up to 1.7 times. Shrinking cuts the time left | Dummy: **Growth ray** or **Shrink ray**, click **Use it at me** | Pass | |
+| Magnet Gun | Can't be grabbed, just slowed | Dummy: **Magnet gun**, click **Hold it**, walk away and into it | Pass | |
+| Duplicator | Nothing to copy | Nothing to test | - | |
+| Grenade / Mine / Missile | Explosions kill me | Place each one, walk into it | Pass | |
+| Tesla coil | The line kills me | Place two **Tesla coils**, walk through the line | Pass | |
+| Water | Kills me | Walk off the platform | Pass | |
+
+Also check:
+
+| What | Auto | You |
+|---|---|---|
+| Touching an enemy smashes them: walking into them, them sliding into me, them landing on me | Pass | |
+| Slow walk and a low jump | Pass, 7.7 against 12 for a slime, jump 3.9 high | |
+| Lasts 5 seconds, then I'm a slime in the same spot | Pass | |
+| Pounding pushes enemies away and the platform down, not me | Pass | |
+| Pressing the button in the air dives and pounds on landing | Pass | |
+| No other abilities while Hulk | Pass | |
+| An arrow kills me, no extra life | Pass | |
+| Repulsor, Batons, Bow and Mjolnir all kill the Hulk | Pass | |
+| Shield and Hulk both bounce | Pass | |
+| A giant slime gets smashed instead of eating me | Pass | |
+| Two Hulks smash each other | Pass | |
+| 10 second cooldown | Pass | |
+| Same match on every tick with the same inputs, all six abilities | Pass, 9,608 of 9,608, one Mac | |
+| Looks right: walking, pounding, jumping, squash, turning back | Checked in screenshots | |
+| Sounds right | Not checked, tests are muted | |
+| Feels fun | Only you can tell | |
 
 ## Between the new abilities (not built yet)
 

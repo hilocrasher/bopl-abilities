@@ -11,7 +11,7 @@ namespace BoplAbilities.Core
         /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
         private static readonly (string name, string file)[] IconFiles =
         {
-            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
         };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
@@ -27,6 +27,13 @@ namespace BoplAbilities.Core
         internal static Sprite Hammer { get; private set; } = null!;
         internal static Sprite HammerHandle { get; private set; } = null!;
         internal static Sprite Pull { get; private set; } = null!;
+        internal static Sprite HulkBody { get; private set; } = null!;
+        internal static Sprite HulkRim { get; private set; } = null!;
+        internal static Sprite Fist { get; private set; } = null!;
+        internal static Sprite FistRim { get; private set; } = null!;
+        internal static Sprite Pancake { get; private set; } = null!;
+        internal static Sprite Bang { get; private set; } = null!;
+        internal static Sprite Puff { get; private set; } = null!;
         /// <summary>In the order of the Tip list.</summary>
         internal static Sprite[] Tips { get; private set; } = null!;
 
@@ -39,15 +46,23 @@ namespace BoplAbilities.Core
         {
             LoadIcons(gameIcon);
             Glove = Picture("glove", new Vector2(40f / 240f, 80f / 240f), 114f);
-            Ring = Picture("ring", new Vector2(0.5f, 0.5f), 114f);
+            Ring = Picture("ring", new Vector2(0.5f, 0.5f), 114f, allWhite: true);
             Orb = Picture("orb", new Vector2(0.5f, 0.5f), 114f);
             Shield = Picture("shield", new Vector2(0.5f, 0.5f), 70.5f);
-            Pointer = Picture("pointer", new Vector2(0.5f, 0.5f), 90f);
+            Pointer = Picture("pointer", new Vector2(0.5f, 0.5f), 90f, allWhite: true);
             Baton = Picture("baton", new Vector2(0.5f, 0.215f), 72f); // held at the grip
             Spark = Picture("spark", new Vector2(0.5f, 0.5f), 90f);
-            Pull = Picture("pull", new Vector2(0.5f, 0.5f), 90f);
+            Pull = Picture("pull", new Vector2(0.5f, 0.5f), 90f, allWhite: true);
             Hammer = Picture("hammer", new Vector2(0.5f, 0.5f), 102f);
             HammerHandle = Picture("hammer_handle", new Vector2(0.5f, 0.5f), 102f);
+            var middle = new Vector2(0.5f, 0.5f);
+            HulkBody = Picture("hulk_body", new Vector2(0.5f, 238f / 440f), 75f);
+            HulkRim = Picture("hulk_rim", new Vector2(0.5f, 238f / 440f), 75f);
+            Fist = Picture("hulk_fist", middle, 75f);
+            FistRim = Picture("hulk_fist_rim", middle, 75f);
+            Pancake = Picture("pancake", middle, 90f);
+            Bang = Picture("bang", middle, 60f);
+            Puff = Picture("puff", middle, 90f, allWhite: true);
             Well = Picture("well", new Vector2(0.5f, 0.5f), 90f);
             var neck = new Vector2(0.5f, 30f / 140f);
             Tips = new[] { Picture("tip_explosive", neck, 100f), Picture("tip_fire", neck, 100f), Picture("tip_gravity", neck, 100f) };
@@ -95,9 +110,17 @@ namespace BoplAbilities.Core
             }
         }
 
-        private static Sprite Picture(string name, Vector2 pivot, float pixelsPerUnit)
+        private static Sprite Picture(string name, Vector2 pivot, float pixelsPerUnit, bool allWhite = false)
         {
             Texture2D texture = Keep(Decode(name));
+            if (allWhite)
+            {
+                // The see-through pixels are black, which would give white shapes a thin grey edge.
+                Color32[] pixels = texture.GetPixels32();
+                for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, pixels[i].a);
+                texture.SetPixels32(pixels);
+                texture.Apply();
+            }
             return Keep(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect));
         }
 

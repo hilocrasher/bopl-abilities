@@ -15,6 +15,8 @@ namespace BoplAbilities.SelfTest
     {
         internal static int Button; // 0 none, 1 to 3 ability buttons
         internal static Vec2 Aim = Vec2.right;
+        internal static bool Jump;
+        internal static int Walk; // -1 left, 1 right
         internal static Vec2? Pin;
 
         /// <summary>What my first button does from the next Stage on.</summary>
@@ -32,8 +34,8 @@ namespace BoplAbilities.SelfTest
         {
             if (!ScriptRunning || !TestArena.InMatch || Me == null) return;
             Me.ignoreAllInputs = true;
-            Me.ForceSetInputProfile(false, false, false, Button == 1, Button == 2, Button == 3,
-                Player.InputProfile.JoyStickAngleByteFromVector(Aim), false, false, false, false);
+            Me.ForceSetInputProfile(false, false, Jump, Button == 1, Button == 2, Button == 3,
+                Player.InputProfile.JoyStickAngleByteFromVector(Aim), false, Walk < 0, false, Walk > 0);
             if (Pin is { } at && Body(Me) is { } body)
             {
                 body.position = at;
@@ -91,7 +93,7 @@ namespace BoplAbilities.SelfTest
         /// <summary>A clean stage with both players standing where asked.</summary>
         internal static IEnumerator Stage(Vec2 me, Vec2 foe, string foeAbility = "Rock", Vec2? pin = null)
         {
-            Button = 0;
+            Button = 0; Jump = false; Walk = 0;
             yield return WaitFor(() => !GameTime.IsTimeStopped(), 900);
             if (Updater.SimTimeSinceLevelLoaded > (Fix)45L || home != null && (Floor == null || Vec2.Magnitude(Floor.position - home.Value) > (Fix)0.6)) yield return Fresh();
             home ??= Floor!.position;
@@ -120,7 +122,7 @@ namespace BoplAbilities.SelfTest
             Aim = Vec2.NormalizedSafe(aim);
             Button = 1;
             yield return hold;
-            Button = 0;
+            Button = 0; Jump = false;
             yield return 3;
         }
 

@@ -36,6 +36,9 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(Blinks));
             harmony.PatchAll(typeof(NextIcon.KeepShowing));
             harmony.PatchAll(typeof(HawkeyeBow.Shots));
+            harmony.PatchAll(typeof(Hulk.Touch));
+            harmony.PatchAll(typeof(Hulk.NotFood));
+            harmony.PatchAll(typeof(Hulk.TooHeavy));
             if (Tuning.ArenaEnabled) TestArena.Install(harmony);
             if (Tuning.MacFocusEnabled) SceneManager.sceneLoaded += WindowIsUp;
 

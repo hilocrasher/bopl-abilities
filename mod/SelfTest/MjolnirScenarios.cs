@@ -67,7 +67,7 @@ namespace BoplAbilities.SelfTest
             Say("-- mjolnir basics");
             yield return Stage(Top, Left);
             Vec2 from = Place; Aim = Vec2.right; Button = 1; yield return 20;
-            Check(Now is { } h && h.Now == Mjolnir.Phase.Charging && Place.y > from.y + (Fix)0.6, $"I turn into the hammer and hover ({F(Place.y - from.y):0.0} up)");
+            Check(Now is { } h && h.Now == Mjolnir.Phase.Charging && Place.y > from.y + (Fix)0.6 && Fix.Abs(Place.x - from.x) < (Fix)0.05, $"I turn into the hammer and hover ({F(Place.y - from.y):0.0} up, {F(Place.x - from.x):0.00} sideways)");
             Vec2 hover = Place; yield return 40; Check(Now is { } h2 && h2.Now == Mjolnir.Phase.Charged && Vec2.Magnitude(Place - hover) < (Fix)0.3, "lightning strikes after 0.7 s and I stay in place");
             Paths.Clear(); Button = 0; yield return 3; Check(Paths.Count == 1 && Paths[0].Count > 5, $"letting go fires a jagged bolt ({Paths.FirstOrDefault()?.Count} points)");
             yield return 40; Check(IsSlime(Me) && Me.IsAlive && Count<Strike>() == 0 && Vec2.Magnitude(Place - from) < Fix.One, $"then I'm a slime on the platform again ({F(Vec2.Magnitude(Place - from)):0.0} off)");

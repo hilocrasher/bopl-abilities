@@ -277,7 +277,7 @@ namespace BoplAbilities.Abilities
                 return;
             }
             if (Now != Phase.Flying) return;
-            bool softBody = hit.layer == LayerMask.NameToLayer("Player") && other.GetComponent<BoplBody>() == null;
+            bool softBody = hit.layer == LayerMask.NameToLayer("Player") && other.GetComponent<BoplBody>() == null && other.GetComponent<Hulk>() == null;
             if (softBody) body.velocity = lastVelocity; // cuts straight through slimes
             else touched = true;
         }

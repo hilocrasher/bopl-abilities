@@ -50,6 +50,7 @@ namespace BoplAbilities.Abilities
             groundRadius = physics.radius;
             startScale = body.fixtrans.Scale;
             if (physics.IsGrounded()) physics.radius += Tuning.Mjolnir.HoverHeight * startScale;
+            StandWhereSlimeStood();
             AudioManager.Get().Play("transform1");
             AudioManager.Get().Play("loadLightning");
         }

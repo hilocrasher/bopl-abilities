@@ -75,6 +75,31 @@ namespace BoplAbilities.Core
             solid.AddForceAtPosition(direction * speed * mass, hit.nearPos, ForceMode2D.Force);
         }
 
+        private static Shockwave? groundShock;
+
+        /// <summary>The game's own shockwave, small and centred on the ground, so it shoves that platform straight down.</summary>
+        internal static void GroundShock(Vec2 at, Fix scale, int owner)
+        {
+            if (groundShock == null)
+            {
+                Shockwave like = GameAssets.Prefab<Explosion>("XGunExplosion").GetComponentInChildren<Shockwave>(true);
+                var thing = new GameObject("GroundShock");
+                thing.transform.SetParent(AbilityRegistry.Shelf);
+                thing.AddComponent<FixTransform>();
+                groundShock = thing.AddComponent<Shockwave>();
+                groundShock.HierarchyNumber = like.HierarchyNumber;
+                groundShock.forceCurve01 = like.forceCurve01;
+                groundShock.collisionMask = LayerMask.GetMask("Player", "Projectile", "item", "wall", "LethalTerrain");
+                groundShock.radius = Tuning.Hulk.PoundRange;
+                groundShock.defaultForce = Tuning.Hulk.PoundPush;
+                groundShock.platformForce = Tuning.Hulk.PoundPlatform;
+                groundShock.killAfterOnFrame = true;
+            }
+            Shockwave wave = FixTransform.InstantiateFixed(groundShock, at);
+            wave.SetScale(scale);
+            wave.SetPlayerId(owner);
+        }
+
         internal static void WaterRing(Vec2 at)
         {
             GameObject ring = GameAssets.Ability("Growth ray").associatedGameObject.GetComponent<ShootScaleChange>().WaterRing;

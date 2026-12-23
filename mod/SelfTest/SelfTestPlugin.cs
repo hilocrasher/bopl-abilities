@@ -51,6 +51,7 @@ namespace BoplAbilities.SelfTest
             new Harmony("boplabilities.selftest").PatchAll(typeof(Script.NoteBlast));
             new Harmony("boplabilities.selftest").PatchAll(typeof(Script.NoteBeam));
             new Harmony("boplabilities.selftest").PatchAll(typeof(MjolnirScenarios.NoteBolt));
+            new Harmony("boplabilities.selftest").PatchAll(typeof(HulkScenarios.NoteSquash));
             SceneManager.sceneLoaded += Begin;
             Say("self-test loaded");
         }

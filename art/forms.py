@@ -106,20 +106,31 @@ def hammer_handle():
     h = shape("M272 240H328V376Q300 386 272 376Z", "#8A5733") + line("M275 292L325 272M275 324L325 304M275 356L325 336") + shape("M260 372Q300 360 340 372V394Q300 408 260 394Z", STEELD)
     return svg(400, 360, group(h, "translate(-100 -62)"))
 
+HULK, HULKD = "#3DBB2F", "#2A8F22"
+HULKBODY = "M104 356C66 362 52 330 74 312C92 298 98 288 92 270C64 220 72 146 124 98C176 54 242 40 306 42C390 44 470 78 504 142C532 196 528 240 508 272C504 290 512 300 528 312C548 332 532 362 496 356C474 352 462 340 440 346C414 354 408 366 380 364C352 362 344 346 318 348C292 350 282 366 252 364C222 362 212 346 184 346C156 346 134 352 104 356Z"
+HULKFIST = "M-58 -34Q-52 -62 -10 -62Q46 -64 60 -30Q70 22 44 50Q0 66 -44 50Q-68 20 -58 -34Z"
+def hulk_skin():
+    b = shape(HULKBODY, HULK) + eye(228, 178, 52, 42, 14, 5, 9, 1.0, 1) + tilted(368, 178, -4, rx=41, ry=39, dx=-10, dy=5, pr=8.5, brow=1.0, side=-1)
+    b += shape("M160 112Q236 114 300 160Q362 118 430 116Q444 134 428 148Q362 146 302 188Q234 144 164 146Q146 130 160 112Z", HULKD)
+    return b + shape("M214 252Q300 224 386 250Q396 292 374 306Q300 322 226 306Q202 292 214 252Z", "#7A2A33") + shape("M221 256Q300 232 379 254L374 273Q300 257 226 275Z", WHITE, 3.5) + shape("M229 303Q300 288 370 302Q300 317 229 303Z", WHITE, 3.5) + line("M260 247V267M300 242V263M340 247V266", 3.5)
+def hulk_fist(): return shape(HULKFIST, HULK) + line("M-22 14V50M8 16V54M36 10V46")
+def hulk_rim(d): return shape(d, PLAYER, 27, PLAYER)
+def pancake():
+    """A flattened slime: dazed eyes, tongue out. In the player's colour, so it can only use plain greys next to that."""
+    b = shape("M40 146C10 150 8 118 40 112C58 82 120 60 200 60C280 60 342 82 360 112C392 118 390 150 360 146C330 160 300 148 270 156C236 166 214 152 186 158C150 166 130 150 104 156C80 160 60 152 40 146Z", PLAYER)
+    x = lambda cx, cy, r: line(f"M{cx-r} {cy-r*.7}L{cx+r} {cy+r*.7}M{cx+r} {cy-r*.7}L{cx-r} {cy+r*.7}", 8)
+    return svg(400, 200, b + x(140, 98, 18) + x(250, 98, 18) + line("M170 128Q196 114 222 128", 6))
+def puff(): return svg(140, 140, "".join(ell(x, y, r, r, WHITE, 0) for x, y, r in ((52, 60, 34), (88, 54, 30), (92, 88, 30), (54, 92, 28), (70, 74, 34))))
+
 def hulk(owner=PLAYER):
-    G, GD = "#3DBB2F", "#2A8F22"
-    body = "M104 356C66 362 52 330 74 312C92 298 98 288 92 270C64 220 72 146 124 98C176 54 242 40 306 42C390 44 470 78 504 142C532 196 528 240 508 272C504 290 512 300 528 312C548 332 532 362 496 356C474 352 462 340 440 346C414 354 408 366 380 364C352 362 344 346 318 348C292 350 282 366 252 364C222 362 212 346 184 346C156 346 134 352 104 356Z"
-    fistd = "M-58 -34Q-52 -62 -10 -62Q46 -64 60 -30Q70 22 44 50Q0 66 -44 50Q-68 20 -58 -34Z"
-    fist = lambda x, s: group(shape(fistd, owner, 27, owner) + shape(fistd, G) + line("M-22 14V50M8 16V54M36 10V46"), f"translate({x} 330) scale({s} 1)")
-    b = shape(body, owner, 30, owner) + shape(body, G)
-    b += eye(228, 178, 52, 42, 14, 5, 9, 1.0, 1) + tilted(368, 178, -4, rx=41, ry=39, dx=-10, dy=5, pr=8.5, brow=1.0, side=-1)
-    b += shape("M160 112Q236 114 300 160Q362 118 430 116Q444 134 428 148Q362 146 302 188Q234 144 164 146Q146 130 160 112Z", GD)
-    b += shape("M214 252Q300 224 386 250Q396 292 374 306Q300 322 226 306Q202 292 214 252Z", "#7A2A33") + shape("M221 256Q300 232 379 254L374 273Q300 257 226 275Z", WHITE, 3.5) + shape("M229 303Q300 288 370 302Q300 317 229 303Z", WHITE, 3.5) + line("M260 247V267M300 242V263M340 247V266", 3.5)
-    puff = "".join(ell(x, y, r, r * .8, WHITE) for x, y, r in ((22, 384, 26), (62, 396, 22), (538, 396, 22), (578, 384, 26)))
-    return form(group(b + line("M160 404L200 396L224 410L270 400M340 402L382 412L410 398L450 406") + puff + fist(86, 1) + fist(514, -1), "translate(33 22) scale(.89)"))
+    fist = lambda x, s: group(shape(HULKFIST, owner, 27, owner) + hulk_fist(), f"translate({x} 330) scale({s} 1)")
+    puffs = "".join(ell(x, y, r, r * .8, WHITE) for x, y, r in ((22, 384, 26), (62, 396, 22), (538, 396, 22), (578, 384, 26)))
+    return form(group(shape(HULKBODY, owner, 30, owner) + hulk_skin() + line("M160 404L200 396L224 410L270 400M340 402L382 412L410 398L450 406") + puffs + fist(86, 1) + fist(514, -1), "translate(33 22) scale(.89)"))
 
 FORMS = {"slime": plain, "repulsor": repulsor, "shield": shield, "batons": batons, "bow": bow, "mjolnir": mjolnir, "hulk_smash": hulk,
-         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_hammer": hammer_head, "part_hammer_handle": hammer_handle, "part_pull": lambda: svg(400, 400, ell(200, 200, 188, 188, "none", 0, extra='stroke="#fff" stroke-width="10"')),
+         "part_glove": lambda: svg(240, 240, group(glove(), "translate(80 160)")), "part_hammer": hammer_head, "part_hammer_handle": hammer_handle, "part_hulk_body": lambda: svg(640, 440, group(hulk_skin(), "translate(20 20)")), "part_hulk_rim": lambda: svg(640, 440, group(hulk_rim(HULKBODY), "translate(20 20)")),
+         "part_hulk_fist": lambda: svg(180, 180, group(hulk_fist(), "translate(90 96)")), "part_hulk_fist_rim": lambda: svg(180, 180, group(hulk_rim(HULKFIST), "translate(90 96)")),
+         "part_pancake": pancake, "part_bang": lambda: svg(300, 300, star(150, 150, 118, "#FFE53B", 11, 9)), "part_puff": puff, "part_pull": lambda: svg(400, 400, ell(200, 200, 188, 188, "none", 0, extra='stroke="#fff" stroke-width="10"')),
          "part_well": lambda: svg(220, 220, glow(110, 110, 104, "#A56BFF", .7) + ell(110, 110, 62, 62, "#6A25D9", OUT) + line("M110 110m-20 0a20 20 0 0 1 40 0a32 32 0 0 1 -64 0a44 44 0 0 1 74 -31", 8, "#D9B8FF") + ell(110, 110, 8, 8, WHITE, 0)),
          **{f"part_tip_{k}": (lambda k=k: svg(140, 140, group(inktip(k), "translate(70 110) rotate(-90)"))) for k in ("explosive", "fire", "gravity")},
          "part_spark": lambda: svg(140, 140, zap(12, 104, 128, 30, 5, 15, 15, 4) + zap(52, 18, 92, 124, 4, 11, 10, 9)), "part_baton": lambda: svg(120, 260, group(baton(), "translate(60 156)")),

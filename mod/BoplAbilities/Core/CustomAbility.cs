@@ -14,6 +14,9 @@ namespace BoplAbilities.Core
         private static readonly AccessTools.FieldRef<DPhysicsBox, Vec2> StartExtents =
             AccessTools.FieldRefAccess<DPhysicsBox, Vec2>("startExtents");
 
+        protected static readonly System.Action<PlayerPhysics, Fix> SetSpot =
+            AccessTools.MethodDelegate<System.Action<PlayerPhysics, Fix>>(AccessTools.PropertySetter(typeof(PlayerPhysics), nameof(PlayerPhysics.LocalPlatformPos)));
+
         protected Ability ability = null!;
         protected PlayerBody body = null!;
         protected PlayerPhysics physics = null!;
@@ -57,6 +60,26 @@ namespace BoplAbilities.Core
         {
             StartExtents(template.GetComponent<DPhysicsBox>()) = halfSize;
             template.GetComponent<FixTransform>().offset = Vec2.zero;
+        }
+
+        /// <summary>
+        /// Stands taller or shorter without sliding sideways. The game remembers a spot as a share of the way
+        /// around the platform, and that way is longer for someone tall, so the same share is another place.
+        /// </summary>
+        protected static Fix SameSpot(StickyRoundedRectangle ground, Fix spot, Fix height, Fix newHeight)
+        {
+            Vec2 place = ground.PositionFromLocalPlayerPos(spot, height);
+            return ground.LocalPlayerPosFromPos(place + ground.currentNormal(place) * (newHeight - height), newHeight);
+        }
+
+        /// <summary>For when the ability has just begun and is taller than the slime was.</summary>
+        protected void StandWhereSlimeStood()
+        {
+            if (!physics.IsGrounded()) return;
+            SetSpot(physics, SameSpot(physics.getAttachedGround(), info.groundedLocalPosition, info.radius, physics.radius));
+            physics.AlignToGround();
+            transform.position = (Vector3)body.position;
+            hurtbox.UpdatePhysicsPositions();
         }
 
         /// <summary>The picture the slime grows back out of. None means it just appears.</summary>

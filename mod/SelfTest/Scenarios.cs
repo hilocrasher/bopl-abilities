@@ -28,6 +28,7 @@ namespace BoplAbilities.SelfTest
                 ("batonslooks", BatonScenarios.Looks), ("batons", BatonScenarios.Table),
                 ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowtable", BowScenarios.Table2),
                 ("mjolnirlooks", MjolnirScenarios.Looks), ("mjolnir", MjolnirScenarios.Table), ("mjolnirtable", MjolnirScenarios.Table2),
+                ("hulklooks", HulkScenarios.Looks), ("hulk", HulkScenarios.Basics), ("hulktable", HulkScenarios.Table),
                 ("sync", Sync), ("end", RoundEnd),
             };
             // An empty list means everything.

@@ -39,6 +39,11 @@ namespace BoplAbilities.Core
             internal static Fix Cooldown, StrikeTime, StrikeSize, LongestAim, HoverHeight, Range, Arc, BoltWidth, BoltTime, HoleBend, PushSpeed, WaterSpread, LinkTime, Recover;
         }
 
+        internal static class Hulk
+        {
+            internal static Fix Cooldown, Lasts, WalkSpeed, JumpStrength, LargestSize, PushedBy, MagnetSlow, DiveSpeed, PoundRange, PoundPush, PoundPlatform, BounceSpeed;
+        }
+
         internal static void Load(ConfigFile file)
         {
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
@@ -102,6 +107,20 @@ namespace BoplAbilities.Core
             Mjolnir.WaterSpread = Number(file, m, "WaterSpread", 8f, 0f, 50f, "How far the bolt spreads to each side on water.");
             Mjolnir.LinkTime = Number(file, m, "LinkTime", 0.7f, 0.05f, 5f, "Seconds water and coils stay deadly after the bolt hits them.");
             Mjolnir.Recover = Number(file, m, "Recover", 0.25f, 0f, 2f, "Seconds after the bolt before you are a slime again.");
+
+            const string k = "Hulk Smash";
+            Hulk.Cooldown = Number(file, k, "Cooldown", 10f, 0f, 60f, "Seconds before it can be used again.");
+            Hulk.Lasts = Number(file, k, "Lasts", 5f, 0.5f, 60f, "Seconds you stay the Hulk.");
+            Hulk.WalkSpeed = Number(file, k, "WalkSpeed", 12f, 1f, 60f, "A normal slime walks at 19.");
+            Hulk.JumpStrength = Number(file, k, "JumpStrength", 32f, 0f, 100f, "A normal slime jumps with 45.");
+            Hulk.LargestSize = Number(file, k, "LargestSize", 1.7f, 1f, 3f, "Growing stacks with the Hulk up to this many times the normal Hulk.");
+            Hulk.PushedBy = Number(file, k, "PushedBy", 0.5f, 0f, 2f, "How much Gusts and holes move you, compared to a slime.");
+            Hulk.MagnetSlow = Number(file, k, "MagnetSlow", 0.45f, 0f, 1f, "How fast you still walk inside a Magnet Gun's beam.");
+            Hulk.DiveSpeed = Number(file, k, "DiveSpeed", 50f, 5f, 150f, "How fast you slam down when you pound in the air.");
+            Hulk.PoundRange = Number(file, k, "PoundRange", 9f, 0f, 50f, "How far the pound reaches.");
+            Hulk.PoundPush = Number(file, k, "PoundPush", 4f, 0f, 50f, "How hard it pushes players and loose things.");
+            Hulk.PoundPlatform = Number(file, k, "PoundPlatform", 8f, 0f, 50f, "How hard it shoves the platform.");
+            Hulk.BounceSpeed = Number(file, k, "BounceSpeed", 32f, 0f, 200f, "How fast a Rock or Shield flies off when you bump into it.");
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

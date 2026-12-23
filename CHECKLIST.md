@@ -1,0 +1,154 @@
+# Test checklist
+
+One line per cell of the interaction table. **Auto** is my scripted test in the real game. **You** is yours: tell me what you see and I'll fill it in.
+
+## How to test
+
+1. Start the game, pick **Local**, choose your abilities, and start on your own. A dummy opponent joins you.
+2. Press **T** for the test arena panel.
+3. Click an object, then click in the level to place it. Right-click stops placing.
+
+The arena only works in local matches. Replays and achievements are off while it's on.
+
+## Repulsor
+
+| Meets | What should happen | How to try it | Auto | You |
+|---|---|---|---|---|
+| Smoke | The blast lights smoke it passes through, and the explosion lights smoke near it | Place **Smoke** between you and the dummy, fire through it | Pass | |
+| Blink Gun | Can't be hit, it's instant. If you're blinked while aiming, you come back still aiming, like with the game's guns | Dummy: **Blink gun**. Hold your button, click **Use it at me** | Pass | |
+| Black hole | Gets pushed away by the blast. It doesn't grow from it | Place **Black hole**, shoot it | Pass | |
+| White hole | Pushes the end of the blast away | Place **White hole** near where the blast ends, fire past it | Pass | |
+| Gust | No effect on the blast | Dummy: **Gust**. Fire while it pushes you | Partly: I got pushed off and came back fine, but the test didn't fire during the push | |
+| Rock | Shoves it, no kill | Dummy: **Rock**, click **Hold it**, shoot it | Pass | |
+| Time Stop | The explosion hangs in the air until time resumes | Give yourself **Time stop** and **Repulsor**. Stop time, then fire at the dummy | Pass | |
+| Growth / Shrink | Your size scales the range, explosion and shove | Dummy: **Growth ray** or **Shrink ray**, click **Use it at me**, then fire | Pass | |
+| Magnet Gun | Nothing to grab. If you're grabbed while aiming, you're normal again after | Dummy: **Magnet gun**, click **Hold it** while you aim | Pass | |
+| Duplicator | Nothing to copy | Nothing to test | - | |
+| Grenade / Mine / Missile | Sets them off | Place each one, shoot it. Give the mine 3 seconds first | Pass | |
+| Tesla coil | Shoves what the coil stands on | Place two **Tesla coil**s on a small platform, shoot the platform | Pass | |
+| Water | Bounces off | Jump over open water, fire down at an angle | Pass | |
+
+Also check:
+
+| What | Auto | You |
+|---|---|---|
+| Hold to aim, let go to fire | Pass | |
+| A quick tap still fires | Pass | |
+| The explosion kills enemies | Pass | |
+| Recoil pushes you back | Pass | |
+| 3 second cooldown (turn off **No cooldowns** first) | Pass | |
+| Teammates and you can die to it, like a grenade | Pass | |
+| Dying while aiming | Pass | |
+| Revival brings you back normally | Pass | |
+| The platform vanishing while you aim | Pass | |
+| The round ending while you aim | Pass | |
+| Same inputs give exactly the same match (sync) | Pass on one Mac. Online not tested | |
+| Looks right: glove, beam, explosion, icon | Checked in screenshots | |
+| Sounds right | Not checked, tests are muted | |
+| Feels fun: range, size, recoil | Only you can tell | |
+
+## Shield (not built yet)
+
+| Meets | What should happen | Auto | You |
+|---|---|---|---|
+| Smoke | Pass through it. Burning smoke can't kill me | | |
+| Blink Gun | I get teleported and turn back | | |
+| Black hole | Bends my path, kills me on contact | | |
+| White hole | Deflects me | | |
+| Gust | Deflects me, then I still return | | |
+| Rock | Both bounce, nobody dies | | |
+| Time Stop | Freezes me mid-flight, continues after | | |
+| Growth / Shrink | Shield scales with me | | |
+| Magnet Gun | Can grab and fire me. I stay deadly and don't return | | |
+| Duplicator | Nothing to test | | |
+| Grenade / Mine / Missile | I set them off and survive | | |
+| Tesla coil | I pass through the line safely | | |
+| Water | I skip off once, the second touch kills me | | |
+
+## Batons (not built yet)
+
+| Meets | What should happen | Auto | You |
+|---|---|---|---|
+| Smoke | Swipe lights it | | |
+| Blink Gun | I get teleported, dash ends | | |
+| Black hole | Kills me on contact | | |
+| White hole | Pushes me | | |
+| Gust | Knocks me off course | | |
+| Rock | Pushes it, no kill | | |
+| Time Stop | I can dash if I'm the one moving | | |
+| Growth / Shrink | Scales with me | | |
+| Magnet Gun | Grab ends the dash | | |
+| Duplicator | Nothing to test | | |
+| Grenade / Mine / Missile | Swipe sets them off | | |
+| Tesla coil | Line kills me | | |
+| Water | Kills me | | |
+
+## Hawkeye's Bow (not built yet)
+
+| Meets | What should happen | Auto | You |
+|---|---|---|---|
+| Smoke | Explosive and Fire light it. Gravity pulls it in | | |
+| Blink Gun | Arrow vanishes, then carries on. A stuck Gravity arrow comes back with time left | | |
+| Black hole | Arrows bend and get eaten | | |
+| White hole | Deflects arrows | | |
+| Gust | Deflects arrows | | |
+| Rock | Arrow sticks, tip still triggers | | |
+| Time Stop | Freezes, launches after | | |
+| Growth / Shrink | Arrow, explosion and pull all scale | | |
+| Magnet Gun | Arrows can be grabbed | | |
+| Duplicator | Copies keep the same tip | | |
+| Grenade / Mine / Missile | Any arrow sets them off | | |
+| Tesla coil | Passes through | | |
+| Water | Arrow is lost | | |
+
+## Mjolnir (not built yet)
+
+| Meets | What should happen | Auto | You |
+|---|---|---|---|
+| Smoke | Whole bolt lights it. Burning smoke kills me | | |
+| Blink Gun | I get teleported, charge is cancelled | | |
+| Black hole | Bends the bolt slightly. Kills me on contact | | |
+| White hole | Bends the bolt away | | |
+| Gust | Pushes me, no effect on the bolt | | |
+| Rock | Bolt pushes it, no kill | | |
+| Time Stop | Bolt is grey and harmless if I'm the frozen one | | |
+| Growth / Shrink | Hammer and bolt scale with me | | |
+| Magnet Gun | Grab cancels the charge | | |
+| Duplicator | Nothing to test | | |
+| Grenade / Mine / Missile | Bolt sets them off. Explosions kill me | | |
+| Tesla coil | Bolt powers a coil's link briefly. The line kills me | | |
+| Water | Bolt spreads along the surface briefly, kills on touch | | |
+
+## Hulk Smash (not built yet)
+
+| Meets | What should happen | Auto | You |
+|---|---|---|---|
+| Smoke | Burning smoke kills me | | |
+| Blink Gun | Teleported, still Hulk | | |
+| Black hole | Kills me | | |
+| White hole | Pushes me a little | | |
+| Gust | Pushes me at half strength | | |
+| Rock | Both bounce, nobody dies | | |
+| Time Stop | Timer pauses if I'm frozen | | |
+| Growth / Shrink | Stacks up to a cap. Shrink cuts the time left | | |
+| Magnet Gun | Can't be grabbed, just slowed | | |
+| Duplicator | Nothing to test | | |
+| Grenade / Mine / Missile | Explosions kill me | | |
+| Tesla coil | Line kills me | | |
+| Water | Kills me | | |
+
+## Between the new abilities (not built yet)
+
+| What should happen | Auto | You |
+|---|---|---|
+| Repulsor and Mjolnir bolts reflect off the Shield | | |
+| Repulsor explosions kill Hulk | | |
+| Lethal arrows kill Hulk | | |
+| Mjolnir bolts kill Hulk | | |
+| A Baton swipe kills Hulk if it lands before touching him | | |
+| Shield against Hulk: both bounce, nobody dies | | |
+| Two Shields bounce off each other | | |
+| Shield kills a Mjolnir player mid-charge | | |
+| A Gravity arrow pulls Shields, arrows and smoke, but not bolts or blasts | | |
+| Repulsor, Batons or Mjolnir light a Fire arrow's trail | | |
+| Batons knock a Shield away, no kill | | |

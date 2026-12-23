@@ -317,7 +317,7 @@ These need two computers. My tests only cover the parts one Mac can check.
 | A copied friend code gives a friend the same mods and settings | Pass on one computer | |
 | Adding a mod from Thunderstore or a zip, and removing it again | Pass with test files | |
 | The downloaded app opens after the Mac's warning | The app opens. The warning itself not tried | |
-| One-click update of the launcher and the mod | Pass for swapping the app. Needs a real release for the rest | |
+| One-click update of the launcher and the mod | Pass for the mod (0.3.0 to 0.4.0) and for swapping the app. Downloading needs a real release | |
 
 ## Launcher on Windows
 

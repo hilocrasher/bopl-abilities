@@ -1,0 +1,26 @@
+@font-face { font-family: Grandstander; src: url(grandstander.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #16203a; --line: 4px solid var(--ink); color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #5ec2ff; color: var(--ink); font: 550 18px/1.45 Grandstander, system-ui, sans-serif; }
+.scene { position: absolute; inset: 0 0 auto; width: 100%; height: 100svh; min-height: 680px; z-index: -1; }
+.sea { fill: #2b9cf0; } .cloud { fill: #fff; } .cloud.far { fill: #9bdaff; }
+.rock { fill: #735b4c; } .rock.light { fill: #836a59; }
+.grass { fill: #8fe611; stroke: var(--ink); stroke-width: 3; }
+main { min-height: max(100svh, 680px); display: flex; flex-direction: column; align-items: center; padding: 64px 24px 0; text-align: center; position: relative; }
+h1 { font-size: clamp(34px, 6vw, 60px); font-weight: 850; line-height: 1.02; letter-spacing: -.02em; max-width: 14ch; text-wrap: balance; }
+.get { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 28px 0 22px; }
+.get a { font-size: 28px; font-weight: 850; line-height: 1; padding: 20px 34px 14px; border: var(--line); border-radius: 26px; background: #fff; color: inherit; text-decoration: none; }
+.get a:hover { background: #8fe611; }
+.get a:active { translate: 0 3px; }
+a:focus-visible { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 9px var(--ink); }
+ol { list-style: none; counter-reset: step; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; font-size: 20px; font-weight: 750; }
+li { counter-increment: step; }
+li::before { content: counter(step); display: inline-grid; place-items: center; width: 32px; height: 32px; padding-top: 3px; margin-right: 8px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 850; }
+.slime { width: min(230px, 26svh); position: absolute; bottom: calc(max(100svh, 680px) * .152); }
+.slime svg { display: block; width: 100%; overflow: visible; }
+.puddle, .body { fill: #a98cf6; } .body { stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.white { fill: #fff; stroke: var(--ink); stroke-width: 4; } .pupil { fill: var(--ink); translate: 0 -10px; }
+section { background: #735b4c; color: #fff; padding: 48px max(24px, calc(50vw - 320px)) 72px; }
+h2 { font-size: 26px; font-weight: 850; margin: 28px 0 8px; } h2:first-child { margin-top: 0; }
+section p { max-width: 62ch; margin-bottom: 8px; } section b { display: inline-block; min-width: 5.2em; }
+section a { color: inherit; } .small { margin-top: 32px; font-size: 16px; }

@@ -1,0 +1,91 @@
+# Tests every change on Windows and Mac. A version tag like v0.3.0 also builds and publishes a release,
+# but only if everything before it passed on both.
+name: Launcher
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: launcher
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - run: npm ci
+      - run: npx install-electron
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:app
+
+  build:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, file: BoplLauncher-Setup.exe }
+          - { os: macos-latest, file: BoplLauncher.dmg }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - name: The tag, the launcher and the mod must have the same version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -f "../mod/release/BoplAbilities-$version.zip"
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: launcher/dist/${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mod/release/BoplAbilities-*.zip files/
+          gh release create "$GITHUB_REF_NAME" files/* --title "${GITHUB_REF_NAME#v}" --generate-notes

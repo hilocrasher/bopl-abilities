@@ -153,9 +153,12 @@ export class Launcher {
       platform: this.o.platform.kind, version: this.o.version, ...(game ? { game } : {}), ...(place?.wine ? { wine: place.wine.name } : {}),
       loaderInstalled: game ? (await loaderState(game)).installed : false, modsOn: game ? await isLoaderOn(game) : false,
       running: this.running, profile: this.profile.id, profiles: profiles.map(({ id, name }) => ({ id, name })),
-      mods, strangers: game ? await strangers(game) : [], configs: game ? await this.configFiles(game) : [], updates: this.updates, outcome: this.outcome,
+      mods, strangers: game ? (await strangers(game)).filter(name => !this.willReplace(name)) : [], configs: game ? await this.configFiles(game) : [], updates: this.updates, outcome: this.outcome,
     };
   }
+
+  /** A hand-made install of a mod that's in the list anyway gets replaced on the next Play, so it's nothing to worry about. */
+  private willReplace = (name: string) => this.profile.mods.some(m => m.on && [m.id, `${m.id}.dll`].some(n => n.toLowerCase() === name.toLowerCase()));
 
   // ---- mods
 

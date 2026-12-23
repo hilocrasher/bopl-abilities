@@ -269,3 +269,21 @@ These need two computers. My tests only cover the parts one Mac can check.
 | A match that comes apart shows **This match is out of sync** | Logic checked, not a real match | |
 | Public matchmaking stays blocked | Not checked | |
 | A full match, Mac against Windows, with every ability | Not possible here | |
+
+## Launcher on the Mac
+
+| What should happen | Auto | You |
+|---|---|---|
+| It finds the game inside the Wine wrapper by itself | Pass | |
+| Pressing the slime opens the real game with the mods on | Pass | |
+| **Play vanilla** opens the real game without them | Pass | |
+| The keyboard works right away in a game started by the launcher | The game gets the front window. Typing not tried | |
+| Switching an ability off under **Tune** takes it out of the picker | Pass in two halves: the launcher writes the setting, the game obeys it | |
+| A copied friend code gives a friend the same mods and settings | Pass on one computer | |
+| Adding a mod from Thunderstore or a zip, and removing it again | Pass with test files | |
+| The downloaded app opens after the Mac's warning | The app opens. The warning itself not tried | |
+| One-click update of the launcher and the mod | Pass for swapping the app. Needs a real release for the rest | |
+
+## Launcher on Windows
+
+The Windows code found the game, installed everything and cleaned up again inside a throwaway Wine folder. Nothing has run on a real Windows PC yet. A friend can follow [WINDOWS-TEST.md](WINDOWS-TEST.md).

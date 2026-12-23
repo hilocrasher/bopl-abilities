@@ -1,0 +1,53 @@
+# BoplLauncher and BoplAbilities
+
+Six Avengers-inspired abilities for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game.
+
+Everyone needs their own copy of Bopl Battle on Steam.
+
+## Play with friends
+
+1. Download BoplLauncher from the [newest release](../../releases/latest) and open it.
+2. Press **Paste friend code**.
+3. Press the slime.
+
+Then invite each other from the game's online menu. Public matchmaking stays off while mods are on.
+
+## The first time you open it
+
+The app isn't signed, because signing costs money. Your computer will warn you once.
+
+**Windows:** press **More info**, then **Run anyway**.
+
+**Mac:** press **Done**. Open **System Settings > Privacy & Security**, scroll down, and press **Open Anyway**.
+
+On a Mac you also need Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) or CrossOver, with Bopl Battle installed in it. There is no Mac version of the game. The launcher needs an Apple Silicon Mac.
+
+## The abilities
+
+| Ability | What it does |
+|---|---|
+| Repulsor | A short blast that ends in an explosion. Bounces off water |
+| Shield | You become the shield, bounce around, and fly back |
+| Batons | Dash forward and swing an electric baton |
+| Hawkeye's Bow | Explosive, Fire and Gravity arrows, one after the other |
+| Mjolnir | Hover as the hammer, get struck by lightning, and fire it |
+| Hulk Smash | Get huge and smash everyone you touch for 5 seconds |
+
+Press **Tune** in the launcher to switch abilities off or change their numbers. Send friends a new code afterwards, because everyone needs the same settings.
+
+To practice, switch on **Test arena** under **Tune**, start a local match alone, and press **T**.
+
+## For developers
+
+- `mod/`: the BepInEx 5 plugin. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities`. It needs the game's own files, so it can't be built on GitHub.
+- `launcher/`: the Electron app. `npm ci`, `npx install-electron`, then `npm start`. Tests: `npm test` and `npm run test:app`.
+- `art/`: every drawing, as code.
+- [INTERACTIONS.md](INTERACTIONS.md): how the game's systems work and what each ability does with them.
+
+To release: build the mod, run `npm run pack:mod` in `launcher/`, use the same version in `launcher/package.json`, commit, and push a tag like `v0.3.0`.
+
+Never commit the game's own files.
+
+## Credits
+
+Works with [BepInEx](https://github.com/BepInEx/BepInEx). All art is original. This is a fan project, not made or endorsed by the makers of Bopl Battle or by Marvel. [MIT License](LICENSE).

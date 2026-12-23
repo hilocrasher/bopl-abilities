@@ -1,0 +1,38 @@
+appId: com.bopllauncher.app
+productName: BoplLauncher
+copyright: A fan project. Not made by the makers of Bopl Battle or by Marvel.
+publish: null
+directories:
+  output: dist
+  buildResources: assets
+icon: assets/icon.png
+electronLanguages: [en]
+files:
+  - out/**
+  - "!out/BoplAbilities.zip"
+  - package.json
+  - THIRD-PARTY.txt
+extraResources:
+  - from: out/BoplAbilities.zip
+    to: BoplAbilities.zip
+mac:
+  category: public.app-category.games
+  # "-" signs the app only for itself. Without it, Apple Silicon Macs call it damaged.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64]
+dmg:
+  artifactName: BoplLauncher.dmg
+  title: BoplLauncher
+  writeUpdateInfo: false
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: BoplLauncher-Setup.exe
+  oneClick: true
+  perMachine: false
+  differentialPackage: false

@@ -1,0 +1,9 @@
+BoplLauncher contains:
+
+Electron                MIT License              https://github.com/electron/electron
+fflate                  MIT License              https://github.com/101arrowz/fflate
+Grandstander (font)     SIL Open Font License    https://github.com/Etcetera-Type-Co/Grandstander
+
+It downloads, but doesn't contain:
+
+BepInEx                 LGPL 2.1                 https://github.com/BepInEx/BepInEx

@@ -62,6 +62,7 @@ test("a hand-made install is taken over, with a backup and its settings kept", a
   await w.put("BepInEx/plugins/BoplAbilities.dll", "another copy");
   await w.put(CFG, settingsFile("7").replace("Enabled = false", "Enabled = true"));
   const launcher = await w.another();
+  assert.deepEqual((await launcher.view()).strangers, [], "it's about to be replaced, so no warning");
   await launcher.play(true);
   assert.equal(await w.read(DLL), "BoplAbilities 0.3.0");
   assert.ok(!existsSync(path.join(w.game, "BepInEx/plugins/BoplAbilities.dll")), "the second copy is gone, or the game could load the wrong one");

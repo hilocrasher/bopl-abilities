@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copy mod/local.props.example to mod/local.props and set your own folders there. -->
+  <Import Project="../local.props" Condition="Exists('../local.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>BoplAbilities.SelfTest</AssemblyName>
+    <RootNamespace>BoplAbilities.SelfTest</RootNamespace>
+    <Version>0.2.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
+    <!-- Keeps the builder's home folder out of the DLL. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/SelfTest</PathMap>
+    <!-- The version string stays plain, without a git commit id. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Build against the .NET files the game ships, so the mod can only use what the game really has. -->
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <Managed>$(GameDir)/BoplBattle_Data/Managed</Managed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="mscorlib" HintPath="$(Managed)/mscorlib.dll" Private="false" />
+    <Reference Include="netstandard" HintPath="$(Managed)/netstandard.dll" Private="false" />
+    <Reference Include="System" HintPath="$(Managed)/System.dll" Private="false" />
+    <Reference Include="System.Core" HintPath="$(Managed)/System.Core.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(Managed)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.Physics2DModule" HintPath="$(Managed)/UnityEngine.Physics2DModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(Managed)/UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(Managed)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(Managed)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="Unity.InputSystem" HintPath="$(Managed)/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(Managed)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExDir)/core/0Harmony.dll" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(BepInExDir)/core/BepInEx.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Test-only. Never part of a release. -->
+  <ItemGroup>
+    <Reference Include="Unity.TextMeshPro" HintPath="$(Managed)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(Managed)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(Managed)/UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(Managed)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <ProjectReference Include="../BoplAbilities/BoplAbilities.csproj" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckFolders" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Managed)/UnityEngine.dll')" Text="Game not found. Set GameDir in mod/local.props." />
+    <Error Condition="!Exists('$(BepInExDir)/core/BepInEx.dll')" Text="BepInEx not found. Set BepInExDir in mod/local.props." />
+  </Target>
+</Project>

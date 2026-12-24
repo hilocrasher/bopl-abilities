@@ -326,7 +326,7 @@ These need two computers. My tests only cover the parts one Mac can check.
 | A changed ability has a ring in its color in the round | Pass | |
 | Every part works on every ability it fits, alone and in pairs | Pass: 218 single cases played twice with the same result, 459 pairs | |
 | Bots wear parts and buy new ones | Pass | |
-| Coins and parts are still there after a restart | Files checked | |
+| Coins and parts are still there after a restart | Pass | |
 | Online: both see what the other built, and the round starts when both are ready | Pretend lobbies only, not a real one | |
 | Online: one of you doesn't have the mod, so parts are off for both | Pretend lobbies only, not a real one | |
 | A full online match with parts that stays in sync | Not possible here | |

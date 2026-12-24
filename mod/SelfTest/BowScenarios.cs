@@ -53,6 +53,43 @@ namespace BoplAbilities.SelfTest
             })));
         }
 
+        /// <summary>A platform with an arrow stuck in it gets duplicated: the arrow in the copy is only a leftover too.</summary>
+        internal static IEnumerator Copied(Tip kind)
+        {
+            // One kind of arrow for each run: "bowcopied" for fire, "bowcopied2" for gravity, "bowcopied3" without any arrow, twice.
+            foreach (Tip tip in new[] { kind })
+            {
+                yield return Stage(Left, Away, "Duplicator");
+                int wrong = 0; string first = "";
+                void Listen(string text, string stack, LogType kind) { if (kind == LogType.Exception) { wrong++; if (first == "") first = text + " " + stack.Split('\n')[0]; } }
+                Application.logMessageReceived += Listen;
+                Dummy.UseAbility(); yield return 90;
+                BoplBody arrow = Loose(tip, At(0, 6), At(0, -30)); yield return WaitFor(() => arrow == null || arrow.IsDestroyed, 90); yield return 5;
+                TrickArrow stuck = Object.FindObjectsOfType<TrickArrow>().FirstOrDefault(a => a.transform.parent != null);
+                Check(stuck != null, $"{tip} arrow is stuck in {(stuck == null ? "nothing" : stuck.transform.parent.name)}");
+                if (stuck == null) { Application.logMessageReceived -= Listen; continue; }
+                ShootDuplicator.DuplicateObject(At(0, 20), stuck.transform.parent.gameObject);
+                yield return 5; int before = wrong; Vec2 was = Form(Me)!.position; Walk = 1; yield return 60; Walk = 0;
+                Check(wrong == 0, $"{tip}: {wrong} errors after duplicating the platform ({wrong - before} in the second after) {first}");
+                Check(Vec2.Distance(was, Form(Me)!.position) > (Fix)2L, $"{tip}: the game goes on, I walked {F(Vec2.Distance(was, Form(Me)!.position)):0.0}");
+                Application.logMessageReceived -= Listen;
+            }
+        }
+
+        internal static IEnumerator CopiedBare()
+        {
+            int wrong = 0;
+            void Listen(string text, string stack, LogType kind) { if (kind == LogType.Exception) wrong++; }
+            Application.logMessageReceived += Listen;
+            for (int i = 1; i <= 2; i++)
+            {
+                yield return Stage(Left, Away, "Duplicator"); wrong = 0;
+                ShootDuplicator.DuplicateObject(At(0, 20), Slime(Me)!.GetComponent<PlayerPhysics>().getAttachedGround().gameObject); yield return 30;
+                Say($"  no arrow at all, copy {i}: {wrong} errors");
+            }
+            Application.logMessageReceived -= Listen;
+        }
+
         internal static IEnumerator Drift()
         {
             MyAbility = HawkeyeBow.Name;

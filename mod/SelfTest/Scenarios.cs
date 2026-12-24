@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using BoplAbilities.Abilities;
 using BoplAbilities.Arena;
 using BoplAbilities.Core;
 using BoplFixedMath;
@@ -26,7 +27,7 @@ namespace BoplAbilities.SelfTest
                 ("time", TimeStop), ("sizes", Sizes), ("interrupted", Interrupted), ("everything", Everything), 
                 ("shieldlooks", ShieldScenarios.Looks), ("shield", ShieldScenarios.Table),
                 ("batonslooks", BatonScenarios.Looks), ("batons", BatonScenarios.Table),
-                ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowtable", BowScenarios.Table2),
+                ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowcopied", () => BowScenarios.Copied(Tip.Fire)), ("bowcopied2", () => BowScenarios.Copied(Tip.Gravity)), ("bowcopied3", BowScenarios.CopiedBare), ("bowtable", BowScenarios.Table2),
                 ("mjolnirlooks", MjolnirScenarios.Looks), ("mjolnir", MjolnirScenarios.Table), ("mjolnirtable", MjolnirScenarios.Table2),
                 ("hulklooks", HulkScenarios.Looks), ("hulk", HulkScenarios.Basics), ("hulktable", HulkScenarios.Table),
                 ("extralooks", ExtraScenarios.Looks), ("web", ExtraScenarios.Web), ("webfloor", ExtraScenarios.WebFloor), ("webtable", ExtraScenarios.WebTable), ("webbed1", ExtraScenarios.WebbedFirst), ("webbed2", ExtraScenarios.WebbedRest), ("stonelooks", StoneScenarios.Looks), ("stones", StoneScenarios.Finding), ("powers", StoneScenarios.Powers), ("snap", StoneScenarios.Snaps), ("ring", ExtraScenarios.Ring), ("ringtable", ExtraScenarios.RingTable),

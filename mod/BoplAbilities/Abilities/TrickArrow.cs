@@ -41,11 +41,13 @@ namespace BoplAbilities.Abilities
 
         private void Awake()
         {
+            var hitbox = GetComponent<DPhysicsCircle>();
+            if (hitbox == null) { Destroy(this); return; } // copied along with the platform it is stuck in: only a leftover
             Updater.RegisterUpdatable(this);
             body = GetComponent<BoplBody>();
             projectile = GetComponent<Projectile>();
             arrow = GetComponent<Arrow>();
-            GetComponent<DPhysicsCircle>().RegisterCollisionCallback(this);
+            hitbox.RegisterCollisionCallback(this);
             if (HawkeyeBow.Firing == null) return; // a copy, or not shot by a bow
             bow = HawkeyeBow.Firing;
             shot = bow.ShotNumber;

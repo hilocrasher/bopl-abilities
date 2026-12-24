@@ -58,12 +58,19 @@ namespace GameImprovements.Extras
         {
             private static void Prefix(Player __instance, int idOfKiller, CauseOfDeath causeOfDeath)
             {
-                if (__instance.WonThisRound || GameSession.inMenus) return;
-                if (PlayerHandler.Get().GetPlayer(idOfKiller) == null)
-                    try { idOfKiller = Behind(hitBy); } catch (Exception e) { Plugin.Once("feed owner", e); }
+                try { Note(__instance, idOfKiller, causeOfDeath); }
+                catch (Exception e) { Plugin.Once("feed", e); } // whatever happens here, the match goes on as usual
+            }
+
+            private static void Note(Player victim, int killer, CauseOfDeath cause)
+            {
+                if (victim.WonThisRound || GameSession.inMenus) return;
+                bool known = PlayerHandler.Get().GetPlayer(killer) != null;
+                if (!known) { killer = Behind(hitBy); known = PlayerHandler.Get().GetPlayer(killer) != null; }
                 string tool = "";
-                if (hitBy == null && PlayerHandler.Get().GetPlayer(idOfKiller) == null && Pulled(__instance.Id) is var who && who != 0) { idOfKiller = who; tool = "Blink gun"; }
-                news.Add((__instance.Id, idOfKiller, causeOfDeath, hitBy, Eyes.V(__instance.Position), tool));
+                bool wet = cause == CauseOfDeath.Accident || cause == CauseOfDeath.Other && (float)victim.Position.y < (float)SceneBounds.WaterHeight + 2f;
+                if (!known && hitBy == null && wet && Pulled(victim.Id) is var who && who != 0) { killer = who; tool = "Blink gun"; }
+                news.Add((victim.Id, killer, cause, hitBy, Eyes.V(victim.Position), tool));
             }
         }
 
@@ -91,7 +98,11 @@ namespace GameImprovements.Extras
         [HarmonyPatch(typeof(ShootQuantum), nameof(ShootQuantum.BlinkObject))]
         private static class Blinked
         {
-            private static void Prefix(RaycastInformation hit, int playerId) { if (hit.pp.fixTrans != null) gone[hit.pp.fixTrans.gameObject.GetInstanceID()] = (playerId, Time.time); }
+            private static void Prefix(RaycastInformation hit, int playerId)
+            {
+                try { if (hit.pp.fixTrans != null) gone[hit.pp.fixTrans.gameObject.GetInstanceID()] = (playerId, Time.time); }
+                catch (Exception e) { Plugin.Once("feed blink", e); } // the shot itself has to go on
+            }
         }
 
         /// <summary>Who took the platform away from under this player's feet just before the fall, or 0.</summary>

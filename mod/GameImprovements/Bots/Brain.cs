@@ -88,7 +88,7 @@ namespace GameImprovements.Bots
             alive = planAge = nextLook = nextTarget = nextMood = nextSpot = 0;
             nextThink = Random.Range(0, 14); // not everybody at once: four plans in one tick are a hitch
             HasFoe = false;
-            held = heading = headingFor = cheerAt = 0; restless = 0f;
+            held = heading = headingFor = cheerAt = 0; restless = bored = 0f;
             weapon = -1;
             Hands.LetGo();
         }
@@ -427,6 +427,7 @@ namespace GameImprovements.Bots
                 bool same = step.Walk == plan.Walk && step.Steer == plan.Steer && step.JumpAt < 900 == plan.JumpAt < 900;
                 score += (same ? 0.05f : 0f) + Random.Range(-0.03f, 0.03f) * (2f - Level.Wisdom) - (Cheering ? 0f : Fidget(from.Ground ? step.Walk : step.Steer));
                 if (Cheering && step.JumpAt < 20) score += 0.12f + 0.3f * Persona.Hops + Random.Range(-0.1f, 0.1f);
+                if (from.Ground && step.Walk == 0 && step.JumpAt > 900) score -= 0.55f * Mathf.Clamp01((bored - Mathf.Lerp(110f, 60f, Persona.Roam)) / 80f);
                 if (score <= best) continue;
                 best = score; bestRisk = risk; pick = step;
             }
@@ -442,7 +443,7 @@ namespace GameImprovements.Bots
         private int cheerAt;
 
         private int held, heading, headingFor;
-        private float restless;
+        private float restless, bored; // bored: ticks it has been standing around with nothing to do
 
         /// <summary>Fingers don't like to go back and forth. Next to real danger this hardly counts.</summary>
         private float Fidget(int way)
@@ -455,6 +456,7 @@ namespace GameImprovements.Bots
         private void Feel()
         {
             restless *= 0.985f;
+            bored = Me.Ground && Using == null && Me.Speed.sqrMagnitude < 9f ? bored + 1f : Mathf.Max(0f, bored - 4f);
             int way = Me.Transformed ? 0 : Hands.Way;
             headingFor++;
             if (way != 0 && way != heading)

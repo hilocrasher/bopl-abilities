@@ -201,6 +201,15 @@ namespace GameImprovements.BotLab
                 if (!begun) return;
             }
             bool photo = shooting && played + 1 == shotRound;
+            if (BotLab.Order("fps", "") != "")
+            {
+                // The game runs as it does for a player; only the frames are counted.
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
+                if (ticks > 200) frames.Add(Time.unscaledDeltaTime * 1000f);
+                if (GameSessionHandler.HasGameEnded() || ticks > 6000) RoundOver();
+                return;
+            }
             if (!photo)
             {
                 QualitySettings.vSyncCount = 0;
@@ -315,6 +324,7 @@ namespace GameImprovements.BotLab
         // What the fingers do: people hold a key for a while, a machine flickers.
         private static readonly List<int> holds = new List<int>();
         private readonly Dictionary<int, (int way, int since, bool ground, List<int> swaps)> fingers = new Dictionary<int, (int, int, bool, List<int>)>();
+        private static readonly List<float> frames = new List<float>();
         private static int after, garbage;
         private static readonly int[] slow = new int[5];
         private static readonly List<string> slowest = new List<string>();
@@ -494,6 +504,7 @@ namespace GameImprovements.BotLab
                 still.TryGetValue(id, out int for_);
                 if (brain.Me.Ground && brain.Me.Speed.magnitude < 3f) still[id] = for_ + 1;
                 else { if (for_ > 6) stands.Add(for_ / 60f); still[id] = 0; }
+                if (for_ == 180) BotLab.Say($"IDLE round {played + 1} P{id} {brain.Persona.Name} for 3 s at {brain.Me.At} up {brain.Me.Up}, level {GameSession.CurrentLevel()}, tick {ticks}, {BotMatch.Brains.Count(b => b.Player.IsAlive)} alive, doing '{brain.Doing}', foe {(brain.HasFoe ? $"{(brain.Foe.At - brain.Me.At).magnitude:0} away" : "none")}, want {brain.Want:0}+-{brain.Give:0}, fear {brain.Fear:0.0}, best {brain.Best:0.00}, move {brain.Move.Walk}/{brain.Move.StopAt}/{brain.Move.JumpAt}, frozen {GameTime.IsTimeStopped()}, over {GameSessionHandler.HasGameEnded()}");
                 if (!brain.Me.Ground) air++;
                 else if (brain.Me.Speed.magnitude > 3f) moving++;
                 else standing++;
@@ -596,6 +607,12 @@ namespace GameImprovements.BotLab
             BotLab.Say("flight miss: " + string.Join(", ", flights.OrderBy(f => f.Key).Select(f => $"{f.Key}: {f.Value.sum / f.Value.n:0.0} ({f.Value.n})")));
             foreach (string line in flightLog) BotLab.Say("  F " + line);
             foreach (string line in bad) BotLab.Say("  " + line);
+            if (frames.Count > 0)
+            {
+                frames.Sort();
+                float mean = frames.Sum() / frames.Count;
+                BotLab.Say($"FRAMES {frames.Count} at {Screen.width}x{Screen.height}: average {mean:0.0} ms = {1000f / mean:0} per second, middle {frames[frames.Count / 2]:0.0}, slowest 1 % from {frames[frames.Count * 99 / 100]:0.0} ms, slowest {frames[frames.Count - 1]:0} ms, over 20 ms {100f * frames.Count(f => f > 20f) / frames.Count:0.00} %, picture size {GameImprovements.Looks.Lens.Size}");
+            }
             BotLab.Say($"slow ticks of {BotMatch.Ticks}: over 2 ms {slow[0]}, 4 ms {slow[1]}, 8 ms {slow[2]}, 12 ms {slow[3]}, 16 ms {slow[4]}");
             foreach (string line in slowest.Take(40)) BotLab.Say("SLOW " + line);
             BotLab.Say($"bots alone {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms per tick, worst {BotMatch.Worst:0.0}");

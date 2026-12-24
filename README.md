@@ -66,7 +66,7 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 - **Bots:** start a local match and press **add bot** in an empty spot. Press the word on the bot to change how good it is. Bots see what you see, take a moment to react, miss sometimes, and use every ability. They never join online matches.
 - **Mouse:** shots go through your cursor, a dotted line shows where they will go, and the crosshair is easy to see. **F6** switches to a crosshair that stays with your slime, like the stick of a controller.
 - **Graphics:** full-size pictures, smooth edges, glow, soft shadows and richer colors.
-- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom.
+- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
 
 It changes nothing about the rules of a match, so everyone can set it up the way they like. Press **Tune** next to it in the launcher to switch any part off.
 

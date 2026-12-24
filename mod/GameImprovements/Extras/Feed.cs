@@ -27,8 +27,8 @@ namespace GameImprovements.Extras
         private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2)>();
         private static readonly Dictionary<int, (string name, float at)> busy = new Dictionary<int, (string, float)>();
         private static GameObject? hitBy;
-        private static Vector2 missileAt;
-        private static float missileSeen = -9f;
+        /// <summary>Mines and missiles leave the same nameless explosion, so this keeps where they were and whose they are.</summary>
+        private static readonly Dictionary<int, (string name, int player, Vector2 at, float seen)> bombs = new Dictionary<int, (string, int, Vector2, float)>();
         private static RectTransform? home;
         private static Sprite? fill, edge, body, drop, cross;
         private static HandleAbilitySelectUI? faces;
@@ -40,6 +40,8 @@ namespace GameImprovements.Extras
         {
             harmony.PatchAll(typeof(Hit));
             harmony.PatchAll(typeof(Death));
+            harmony.PatchAll(typeof(Thrown));
+            harmony.PatchAll(typeof(Dropped));
             Stage.Every("feed", Tick);
         }
 
@@ -55,17 +57,75 @@ namespace GameImprovements.Extras
         {
             private static void Prefix(Player __instance, int idOfKiller, CauseOfDeath causeOfDeath)
             {
-                if (!__instance.WonThisRound && !GameSession.inMenus) news.Add((__instance.Id, idOfKiller, causeOfDeath, hitBy, Eyes.V(__instance.Position)));
+                if (__instance.WonThisRound || GameSession.inMenus) return;
+                if (PlayerHandler.Get().GetPlayer(idOfKiller) == null)
+                    try { idOfKiller = Behind(hitBy); } catch (Exception e) { Plugin.Once("feed owner", e); }
+                news.Add((__instance.Id, idOfKiller, causeOfDeath, hitBy, Eyes.V(__instance.Position)));
             }
+        }
+
+        // The game says nobody did it when a thrown boulder squashes somebody, so remember who threw it.
+        private static readonly Dictionary<int, (int player, float at)> threw = new Dictionary<int, (int, float)>();
+        private static int thrower;
+
+        [HarmonyPatch(typeof(MachoThrow2), "Fire")]
+        private static class Thrown
+        {
+            private static void Prefix(MachoThrow2 __instance) => thrower = __instance.GetComponent<IPlayerIdHolder>() is { } holder ? holder.GetPlayerId() : 0;
+            private static void Finalizer() => thrower = 0;
+        }
+
+        [HarmonyPatch(typeof(Boulder), nameof(Boulder.Drop))]
+        private static class Dropped
+        {
+            private static void Postfix(Boulder __instance) { if (thrower != 0) threw[__instance.gameObject.GetInstanceID()] = (thrower, Time.time); }
+        }
+
+        /// <summary>The mine or missile that was last seen where this went off.</summary>
+        private static (string name, int player) Bomb(GameObject blast)
+        {
+            var best = (name: "Mine", player: 0);
+            float near = 8f;
+            foreach (var bomb in bombs.Values)
+            {
+                float away = (bomb.at - (Vector2)blast.transform.position).magnitude;
+                if (Time.time - bomb.seen > 0.7f || away >= near) continue;
+                near = away;
+                best = (bomb.name, bomb.player);
+            }
+            return best;
+        }
+
+        /// <summary>Whose thing it was, when the game doesn't say.</summary>
+        private static int Behind(GameObject? thing)
+        {
+            if (thing == null) return 0;
+            if (threw.TryGetValue(thing.GetInstanceID(), out var by) && Time.time - by.at < 6f) return by.player;
+            if (thing.GetComponent<Explosion>() is { } blast && blast != null && PlayerHandler.Get().GetPlayer(blast.PlayerOwnerId) != null) return blast.PlayerOwnerId;
+            string name = Eyes.Plain(thing.name);
+            if (name == "MineExplosion") return Bomb(thing).player;
+            if (name.StartsWith("Spike", StringComparison.Ordinal))
+            {
+                int last = 0;
+                float when = Time.unscaledTime - 5f;
+                foreach (var pair in busy) if (pair.Value.name == "Spike" && pair.Value.at > when) { when = pair.Value.at; last = pair.Key; }
+                return last;
+            }
+            if (thing.GetComponent<PlayerCollision>() != null) return 0;
+            return thing.GetComponent<IPlayerIdHolder>() is { } holder && holder != null ? holder.GetPlayerId() : 0;
         }
 
         private static void Tick()
         {
-            if (GameSession.inMenus) { news.Clear(); Clear(); return; }
+            if (GameSession.inMenus) { news.Clear(); threw.Clear(); bombs.Clear(); Clear(); return; }
             List<MonoUpdatable> all = Updater.updatables;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] is Missile missile && missile != null) { missileAt = missile.transform.position; missileSeen = Time.unscaledTime; }
+                if ((all[i] is Missile || all[i] is Mine) && all[i] != null)
+                {
+                    Item item = all[i].GetComponent<Item>();
+                    bombs[all[i].GetInstanceID()] = (all[i] is Mine ? "Mine" : "Missile", item == null ? 0 : item.OwnerId, all[i].transform.position, Time.time);
+                }
                 if (!(all[i] is SlimeController slime) || slime == null || slime.gameObject.activeInHierarchy) continue;
                 for (int k = 0; k < slime.abilities.Count; k++)
                     if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
@@ -103,7 +163,7 @@ namespace GameImprovements.Extras
             {
                 foreach (string name in new[] { Eyes.Plain(thing.name), Eyes.Plain(thing.transform.root.name) })
                 {
-                    if (name == "MineExplosion") return Named(Time.unscaledTime - missileSeen < 0.6f && (missileAt - at).magnitude < 14f ? "Missile" : "Mine");
+                    if (name == "MineExplosion") return Named(Bomb(thing).name);
                     foreach (var pair in made) if (name.StartsWith(pair.Key, StringComparison.Ordinal)) return Named(pair.Value);
                     string plain = Letters(name);
                     if (plain.Length < 3) continue;
@@ -123,7 +183,7 @@ namespace GameImprovements.Extras
             Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
             if (victim == null) return;
             if (killer == victim) killer = null!;
-            bool water = thing == null && cause == CauseOfDeath.Accident;
+            bool water = thing == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f);
             NamedSprite? weapon = water ? null : Weapon(killer ?? victim, cause, thing, at);
             Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {(thing == null ? "-" : Eyes.Plain(thing.name))})");
 

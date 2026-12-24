@@ -52,7 +52,7 @@ namespace GameImprovements.Core
 
             const string g = "Graphics";
             Graphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.").Value;
-            Sharp = file.Bind(g, "SharpTextures", true, "Always uses the full-size pictures. The game shrinks them on screens below 1550 pixels in height.").Value;
+            Sharp = file.Bind(g, "SharpTextures", true, "Always uses the full-size pictures, which the game shrinks on screens below 1550 pixels in height, and keeps platforms sharp when they grow.").Value;
             Smooth = file.Bind(g, "SmoothEdges", true, "Draws everything larger and shrinks it, so edges look smooth. Turns itself down if your computer gets too slow.").Value;
             Glow = file.Bind(g, "Glow", 1f, new ConfigDescription("How strongly explosions, beams, lightning and portals shine. 0 turns it off.", new AcceptableValueRange<float>(0f, 2f))).Value;
             Colors = file.Bind(g, "Colors", 1f, new ConfigDescription("How much richer the colors are. 0 is the normal game.", new AcceptableValueRange<float>(0f, 3f))).Value;

@@ -9,6 +9,7 @@ namespace GameImprovements.Looks
     {
         internal static void Install(Harmony harmony)
         {
+            if (Options.Graphics && Options.Sharp) Grown.Install(harmony);
             if (Options.Graphics && Options.Sharp) { harmony.PatchAll(typeof(FullSize)); harmony.PatchAll(typeof(CleanIcons)); }
             Stage.Every("picture", Tick);
         }

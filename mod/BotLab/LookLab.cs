@@ -63,6 +63,7 @@ namespace GameImprovements.BotLab
                 }
                 yield return null; yield return null;
             }
+            if (BotLab.Order("upload", "") != "") yield return Upload();
             if (BotLab.Order("slow", "") != "")
             {
                 Looks.Lens.WatchAlways = true;
@@ -79,6 +80,53 @@ namespace GameImprovements.BotLab
             BotLab.Finish();
         }
 
+        /// <summary>How long does the game stand still when a large picture goes to the graphics card, in one piece or in strips?</summary>
+        private static IEnumerator Upload()
+        {
+            const int N = 2048, High = 128;
+            byte[] pixels = new byte[N * N * 4];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = (byte)(i * 7 + i / 5000);
+            float worst = 0f; var each = new List<string>();
+            IEnumerator Watch(int frames, string what) { for (int i = 0; i < frames; i++) { yield return null; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > 0.022f) each.Add($"{what} {i}: {Time.unscaledDeltaTime * 1000f:0}"); } }
+            for (int round = 0; round < 3; round++)
+                for (int way = 0; way < 4; way++)
+                {
+                    yield return Watch(60, "rest"); worst = 0f; each.Clear();
+                    Texture2D made;
+                    if (way == 0) { made = new Texture2D(N, N, TextureFormat.RGBA32, false); made.LoadRawTextureData(pixels); made.Apply(false, true); }
+                    else
+                    {
+                        if (way == 1) made = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                        else if (way == 2) made = new Texture2D(N, N, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm, UnityEngine.Experimental.Rendering.TextureCreationFlags.DontInitializePixels | UnityEngine.Experimental.Rendering.TextureCreationFlags.DontUploadUponCreate);
+                        else { made = new Texture2D(N, N, TextureFormat.RGBA32, false); made.Apply(false, true); }
+                        yield return Watch(20, "made");
+                        var strip = new Texture2D(N, High, TextureFormat.RGBA32, false);
+                        byte[] some = new byte[N * High * 4];
+                        yield return Watch(5, "strip");
+                        for (int y = 0; y < N; y += High)
+                        {
+                            System.Buffer.BlockCopy(pixels, y * N * 4, some, 0, some.Length);
+                            strip.LoadRawTextureData(some); strip.Apply(false, false);
+                            Graphics.CopyTexture(strip, 0, 0, 0, 0, N, High, made, 0, 0, 0, y);
+                            yield return Watch(1, "piece");
+                        }
+                        Destroy(strip);
+                    }
+                    yield return Watch(20, "after");
+                    yield return new WaitForEndOfFrame();
+                    RenderTexture sheet = RenderTexture.GetTemporary(N, N, 0, RenderTextureFormat.ARGB32);
+                    Graphics.Blit(made, sheet);
+                    RenderTexture.active = sheet;
+                    var read = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                    read.ReadPixels(new Rect(0, 0, N, N), 0, 0);
+                    RenderTexture.active = null;
+                    byte[] back = read.GetRawTextureData(); int wrong = 0;
+                    for (int i = 0; i < back.Length; i += 997) if (System.Math.Abs(back[i] - pixels[i]) > 1) wrong++;
+                    RenderTexture.ReleaseTemporary(sheet); Destroy(read); Destroy(made);
+                    BotLab.Say($"upload way {way}: worst {worst * 1000f:0} ms, wrong {wrong} of {back.Length / 997}; {string.Join(", ", each)}");
+                }
+        }
+
         /// <summary>Platforms as the growth ray leaves them, from close up.</summary>
         private static IEnumerator Grow(string level, float times)
         {
@@ -93,6 +141,22 @@ namespace GameImprovements.BotLab
                 var maps = Enumerable.Range(0, m.shader.GetPropertyCount()).Where(i => m.shader.GetPropertyType(i) == ShaderPropertyType.Texture).Select(i => m.shader.GetPropertyName(i)).Where(n => m.GetTexture(n) != null).Select(n => { Texture t = m.GetTexture(n); return $"{n}={t.name} {t.width}x{t.height} {t.filterMode} mips {t.mipmapCount} {t.GetType().Name} tile {m.GetTextureScale(n)}"; });
                 BotLab.Say($"platform {p.name} scale {r.transform.lossyScale.x:0.00} sprite {r.sprite.name} {r.sprite.texture.width}x{r.sprite.texture.height} ppu {r.sprite.pixelsPerUnit} readable {r.sprite.texture.isReadable} -> {r.sprite.texture.width / (r.sprite.bounds.size.x * r.transform.lossyScale.x) / dense:0.00} texels per screen pixel, shader {m.shader.name}, {string.Join("; ", maps)}; resizable {p.GetComponent<ResizablePlatform>() != null}");
                 foreach (Camera c in p.GetComponentsInChildren<Camera>()) BotLab.Say($"   paint camera {c.targetTexture.width}x{c.targetTexture.height} {c.targetTexture.format} mask {c.cullingMask:x} clear {c.clearFlags} size {c.orthographicSize} msaa {c.targetTexture.antiAliasing}");
+            }
+            if (BotLab.Order("dump", "") != "")
+            {
+                var done = new HashSet<string>();
+                foreach (StickyRoundedRectangle p in all)
+                    foreach (SpriteRenderer r in p.GetComponentsInChildren<SpriteRenderer>(true))
+                    {
+                        if (r.sprite == null || !done.Add(r.name.Split('(')[0] + r.sprite.name + r.enabled + r.gameObject.activeInHierarchy)) continue;
+                        Sprite s = r.sprite;
+                        BotLab.Say($"part {p.name}/{r.name} layer {LayerMask.LayerToName(r.gameObject.layer)} on {r.enabled} {r.gameObject.activeInHierarchy} sprite {s.name} rect {s.rect} of {s.texture.width}x{s.texture.height} {s.texture.format} mips {s.texture.mipmapCount} packed {s.packed} pivot {s.pivot} border {s.border} mesh {s.vertices.Length} mode {r.drawMode} mask {r.maskInteraction} shader {r.sharedMaterial.shader.name} scale {r.transform.lossyScale} parts {string.Join(",", r.GetComponents<Component>().Select(c => c.GetType().Name))}");
+                        RenderTexture sheet = RenderTexture.GetTemporary(s.texture.width, s.texture.height, 0, RenderTextureFormat.ARGB32);
+                        Graphics.Blit(s.texture, sheet);
+                        if (done.Add("sheet " + s.texture.name)) Save(sheet, "art-" + s.texture.name);
+                        RenderTexture.ReleaseTemporary(sheet);
+                    }
+                BotLab.Say($"color space {QualitySettings.activeColorSpace}, readback {SystemInfo.supportsAsyncGPUReadback}, processors {SystemInfo.processorCount}");
             }
             Player me = PlayerHandler.Get().PlayerList()[0];
             StickyRoundedRectangle big = all.OrderBy(p => ((Vector2)p.transform.position - Eyes.V(me.Position)).magnitude).First();
@@ -124,10 +188,57 @@ namespace GameImprovements.BotLab
                 yield return Photo("ramp");
             }
             yield return Photo("before");
+            if (BotLab.Order("place", "") != "")
+            {
+                StickyRoundedRectangle prefab = Resources.FindObjectsOfTypeAll<PlatformTransform>().First(p => p.platformPrefab != null).platformPrefab;
+                Vec2 spot = me.Position + new Vec2((Fix)0L, (Fix)14L);
+                StickyRoundedRectangle placed = FixTransform.InstantiateFixed(prefab, spot);
+                placed.rr.Scale = Fix.One;
+                placed.GetComponent<DPhysicsRoundedRect>().ManualInit();
+                placed.GetComponent<SpriteRenderer>().color = me.Color.GetColor("_ShadowColor");
+                placed.GetComponent<ResizablePlatform>().ResizePlatform((Fix)2L, (Fix)5L, (Fix)1L);
+                all = all.Append(placed).ToArray();
+                big = placed;
+            }
+            Looks.Grown.Off = true;
             for (int i = 0; i < 40; i++) { yield return new WaitForFixedUpdate(); foreach (StickyRoundedRectangle p in all) if (p != null && !p.IsDestroyed) p.GetGroundBody().Scale += (Fix)((times - 1f) / 40f); }
             yield return new WaitForSecondsRealtime(0.8f);
-            BotLab.Say($"grown: {big.name} scale {big.transform.lossyScale.x:0.00}");
+            Time.timeScale = 0f; // so both pictures show the same moment
+            yield return Photo("stretched");
+            Looks.Grown.Off = false;
+            float since = Time.unscaledTime, worst = 0f; int frames = 0;
+            var slow = new List<string>();
+            while (Time.unscaledTime - since < 0.4f || (Looks.Grown.Busy && Time.unscaledTime - since < 8f)) { yield return null; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > 0.022f) slow.Add($"{Time.unscaledDeltaTime * 1000f:0} at {Time.unscaledTime:0.00}"); }
+            BotLab.Say($"grown: {big.name} scale {big.transform.lossyScale.x:0.00}, sharp after {Time.unscaledTime - since:0.00} s, {frames} pictures, worst {worst * 1000f:0} ms; {Looks.Grown.State}; slow: {string.Join(", ", slow)}");
+            yield return new WaitForSecondsRealtime(0.4f);
+            foreach (StickyRoundedRectangle p in all)
+            {
+                if (p == null || p.IsDestroyed) continue;
+                SpriteRenderer r = p.GetSpriteRenderer(); Camera c = p.GetComponentInChildren<Camera>();
+                BotLab.Say($"  now {p.name} scale {r.transform.lossyScale.x:0.00} sprite {r.sprite.name} {r.sprite.texture.width}x{r.sprite.texture.height} ppu {r.sprite.pixelsPerUnit}, slime {(c == null || c.targetTexture == null ? "none" : c.targetTexture.width + "x" + c.targetTexture.height)}, same on it {(c != null && r.material.HasProperty("_SlimeRT") && r.material.GetTexture("_SlimeRT") == c.targetTexture)}, shader {r.sharedMaterial.shader.name}");
+            }
+            if (BotLab.Order("paint", "") != "") Save(big.GetComponentInChildren<PlatformSlimeTrailCamera>().GetComponent<Camera>().targetTexture, $"sheet{level}-after");
             yield return Photo("after");
+            Time.timeScale = 1f;
+            if (BotLab.Order("copy", "") != "")
+            {
+                DuplicatePlatformEffect prefab = Resources.FindObjectsOfTypeAll<DuplicatePlatformEffect>().First(e => !e.gameObject.scene.IsValid());
+                DuplicatePlatformEffect effect = FixTransform.InstantiateFixed(prefab, big.rr.position);
+                effect.Initialize(big, Vec2.up, Fix.One, 1);
+                yield return new WaitForSecondsRealtime(2.2f);
+                StickyRoundedRectangle copy = FindObjectsOfType<StickyRoundedRectangle>().First(p => !all.Contains(p) && p.GetSpriteRenderer() != null);
+                foreach (StickyRoundedRectangle p in new[] { big, copy })
+                {
+                    Camera c = p.GetComponentInChildren<Camera>();
+                    BotLab.Say($"  copy {p.name} scale {p.transform.lossyScale.x:0.00} sprite {p.GetSpriteRenderer().sprite.texture.width}, slime {c.targetTexture.width}x{c.targetTexture.height}, same on it {p.GetSpriteRenderer().material.GetTexture("_SlimeRT") == c.targetTexture}");
+                    Save(c.targetTexture, $"slime-{(p == big ? "first" : "copy")}");
+                }
+                yield return Photo("copied");
+                foreach (StickyRoundedRectangle p in all.Append(copy)) if (p != null && !p.IsDestroyed) p.GetGroundBody().Scale = Fix.One;
+                yield return new WaitForSecondsRealtime(1.5f);
+                BotLab.Say($"small again: sprite {big.GetSpriteRenderer().sprite.texture.width}, slime {big.GetComponentInChildren<Camera>().targetTexture.width}; {Looks.Grown.State}");
+                yield return Photo("small");
+            }
         }
 
         private static void Save(RenderTexture sheet, string name)

@@ -18,29 +18,36 @@ namespace GameImprovements.Extras
     /// </summary>
     internal static class FinalKill
     {
-        private const float Before = 0.95f, After = 0.58f, Starts = 0.62f, Closest = 0.42f, SkipFrom = 0.7f;
-        private const int Most = 108, People = 8;
+        private const float Before = 0.95f, After = 0.58f, Starts = 0.62f, SkipFrom = 0.7f, NearFrom = 0.42f, Room = 1.25f;
+        private const int Most = 136, People = 8;
 
-        /// <summary>One picture of the match: which part of the world it shows, and where everybody was.</summary>
+        /// <summary>One moment of the match: the view around everybody who can still be hit, and a close-up of each of them.</summary>
         private sealed class Shot
         {
-            internal RenderTexture Film = null!;
             internal float At, Tall;
+            internal RenderTexture? Film;
             internal Rect Part;
+            internal readonly List<Near> Close = new List<Near>();
             internal readonly Vector2[] Where = new Vector2[People];
+            internal Near? Of(int who) { foreach (Near near in Close) if (near.Who == who) return near; return null; }
         }
 
-        private static readonly List<Shot> film = new List<Shot>(), spare = new List<Shot>();
+        private sealed class Near { internal int Who; internal RenderTexture Film = null!; internal Rect Part; }
+
+        private static readonly List<Shot> film = new List<Shot>();
+        private static readonly Stack<RenderTexture> spare = new Stack<RenderTexture>();
         private static readonly List<(string name, float at)> heard = new List<(string, float)>();
         private static readonly float[] outAt = new float[People];
         private static readonly Vector2[] spot = new Vector2[People];
-        private static RenderTexture? desk;
-        private static Material? copy, grain;
+        private static readonly RenderTexture?[] desk = new RenderTexture?[2];
+        private static readonly RenderTexture?[] onDesk = new RenderTexture?[2];
+        private static Material? grain, mixer;
         private static RenderTextureFormat format;
-        private static int width, height, most;
+        private static int width, height, made;
+        private static float closest = 0.42f;
 
         private static Player? victim;
-        private static float killedAt, endedAt = -1f, clock, shown;
+        private static float killedAt, endedAt = -1f, clock, shown, begun;
         private static bool done, jumping, small, draw;
         private static Vector2 look;
         private static int played, nextSound, said;
@@ -55,7 +62,7 @@ namespace GameImprovements.Extras
 
         internal static bool Playing { get; private set; }
         internal static int Shown { get; private set; } // for tests
-        internal static string State => $"{film.Count} pictures of {width}x{height} {format}, clock {clock:0.00}, shown {shown:0.00}, played {played}, {said} sounds, \"{(title == null ? "" : title.text)}\"";
+        internal static string State => $"{film.Count} moments, {made} pictures of {width}x{height} {format}, clock {clock:0.00}, shown {shown:0.00}, played {played}, {said} sounds, \"{(title == null ? "" : title.text)}\"";
 
         internal static void Install(Harmony harmony)
         {
@@ -83,76 +90,103 @@ namespace GameImprovements.Extras
             float tall = eye.orthographicSize * 2f, wide = tall * eye.aspect;
             Vector2 middle = eye.transform.position;
             var full = new Rect(middle.x - wide / 2f, middle.y - tall / 2f, wide, tall);
+            closest = Mathf.Max(0.42f, Screen.width / (1.6f * picture.width)); // only as close as there is something to see
+            mixer = rich;
+            Size();
+            Tidy(now);
 
-            // Only the part around those who can still be hit, so there is more detail left when it comes closer.
+            var shot = new Shot { At = now, Tall = tall };
             List<Player> players = PlayerHandler.Get().PlayerList();
             Rect part = default;
             bool any = false;
+            int alive = 0;
             for (int i = 0; i < players.Count && i < People; i++)
             {
-                if (players[i].IsAlive) { spot[i] = Eyes.V(players[i].Position); outAt[i] = now; }
+                if (players[i].IsAlive) { spot[i] = Eyes.V(players[i].Position); outAt[i] = now; alive++; }
                 if (now - outAt[i] > After + 0.2f) continue;
-                Rect near = Around(spot[i], Closest * 1.12f, full);
+                Rect near = Around(spot[i], closest * 1.12f, full);
                 part = any ? Rect.MinMaxRect(Mathf.Min(part.xMin, near.xMin), Mathf.Min(part.yMin, near.yMin), Mathf.Max(part.xMax, near.xMax), Mathf.Max(part.yMax, near.yMax)) : near;
                 any = true;
             }
             if (!any) return;
-            float share = Mathf.Min(1f, Mathf.Max(part.width / wide, part.height / tall));
-            part = Around(part.center, share, full);
-
-            Size();
-            Shot shot = Next();
-            shot.At = now;
-            shot.Tall = tall;
-            shot.Part = part;
             Array.Copy(spot, shot.Where, People);
             RenderTexture before = RenderTexture.active;
-            Graphics.Blit(picture, desk, new Vector2(part.width / wide, part.height / tall), new Vector2((part.xMin - full.xMin) / wide, (part.yMin - full.yMin) / tall));
             if (format == RenderTextureFormat.RGB565 && grain != null)
             {
-                // Half as much memory per picture, and a bit of grain so the sky gets no stripes.
-                RenderTexture.active = desk;
+                // Two bytes for every point instead of four, and a bit of grain so the sky gets no stripes.
+                RenderTexture.active = picture;
+                grain.mainTextureScale = new Vector2(picture.width / 512f, picture.height / 512f);
                 grain.mainTextureOffset = new Vector2(UnityEngine.Random.value, UnityEngine.Random.value);
                 Lens.Cover(grain, Color.white);
             }
-            RenderTexture.active = shot.Film;
-            GL.Clear(false, true, Color.black); // the mixer lets the old picture shine through dark spots
-            Graphics.Blit(desk, shot.Film, rich ?? copy);
+            // Close-ups: of the last two, and after the hit only of the one who got it.
+            if (!small)
+                for (int i = 0; i < players.Count && i < People; i++)
+                {
+                    if (endedAt >= 0f ? players[i] != victim : alive > 2 || !players[i].IsAlive) continue;
+                    if (!(Sheet() is { } sheet)) break;
+                    var near = new Near { Who = i, Film = sheet, Part = Around(spot[i], closest * Room, full) };
+                    Copy(picture, sheet, near.Part, full);
+                    shot.Close.Add(near);
+                }
+            if ((endedAt < 0f || shot.Close.Count == 0) && Sheet() is { } whole)
+            {
+                shot.Film = whole;
+                shot.Part = Around(part.center, Mathf.Min(1f, Mathf.Max(part.width / wide, part.height / tall)), full);
+                Copy(picture, whole, shot.Part, full);
+            }
             RenderTexture.active = before;
-            film.Add(shot);
+            if (shot.Film != null || shot.Close.Count > 0) film.Add(shot);
         }
+
+        private static void Copy(RenderTexture from, RenderTexture to, Rect part, Rect full) =>
+            Graphics.Blit(from, to, new Vector2(part.width / full.width, part.height / full.height), new Vector2((part.xMin - full.xMin) / full.width, (part.yMin - full.yMin) / full.height));
 
         /// <summary>A part of the view with the same shape, this big, as close to that place as the edges allow.</summary>
         private static Rect Around(Vector2 at, float share, Rect full)
         {
+            share = Mathf.Min(1f, share);
             float w = full.width * share, h = full.height * share;
             return new Rect(Mathf.Clamp(at.x - w / 2f, full.xMin, full.xMax - w), Mathf.Clamp(at.y - h / 2f, full.yMin, full.yMax - h), w, h);
         }
 
-        private static Shot Next()
+        /// <summary>Gives back every picture the film can't need any more.</summary>
+        private static void Tidy(float now)
         {
-            float old = Time.time - Before - After - 0.3f;
-            while (film.Count > 0 && (film.Count >= most || film[0].At < old)) { spare.Add(film[0]); film.RemoveAt(0); }
-            if (spare.Count > 0) { Shot again = spare[spare.Count - 1]; spare.RemoveAt(spare.Count - 1); return again; }
-            var made = new RenderTexture(width, height, 0, format) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            made.Create();
-            return new Shot { Film = made };
+            float hit = endedAt >= 0f ? killedAt : now;
+            int who = endedAt >= 0f && victim != null ? PlayerHandler.Get().PlayerList().IndexOf(victim) : -1;
+            for (int i = film.Count - 1; i >= 0; i--)
+            {
+                Shot shot = film[i];
+                for (int k = shot.Close.Count - 1; k >= 0; k--)
+                    if (shot.At < hit - NearFrom - 0.05f || who >= 0 && shot.Close[k].Who != who) { spare.Push(shot.Close[k].Film); shot.Close.RemoveAt(k); }
+                if (shot.At >= hit - Before - 0.06f) continue;
+                if (shot.Film != null) spare.Push(shot.Film);
+                film.RemoveAt(i);
+            }
+        }
+
+        private static RenderTexture? Sheet()
+        {
+            if (spare.Count > 0) return spare.Pop();
+            if (made >= Most) return null;
+            made++;
+            var sheet = new RenderTexture(width, height, 0, format) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            sheet.Create();
+            return sheet;
         }
 
         /// <summary>As sharp as the memory of the graphics card allows, without ever taking much of it.</summary>
         private static void Size()
         {
-            int tall = Mathf.Min(Screen.height, Lens.Struggles ? 540 : 1080);
-            if (desk != null && small == Lens.Struggles && Mathf.Abs((float)width / height - (float)Screen.width / Screen.height) < 0.01f) return;
+            if (height > 0 && small == Lens.Struggles && Mathf.Abs((float)width / height - (float)Screen.width / Screen.height) < 0.01f) return;
             Free();
             small = Lens.Struggles;
             format = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RGB565) ? RenderTextureFormat.RGB565 : RenderTextureFormat.ARGB32;
-            float each = format == RenderTextureFormat.RGB565 ? 2f : 4f, budget = Mathf.Clamp(SystemInfo.graphicsMemorySize / 10f, 96f, 300f) * 1048576f, shape = (float)Screen.width / Screen.height;
-            most = Most;
-            height = Mathf.Min(tall, Mathf.FloorToInt(Mathf.Sqrt(budget / most / each / shape)));
+            float each = format == RenderTextureFormat.RGB565 ? 2f : 4f, budget = Mathf.Clamp(SystemInfo.graphicsMemorySize / 10f, 96f, 480f) * 1048576f, shape = (float)Screen.width / Screen.height;
+            height = Mathf.Min(Mathf.Min(Screen.height, small ? 540 : 1080), Mathf.FloorToInt(Mathf.Sqrt(budget / Most / each / shape)));
             width = Mathf.RoundToInt(height * shape);
-            desk = Picture.Sheet(width, height, 0, false);
-            if (copy == null) copy = Picture.Paint("Hidden/BlitCopy");
+            Plugin.Log.LogInfo($"Final kill: pictures of {width}x{height}, {format}");
             if (grain != null) return;
             grain = Picture.Paint("Legacy Shaders/Particles/Additive (Soft)");
             if (grain == null) return;
@@ -163,16 +197,21 @@ namespace GameImprovements.Extras
             noise.SetPixels32(pixels);
             noise.Apply();
             grain.mainTexture = noise;
-            grain.mainTextureScale = new Vector2(width / 256f, height / 256f);
-            Plugin.Log.LogInfo($"Final kill: {most} pictures of {width}x{height}, {format}");
+        }
+
+        private static void Empty()
+        {
+            foreach (Shot shot in film) { if (shot.Film != null) spare.Push(shot.Film); foreach (Near near in shot.Close) spare.Push(near.Film); }
+            film.Clear();
         }
 
         private static void Free()
         {
-            foreach (Shot shot in film.Concat(spare)) { shot.Film.Release(); UnityEngine.Object.Destroy(shot.Film); }
-            film.Clear();
+            Empty();
+            foreach (RenderTexture sheet in spare) { sheet.Release(); UnityEngine.Object.Destroy(sheet); }
             spare.Clear();
-            if (desk != null) { desk.Release(); UnityEngine.Object.Destroy(desk); desk = null; }
+            made = width = height = 0;
+            for (int i = 0; i < desk.Length; i++) { if (desk[i] != null) { desk[i]!.Release(); UnityEngine.Object.Destroy(desk[i]); } desk[i] = onDesk[i] = null; }
         }
 
         [HarmonyPatch]
@@ -213,14 +252,14 @@ namespace GameImprovements.Extras
             if (!Worth)
             {
                 if (Playing) Stop();
-                if (GameSession.inMenus && desk != null) Free(); // the menus don't need any of this
+                if (GameSession.inMenus && height > 0) Free(); // the menus don't need any of this
                 endedAt = -1f; done = false;
                 return;
             }
             if (!GameSessionHandler.HasGameEnded())
             {
                 if (Playing) Stop();
-                if (endedAt >= 0f) { endedAt = -1f; foreach (Shot shot in film) spare.Add(shot); film.Clear(); heard.Clear(); }
+                if (endedAt >= 0f) { endedAt = -1f; Empty(); heard.Clear(); }
                 done = false;
                 return;
             }
@@ -251,6 +290,7 @@ namespace GameImprovements.Extras
             Shown++;
             played = nextSound = said = 0;
             shown = 0f;
+            begun = Time.unscaledTime;
             clock = Mathf.Max(film[0].At, killedAt - Before);
             while (nextSound < heard.Count && heard[nextSound].at < clock) nextSound++;
             look = Spot(film[0]);
@@ -267,7 +307,7 @@ namespace GameImprovements.Extras
         private static Vector2 Spot(Shot shot)
         {
             int i = PlayerHandler.Get().PlayerList().IndexOf(victim!);
-            return i < 0 || i >= People ? shot.Part.center : shot.Where[i];
+            return i < 0 || i >= People ? shot.Film != null ? shot.Part.center : shot.Close[0].Part.center : shot.Where[i];
         }
 
         /// <summary>How fast the film runs: almost as it was, very slow around the hit, and a bit faster again at the end.</summary>
@@ -287,7 +327,7 @@ namespace GameImprovements.Extras
             jumping = jump;
             clock += Speed(clock) * step;
             float end = Mathf.Min(film[film.Count - 1].At, killedAt + After), last = Mathf.InverseLerp(end - 0.1f, end, clock);
-            if (clock >= end) { Stop(); return; }
+            if (clock >= end || Time.unscaledTime - begun > 3.45f) { Stop(); return; } // nobody waits for it, not even on a slow computer
 
             int i = played;
             while (i < film.Count - 2 && film[i + 1].At <= clock) i++;
@@ -295,18 +335,29 @@ namespace GameImprovements.Extras
             Shot a = film[i], b = film[i + 1];
             float mix = Mathf.InverseLerp(a.At, b.At, clock);
 
-            // From everybody who was still in it to the one who gets hit. Both views lie inside the picture, so what's between does too.
+            // From everybody who was still in it to the one who gets hit.
+            int who = PlayerHandler.Get().PlayerList().IndexOf(victim!);
+            Near? nearA = a.Of(who), nearB = b.Of(who);
             float close = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(killedAt - Before + 0.08f, killedAt - 0.2f, clock));
-            float tall = Mathf.Lerp(a.Tall, b.Tall, mix), share = Mathf.Lerp(Closest * 1.1f, Closest, Mathf.InverseLerp(killedAt - 0.2f, killedAt + After, clock));
-            Vector2 goal = Vector2.Lerp(Spot(a), Spot(b), mix);
-            look = Vector2.Lerp(look, goal, 1f - Mathf.Exp(-9f * step));
-            float h = tall * share, w = h * width / height;
-            Vector2 centre = Vector2.Lerp(Vector2.Lerp(a.Part.center, b.Part.center, mix), look, close);
-            h = Mathf.Lerp(Mathf.Lerp(a.Part.height, b.Part.height, mix), h, close);
-            w = h * width / height;
+            float tall = Mathf.Lerp(a.Tall, b.Tall, mix), h = tall * Mathf.Lerp(closest * 1.1f, closest, Mathf.InverseLerp(killedAt - 0.2f, killedAt + After, clock));
+            look = Vector2.Lerp(look, Vector2.Lerp(Spot(a), Spot(b), mix), 1f - Mathf.Exp(-9f * step));
+            Vector2 centre = look;
+            if (close < 1f && a.Film != null && b.Film != null)
+            {
+                centre = Vector2.Lerp(Vector2.Lerp(a.Part.center, b.Part.center, mix), look, close);
+                h = Mathf.Lerp(Mathf.Lerp(a.Part.height, b.Part.height, mix), h, close);
+            }
+            bool sharp = nearA != null && nearB != null && (h < Mathf.Min(nearA.Part.height, nearB.Part.height) * 0.995f || a.Film == null || b.Film == null);
+            Rect partA = sharp || a.Film == null ? nearA!.Part : a.Part, partB = sharp || b.Film == null ? nearB!.Part : b.Part;
+            // Both pictures have to show the same place, so the view stays inside both of them.
+            h = Mathf.Min(h, Mathf.Min(partA.height, partB.height));
+            float w = h * width / height;
+            centre.x = Between(centre.x, Mathf.Max(partA.xMin, partB.xMin) + w / 2f, Mathf.Min(partA.xMax, partB.xMax) - w / 2f);
+            centre.y = Between(centre.y, Mathf.Max(partA.yMin, partB.yMin) + h / 2f, Mathf.Min(partA.yMax, partB.yMax) - h / 2f);
             var view = new Rect(centre.x - w / 2f, centre.y - h / 2f, w, h);
-            Show(back, a, view);
-            Show(front, b, view);
+            RenderTexture filmA = sharp || a.Film == null ? nearA!.Film : a.Film, filmB = sharp || b.Film == null ? nearB!.Film : b.Film;
+            Show(back, Mixed(filmA, filmB), partA, view);
+            Show(front, Mixed(filmB, filmA), partB, view);
             bool gap = b.At - a.At > 0.045f; // the game stopped for a moment here: no double pictures
             front.color = new Color(1f, 1f, 1f, gap ? Mathf.Round(mix) : Mathf.Clamp01((mix - 0.5f) * 1.6f + 0.5f));
 
@@ -321,11 +372,28 @@ namespace GameImprovements.Extras
             all.alpha = 1f - last;
         }
 
-        private static void Show(RawImage image, Shot shot, Rect view)
+        private static float Between(float value, float least, float most) => least > most ? (least + most) / 2f : Mathf.Clamp(value, least, most);
+
+        /// <summary>The picture with the stronger colors. The other one stays on its desk, because the next moment needs it again.</summary>
+        private static Texture Mixed(RenderTexture picture, RenderTexture other)
         {
-            image.texture = shot.Film;
-            float w = Mathf.Min(1f, view.width / shot.Part.width), h = Mathf.Min(1f, view.height / shot.Part.height);
-            image.uvRect = new Rect(Mathf.Clamp((view.xMin - shot.Part.xMin) / shot.Part.width, 0f, 1f - w), Mathf.Clamp((view.yMin - shot.Part.yMin) / shot.Part.height, 0f, 1f - h), w, h);
+            if (mixer == null) return picture;
+            for (int i = 0; i < desk.Length; i++) if (desk[i] != null && onDesk[i] == picture) return desk[i]!;
+            int free = onDesk[0] == other ? 1 : 0;
+            if (desk[free] == null) desk[free] = Picture.Sheet(width, height, 0, false);
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = desk[free];
+            GL.Clear(false, true, Color.black); // the mixer lets what was there before shine through dark spots
+            Graphics.Blit(picture, desk[free], mixer);
+            RenderTexture.active = before;
+            onDesk[free] = picture;
+            return desk[free]!;
+        }
+
+        private static void Show(RawImage image, Texture picture, Rect part, Rect view)
+        {
+            image.texture = picture;
+            image.uvRect = new Rect((view.xMin - part.xMin) / part.width, (view.yMin - part.yMin) / part.height, view.width / part.width, view.height / part.height);
         }
 
         /// <summary>The same sound once more, deeper. It has its own voices, so the game's own sounds are left alone.</summary>
@@ -352,6 +420,7 @@ namespace GameImprovements.Extras
             Playing = false;
             if (screen != null) screen.SetActive(false);
             back.texture = front.texture = null;
+            onDesk[0] = onDesk[1] = null;
             foreach (AudioSource voice in voices) voice.Stop();
         }
 

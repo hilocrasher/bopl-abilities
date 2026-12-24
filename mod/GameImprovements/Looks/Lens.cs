@@ -54,7 +54,6 @@ namespace GameImprovements.Looks
             if (large == null || eye.targetTexture != large) return;
             if (rich != null) Cover(solid!, new Color(0f, 0f, 0f, 1f)); // adds no light, only makes the picture opaque for the mixer
             eye.targetTexture = null;
-            if (Options.Again) FinalKill.Keep(large, rich, eye);
             if (rich != null)
             {
                 RenderTexture.active = null;
@@ -62,6 +61,7 @@ namespace GameImprovements.Looks
                 Graphics.Blit(large, (RenderTexture)null!, rich);
             }
             else Graphics.Blit(large, (RenderTexture)null!);
+            if (Options.Again) FinalKill.Keep(large, rich, eye);
         }
 
         /// <summary>Stronger colors: every channel gives up a bit of the others. Uses a shader of the game that mixes channels.</summary>

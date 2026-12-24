@@ -32,14 +32,14 @@ namespace BoplAbilities.SelfTest
                 ("extralooks", ExtraScenarios.Looks), ("web", ExtraScenarios.Web), ("webfloor", ExtraScenarios.WebFloor), ("webtable", ExtraScenarios.WebTable), ("webbed1", ExtraScenarios.WebbedFirst), ("webbed2", ExtraScenarios.WebbedRest), ("stonelooks", StoneScenarios.Looks), ("stones", StoneScenarios.Finding), ("powers", StoneScenarios.Powers), ("snap", StoneScenarios.Snaps), ("ring", ExtraScenarios.Ring), ("ringtable", ExtraScenarios.RingTable),
                 ("revival", LifeScenarios.Revival), ("friends", LifeScenarios.Friends), ("trail", LifeScenarios.Trail), ("platforms", LifeScenarios.Platforms), ("sudden", LifeScenarios.SuddenDeath), ("rounds", LifeScenarios.RoundEnds),
                 ("clash1", () => LifeScenarios.Clash(0, 2)), ("clash2", () => LifeScenarios.Clash(2, 4)), ("clash3", () => LifeScenarios.Clash(4, 6)), ("clash4", () => LifeScenarios.Clash(6, 8)),
-                ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd), ("snapall", StoneScenarios.SnapAll),
+                ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd), ("snapall", StoneScenarios.SnapAll), ("keys", StoneScenarios.Keys),
             };
             // An empty list means everything.
-            string wanted = System.IO.File.Exists(PartsFile) ? System.IO.File.ReadAllText(PartsFile).Trim() : "";
+            string wanted = Wanted;
             foreach (var (name, run) in parts)
             {
                 if (wanted != "" && !wanted.Split(',').Contains(name)) continue;
-                if (wanted == "" && name == "snapall") continue; // needs its own settings
+                if (wanted == "" && name is "snapall" or "keys") continue; // needs its own settings, or somebody typing
                 Speed = name.EndsWith("looks") ? 1 : 8;
                 MyAbility = Abilities.Repulsor.Name;
                 TestArena.ComeBack = TestArena.NoCooldowns = true;
@@ -49,6 +49,7 @@ namespace BoplAbilities.SelfTest
             }
         }
 
+        internal static string Wanted => System.IO.File.Exists(PartsFile) ? System.IO.File.ReadAllText(PartsFile).Trim() : "";
         private static readonly string PartsFile = System.IO.Path.Combine(BepInEx.Paths.PluginPath, "SelfTest", "parts.txt");
 
         private static float F(Fix x) => (float)x;

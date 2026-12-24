@@ -73,6 +73,7 @@ namespace BoplAbilities.SelfTest
             SceneManager.sceneLoaded -= Begin;
             var runner = new GameObject("self-test").AddComponent<Runner>();
             DontDestroyOnLoad(runner.gameObject);
+            if (Scenarios.Wanted == "focus") { runner.gameObject.AddComponent<FocusWatch>(); return; }
             runner.StartCoroutine(Scenes.Menus(() => script = Scenarios.All()));
         }
 

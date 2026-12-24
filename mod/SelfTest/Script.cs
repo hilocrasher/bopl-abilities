@@ -17,6 +17,7 @@ namespace BoplAbilities.SelfTest
         internal static int Button; // 0 none, 1 to 3 ability buttons
         internal static Vec2 Aim = Vec2.right;
         internal static bool Jump, Select;
+        internal static bool RealKeys; // the real keyboard plays instead
         internal static int Walk; // -1 left, 1 right
         internal static Vec2? Pin;
 
@@ -34,6 +35,7 @@ namespace BoplAbilities.SelfTest
         internal static void ApplyInputs()
         {
             if (!ScriptRunning || !TestArena.InMatch || Me == null) return;
+            if (RealKeys) { Me.ignoreAllInputs = false; return; }
             Me.ignoreAllInputs = true;
             Me.ForceSetInputProfile(false, Select, Jump, Button == 1, Button == 2, Button == 3,
                 Player.InputProfile.JoyStickAngleByteFromVector(Aim), false, Walk < 0, false, Walk > 0);

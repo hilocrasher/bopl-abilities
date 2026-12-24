@@ -63,7 +63,7 @@ namespace BoplAbilities
         private static void WindowIsUp(Scene scene, LoadSceneMode mode)
         {
             SceneManager.sceneLoaded -= WindowIsUp;
-            MacFocus.TakeKeyboard();
+            MacFocus.Install();
         }
     }
 }

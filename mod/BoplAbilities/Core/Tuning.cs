@@ -79,7 +79,7 @@ namespace BoplAbilities.Core
                 if (!file.Bind("Abilities", name.Replace("'", ""), true, "Set to false to take this out of the game.").Value) TurnedOff.Add(name);
 
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
-                "Mac only: brings the game to the front once when it opens, because macOS leaves the keyboard with Steam otherwise.").Value;
+                "Mac only: keeps the keyboard working when the game opens and when you come back from another app.").Value;
             ArenaEnabled = file.Bind("Test arena", "Enabled", false,
                 "Testing tools for local matches. Never active online.").Value;
 

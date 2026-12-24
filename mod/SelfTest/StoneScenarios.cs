@@ -176,6 +176,34 @@ namespace BoplAbilities.SelfTest
 
         private static IEnumerator BeginSnap() { TestArena.Do(() => Round.GiveAll(Me)); yield return 1; Select = true; }
 
+        /// <summary>Something outside the game has to press D, A, Space and E once it says "REAL KEYS".</summary>
+        internal static IEnumerator Keys()
+        {
+            Speed = 1; MyAbility = Repulsor.Name;
+            yield return Stage(High, Left);
+            TestArena.Do(() => Round.GiveAll(Me)); yield return 30;
+            float right = 0f, left = 0f, up = 0f, lastX = (float)Form(Me)!.position.x, lastY = (float)Form(Me)!.position.y; bool snapped = false;
+            RealKeys = true; Say("REAL KEYS");
+            for (int i = 0; i < 900 && !snapped; i++)
+            {
+                yield return 1;
+                var keys = UnityEngine.InputSystem.Keyboard.current; var form = Form(Me);
+                if (form == null || keys == null) continue;
+                float x = (float)form.position.x, y = (float)form.position.y;
+                if (keys.dKey.isPressed) right += Mathf.Max(0f, x - lastX);
+                if (keys.aKey.isPressed) left += Mathf.Max(0f, lastX - x);
+                if (keys.spaceKey.isPressed) up += Mathf.Max(0f, y - lastY);
+                lastX = x; lastY = y;
+                snapped = keys.eKey.isPressed && Vanishing > 0;
+            }
+            RealKeys = false;
+            Check(right > 1f, $"holding D walks right ({right:0.0})");
+            Check(left > 1f, $"holding A walks left ({left:0.0})");
+            Check(up > 0.5f, $"Space jumps ({up:0.0})");
+            Check(snapped, "holding E snaps with six stones");
+            yield return 200;
+        }
+
         /// <summary>Run with Share = 1, so everything goes.</summary>
         internal static IEnumerator SnapAll()
         {

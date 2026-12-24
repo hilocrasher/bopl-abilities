@@ -60,7 +60,7 @@ namespace GameImprovements.BotLab
         {
             if (scene.name != "MainMenu") return;
             SceneManager.sceneLoaded -= Begin;
-            var runner = Order("mouse", "") != "" ? new GameObject("mouse lab").AddComponent<MouseLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
+            var runner = Order("look", "") != "" ? new GameObject("look lab").AddComponent<LookLab>() : Order("mouse", "") != "" ? (MonoBehaviour) new GameObject("mouse lab").AddComponent<MouseLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
             DontDestroyOnLoad(runner.gameObject);
         }
 
@@ -118,7 +118,25 @@ namespace GameImprovements.BotLab
         [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
         private static class AfterTick
         {
-            private static void Postfix() { if (self != null && self.begun && self.running) self.Watch(); }
+            private static void Postfix()
+            {
+                if (self == null || !self.begun || !self.running) return;
+                self.Watch();
+                if (self.ticks % 7 == 0 && BotLab.Order("paints", "") != "") Paints();
+            }
+
+            private static readonly HashSet<string> seen = new HashSet<string>();
+
+            private static void Paints()
+            {
+                foreach (Renderer r in FindObjectsOfType<Renderer>())
+                {
+                    if (!r.enabled || r.sharedMaterial == null) continue;
+                    Transform t = r.transform;
+                    string line = $"paint {r.sharedMaterial.shader.name} | {r.sharedMaterial.name.Replace(" (Instance)", "")} | {LayerMask.LayerToName(r.gameObject.layer)} | {r.GetType().Name} | {Eyes.Plain(t.root.name)}/{Eyes.Plain(t.name)}";
+                    if (seen.Add(line)) BotLab.Say(line);
+                }
+            }
         }
 
         internal static void Hook(Harmony harmony) => harmony.PatchAll(typeof(AfterTick));

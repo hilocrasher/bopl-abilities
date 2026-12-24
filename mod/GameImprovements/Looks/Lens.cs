@@ -1,0 +1,118 @@
+using GameImprovements.Core;
+using UnityEngine;
+
+namespace GameImprovements.Looks
+{
+    /// <summary>Sits on the main camera: draws the picture larger and shrinks it, and lays glow and light on top.</summary>
+    internal sealed class Lens : MonoBehaviour
+    {
+        private static readonly float[] Sizes = { 1f, 1.5f, 2f };
+        /// <summary>Below 54 pictures per second. Screens that show 60 must not count as slow.</summary>
+        private const float TooSlow = 1f / 54f;
+        private const float Look = 2f;
+        internal static bool WatchAlways; // for tests
+        private static int step = -1;
+        internal static float Size => Sizes[Mathf.Max(0, step)];
+
+        private Camera eye = null!;
+        private RenderTexture? large;
+        private Glow? glow;
+        private Material? rich, solid;
+        private Depth? depth;
+        private float watched, slow;
+        private int frames;
+
+        private void Awake()
+        {
+            eye = GetComponent<Camera>();
+            if (step < 0) step = !Options.Smooth ? 0 : Screen.height > 1700 ? 0 : Screen.height > 1200 ? 1 : 2;
+            if (Options.Glow > 0f) glow = Glow.Make(eye);
+            if (Options.Depth) depth = Depth.Make(eye);
+            if (Options.Colors > 0f) rich = Rich(1f + 0.16f * Options.Colors);
+            solid = rich == null ? null : Picture.Paint("Legacy Shaders/Particles/Additive (Soft)");
+            if (solid == null) rich = null;
+            else solid.mainTexture = Texture2D.whiteTexture;
+        }
+
+        private void OnPreRender()
+        {
+            if (step <= 0 && rich == null || eye.targetTexture != null) return;
+            int width = Mathf.RoundToInt(Screen.width * Sizes[step]), height = Mathf.RoundToInt(Screen.height * Sizes[step]);
+            if (large != null && (large.width != width || large.height != height)) Drop();
+            if (large == null) large = Picture.Sheet(width, height, 24, false);
+            eye.targetTexture = large;
+        }
+
+        private void OnPostRender()
+        {
+            if (glow != null) glow.Lay();
+            if (depth != null) depth.Lay();
+            if (large == null || eye.targetTexture != large) return;
+            if (rich != null) Cover(solid!, new Color(0f, 0f, 0f, 1f)); // adds no light, only makes the picture opaque for the mixer
+            eye.targetTexture = null;
+            if (rich != null)
+            {
+                RenderTexture.active = null;
+                GL.Clear(false, true, Color.black); // the mixer lets what was there before shine through dark spots
+                Graphics.Blit(large, (RenderTexture)null!, rich);
+            }
+            else Graphics.Blit(large, (RenderTexture)null!);
+        }
+
+        /// <summary>Stronger colors: every channel gives up a bit of the others. Uses a shader of the game that mixes channels.</summary>
+        private static Material? Rich(float amount)
+        {
+            Material? mix = Picture.Paint("Unlit/ColorChannelsSeparetely");
+            if (mix == null) return null;
+            const float r = 0.299f, g = 0.587f, b = 0.114f;
+            float rest = 1f - amount;
+            mix.SetVector("_RedChannel", new Vector4(r * rest + amount, r * rest, r * rest, 1f));
+            mix.SetVector("_GreenChannel", new Vector4(g * rest, g * rest + amount, g * rest, 1f));
+            mix.SetVector("_BlueChannel", new Vector4(b * rest, b * rest, b * rest + amount, 1f));
+            return mix;
+        }
+
+        private void Update()
+        {
+            if (step <= 0 || !Application.isFocused && !WatchAlways || Time.timeSinceLevelLoad < 1.5f) { watched = 0f; frames = 0; return; }
+            watched += Time.unscaledDeltaTime;
+            frames++;
+            if (watched < Look) return;
+            slow = watched / frames > TooSlow ? slow + 1f : 0f;
+            watched = 0f;
+            frames = 0;
+            if (slow < 2f) return;
+            slow = 0f;
+            step--;
+            Plugin.Log.LogInfo($"Drawing at {Sizes[step]}x to stay fast.");
+            if (step == 0 && rich == null) Drop();
+        }
+
+        private void Drop()
+        {
+            if (large == null) return;
+            if (eye != null && eye.targetTexture == large) eye.targetTexture = null;
+            large.Release();
+            Destroy(large);
+            large = null;
+        }
+
+        private void OnDestroy() => Drop();
+
+        /// <summary>One picture over the whole view.</summary>
+        internal static void Cover(Material paint, Color color)
+        {
+            GL.PushMatrix();
+            GL.LoadOrtho();
+            paint.SetPass(0);
+            GL.Begin(GL.QUADS);
+            GL.Color(color);
+            GL.TexCoord2(0f, 0f); GL.Vertex3(0f, 0f, 0f);
+            GL.TexCoord2(0f, 1f); GL.Vertex3(0f, 1f, 0f);
+            GL.TexCoord2(1f, 1f); GL.Vertex3(1f, 1f, 0f);
+            GL.TexCoord2(1f, 0f); GL.Vertex3(1f, 0f, 0f);
+            GL.End();
+            GL.PopMatrix();
+        }
+    }
+}

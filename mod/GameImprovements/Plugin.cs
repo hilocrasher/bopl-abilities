@@ -4,6 +4,7 @@ using BepInEx;
 using BepInEx.Logging;
 using GameImprovements.Bots;
 using GameImprovements.Core;
+using GameImprovements.Looks;
 using GameImprovements.Mouse;
 using HarmonyLib;
 using UnityEngine;
@@ -31,6 +32,7 @@ namespace GameImprovements
             var harmony = new Harmony(Id);
             if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); }
             Note.Install();
+            if (Options.Graphics) Picture.Install(harmony);
             if (Options.Mouse)
             {
                 Pointer.Install(harmony);

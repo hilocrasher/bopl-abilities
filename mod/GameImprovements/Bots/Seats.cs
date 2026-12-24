@@ -288,11 +288,14 @@ namespace GameImprovements.Bots
         {
             if (IsBot && box.menuState != CharSelectMenu.ready) IsBot = false; // somebody else took the seat over
             bool free = Free;
+            // Everything that belongs to the box pops up once the box has slid into place.
+            if (!IsBot) here = false;
+            else if (Mathf.Abs(transform.InverseTransformVector(readyFill.transform.position - next.transform.position).y) < 60f) here = true;
             add.Show(free);
-            level.Show(IsBot);
-            remove.Show(IsBot);
-            next.Show(IsBot);
-            for (int i = 0; i < kit.Count; i++) kit[i].Show(IsBot && i < Slots);
+            level.Show(here);
+            remove.Show(here);
+            next.Show(here);
+            for (int i = 0; i < kit.Count; i++) kit[i].Show(here && i < Slots);
             if (free)
             {
                 add.Text = Gamepad.all.Count > 0 && CharacterSelectBox.deviceIds.Any(d => d != 0) ? "bot (Y)" : "add bot";
@@ -307,6 +310,7 @@ namespace GameImprovements.Bots
             for (int i = 0; i < kit.Count; i++) { kit[i].Color(fill, edge, edge); kit[i].Icon = abilities[i].abilityIconRenderer.sprite; }
         }
 
+        private bool here;
         private bool named;
         private string wasText = "";
         private float wasSize;

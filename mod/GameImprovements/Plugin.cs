@@ -35,9 +35,10 @@ namespace GameImprovements
             if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); }
             Note.Install();
             if (Options.Remember) Memory.Install(harmony);
-            if (Options.Feed) Feed.Install(harmony);
+            if (Options.Feed || Options.Again) Feed.Install(harmony);
+            if (Options.Again) FinalKill.Install(harmony);
             if (Options.Hurry && Options.Bots) Hurry.Install();
-            if (Options.Graphics) Picture.Install(harmony);
+            if (Options.Graphics || Options.Again) Picture.Install(harmony);
             if (Options.Mouse)
             {
                 Pointer.Install(harmony);

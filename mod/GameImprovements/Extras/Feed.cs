@@ -24,7 +24,7 @@ namespace GameImprovements.Extras
         private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; }
 
         private static readonly List<Line> lines = new List<Line>();
-        private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2, string)>();
+        private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool, float when)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2, string, float)>();
         private static readonly Dictionary<int, (string name, float at)> busy = new Dictionary<int, (string, float)>();
         private static GameObject? hitBy;
         /// <summary>Mines and missiles leave the same nameless explosion, so this keeps where they were and whose they are.</summary>
@@ -33,6 +33,10 @@ namespace GameImprovements.Extras
         private static Sprite? fill, edge, body, drop, cross;
         private static HandleAbilitySelectUI? faces;
         private static readonly AccessTools.FieldRef<HandleAbilitySelectUI, Sprite[]> proud = AccessTools.FieldRefAccess<HandleAbilitySelectUI, Sprite[]>("WinnerCharacters"), sad = AccessTools.FieldRefAccess<HandleAbilitySelectUI, Sprite[]>("LoserCharacters");
+
+        /// <summary>The last one who got out, for the final kill.</summary>
+        internal sealed class Out { internal int Victim, Killer; internal bool Water; internal float At; internal CauseOfDeath Cause; internal Sprite? Tool; }
+        internal static Out? Last { get; private set; }
 
         internal static readonly List<string> Told = new List<string>(); // for tests
 
@@ -70,7 +74,7 @@ namespace GameImprovements.Extras
                 string tool = "";
                 bool wet = cause == CauseOfDeath.Accident || cause == CauseOfDeath.Other && (float)victim.Position.y < (float)SceneBounds.WaterHeight + 2f;
                 if (!known && hitBy == null && wet && Pulled(victim.Id) is var who && who != 0) { killer = who; tool = "Blink gun"; }
-                news.Add((victim.Id, killer, cause, hitBy, Eyes.V(victim.Position), tool));
+                news.Add((victim.Id, killer, cause, hitBy, Eyes.V(victim.Position), tool, Time.time));
             }
         }
 
@@ -164,7 +168,7 @@ namespace GameImprovements.Extras
                 for (int k = 0; k < slime.abilities.Count; k++)
                     if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
             }
-            foreach (var (victim, killer, cause, thing, at, tool) in news) Tell(victim, killer, cause, thing, at, tool);
+            foreach (var (victim, killer, cause, thing, at, tool, when) in news) Tell(victim, killer, cause, thing, at, tool, when);
             news.Clear();
 
             float now = Time.unscaledTime;
@@ -219,7 +223,7 @@ namespace GameImprovements.Extras
 
         private static string Letters(string s) => new string(s.ToLowerInvariant().Where(char.IsLetter).ToArray());
 
-        private static void Tell(int victimId, int killerId, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool)
+        private static void Tell(int victimId, int killerId, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool, float when)
         {
             Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
             if (victim == null) return;
@@ -228,29 +232,39 @@ namespace GameImprovements.Extras
             NamedSprite? weapon = water ? null : tool != "" ? Icon(tool) : Weapon(killer ?? victim, cause, thing, at);
             Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {(thing == null ? "-" : Eyes.Plain(thing.name))})");
 
+            Last = new Out { Victim = victim.Id, Killer = killer == null ? 0 : killer.Id, Water = water, At = when, Cause = cause, Tool = weapon?.sprite };
+            if (!Options.Feed) return;
             if (home == null) Build();
-            float x = 14f;
-            var line = new Line { Born = Time.unscaledTime };
-            line.Root = Box(home!, "line", Vector2.zero);
+            var line = new Line { Born = Time.unscaledTime, Root = Pill(home!, Last) };
             line.Root.anchoredPosition = new Vector2(400f, 0f);
             line.Root.anchorMin = line.Root.anchorMax = line.Root.pivot = new Vector2(1f, 1f);
-            Image back = Draw(line.Root, fill!, new Color(0.16f, 0.22f, 0.42f, 0.88f), 0f, 0f, 0f), rim = Draw(line.Root, edge!, Tint(killer ?? victim), 0f, 0f, 0f);
-            if (killer != null) { Slime(line.Root, killer, x, null); x += 62f; }
-            Sprite sign = water ? drop! : weapon?.sprite ?? cross!;
-            Image what = Draw(line.Root, sign, water ? new Color(0.45f, 0.8f, 1f) : Color.white, water ? x + 3f : x - 6f, water ? 44f : 62f, water ? 44f : 62f);
+            lines.Add(line);
+            while (lines.Count > Most) { UnityEngine.Object.Destroy(lines[0].Root.gameObject); lines.RemoveAt(0); }
+        }
+
+        /// <summary>Who got whom, and with what, as one small pill.</summary>
+        internal static RectTransform Pill(Transform parent, Out hit)
+        {
+            if (home == null) Build();
+            Player victim = PlayerHandler.Get().GetPlayer(hit.Victim), killer = PlayerHandler.Get().GetPlayer(hit.Killer);
+            float x = 14f;
+            RectTransform root = Box(parent, "line", Vector2.zero);
+            Image back = Draw(root, fill!, new Color(0.16f, 0.22f, 0.42f, 0.88f), 0f, 0f, 0f), rim = Draw(root, edge!, Tint(killer ?? victim), 0f, 0f, 0f);
+            if (killer != null) { Slime(root, killer, x, null); x += 62f; }
+            bool water = hit.Water;
+            Image what = Draw(root, water ? drop! : hit.Tool ?? cross!, water ? new Color(0.45f, 0.8f, 1f) : Color.white, water ? x + 3f : x - 6f, water ? 44f : 62f, water ? 44f : 62f);
             what.preserveAspect = true;
             x += 58f;
-            Slime(line.Root, victim, x, cause);
+            Slime(root, victim, x, hit.Cause);
             x += 56f + 14f;
-            line.Root.sizeDelta = new Vector2(x, Height);
+            root.sizeDelta = new Vector2(x, Height);
             foreach (Image whole in new[] { back, rim })
             {
                 whole.type = Image.Type.Sliced;
                 whole.rectTransform.anchorMin = Vector2.zero; whole.rectTransform.anchorMax = Vector2.one;
                 whole.rectTransform.offsetMin = whole.rectTransform.offsetMax = Vector2.zero;
             }
-            lines.Add(line);
-            while (lines.Count > Most) { UnityEngine.Object.Destroy(lines[0].Root.gameObject); lines.RemoveAt(0); }
+            return root;
         }
 
         private static Color Tint(Player player) => player.Color != null && player.Color.HasProperty("_ShadowColor") ? player.Color.GetColor("_ShadowColor") : Color.white;

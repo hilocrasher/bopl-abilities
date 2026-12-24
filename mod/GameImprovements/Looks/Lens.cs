@@ -1,4 +1,5 @@
 using GameImprovements.Core;
+using GameImprovements.Extras;
 using UnityEngine;
 
 namespace GameImprovements.Looks
@@ -13,6 +14,8 @@ namespace GameImprovements.Looks
         internal static bool WatchAlways; // for tests
         private static int step = -1;
         internal static float Size => Sizes[Mathf.Max(0, step)];
+        /// <summary>This computer is too slow for a sharper picture.</summary>
+        internal static bool Struggles { get; private set; }
 
         private Camera eye = null!;
         private RenderTexture? large;
@@ -25,7 +28,8 @@ namespace GameImprovements.Looks
         private void Awake()
         {
             eye = GetComponent<Camera>();
-            if (step < 0) step = !Options.Smooth ? 0 : Screen.height > 1700 ? 0 : Screen.height > 1200 ? 1 : 2;
+            if (step < 0) step = !Options.Graphics || !Options.Smooth ? 0 : Screen.height > 1700 ? 0 : Screen.height > 1200 ? 1 : 2;
+            if (!Options.Graphics) return; // here only for the final kill
             if (Options.Glow > 0f) glow = Glow.Make(eye);
             if (Options.Depth) depth = Depth.Make(eye);
             if (Options.Colors > 0f) rich = Rich(1f + 0.16f * Options.Colors);
@@ -36,7 +40,7 @@ namespace GameImprovements.Looks
 
         private void OnPreRender()
         {
-            if (step <= 0 && rich == null || eye.targetTexture != null) return;
+            if (step <= 0 && rich == null && !Options.Again || eye.targetTexture != null) return;
             int width = Mathf.RoundToInt(Screen.width * Sizes[step]), height = Mathf.RoundToInt(Screen.height * Sizes[step]);
             if (large != null && (large.width != width || large.height != height)) Drop();
             if (large == null) large = Picture.Sheet(width, height, 24, false);
@@ -50,6 +54,7 @@ namespace GameImprovements.Looks
             if (large == null || eye.targetTexture != large) return;
             if (rich != null) Cover(solid!, new Color(0f, 0f, 0f, 1f)); // adds no light, only makes the picture opaque for the mixer
             eye.targetTexture = null;
+            if (Options.Again) FinalKill.Keep(large, rich, eye);
             if (rich != null)
             {
                 RenderTexture.active = null;
@@ -85,8 +90,9 @@ namespace GameImprovements.Looks
             if (slow < 2f) return;
             slow = 0f;
             step = each > TooSlow * 1.5f ? 0 : step - 1; // far too slow: no half measures, online everybody waits for the slowest
+            Struggles = step == 0;
             Plugin.Log.LogInfo($"Drawing at {Sizes[step]}x to stay fast.");
-            if (step == 0 && rich == null) Drop();
+            if (step == 0 && rich == null && !Options.Again) Drop();
         }
 
         private void Drop()

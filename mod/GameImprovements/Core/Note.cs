@@ -20,8 +20,7 @@ namespace GameImprovements.Core
                 var made = new GameObject("note");
                 Object.DontDestroyOnLoad(made);
                 words = made.AddComponent<TextMeshPro>();
-                TMP_FontAsset[] fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
-                TMP_FontAsset font = fonts.FirstOrDefault(f => f.name.StartsWith("en_se_de_fr_it_es") && f.name.ToLower().Contains("stroke")) ?? fonts.FirstOrDefault(f => f.name.StartsWith("en_se_de_fr_it_es"));
+                TMP_FontAsset? font = Font();
                 if (font != null) words.font = font;
                 words.alignment = TextAlignmentOptions.Center;
                 words.enableWordWrapping = false;
@@ -30,6 +29,13 @@ namespace GameImprovements.Core
             }
             words.text = text.ToLower();
             until = Time.unscaledTime + stays;
+        }
+
+        /// <summary>The game's own letters.</summary>
+        internal static TMP_FontAsset? Font()
+        {
+            TMP_FontAsset[] fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            return fonts.FirstOrDefault(f => f.name.StartsWith("en_se_de_fr_it_es") && f.name.ToLower().Contains("stroke")) ?? fonts.FirstOrDefault(f => f.name.StartsWith("en_se_de_fr_it_es"));
         }
 
         private static void Tick()

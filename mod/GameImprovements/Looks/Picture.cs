@@ -9,7 +9,7 @@ namespace GameImprovements.Looks
     {
         internal static void Install(Harmony harmony)
         {
-            if (Options.Sharp) { harmony.PatchAll(typeof(FullSize)); harmony.PatchAll(typeof(CleanIcons)); }
+            if (Options.Graphics && Options.Sharp) { harmony.PatchAll(typeof(FullSize)); harmony.PatchAll(typeof(CleanIcons)); }
             Stage.Every("picture", Tick);
         }
 
@@ -32,7 +32,7 @@ namespace GameImprovements.Looks
             Camera main = Camera.main;
             if (main == null || main == seen) return;
             seen = main;
-            if (Options.Sharp) Sharpen();
+            if (Options.Graphics && Options.Sharp) Sharpen();
             main.gameObject.AddComponent<Lens>();
         }
 

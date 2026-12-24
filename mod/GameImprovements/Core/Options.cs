@@ -21,6 +21,7 @@ namespace GameImprovements.Core
         internal static bool Remember { get; private set; }
         internal static bool Feed { get; private set; }
         internal static bool Hurry { get; private set; }
+        internal static bool Again { get; private set; }
         internal static bool Graphics { get; private set; }
         internal static bool Sharp { get; private set; }
         internal static bool Smooth { get; private set; }
@@ -47,6 +48,7 @@ namespace GameImprovements.Core
             Remember = file.Bind(e, "RememberChoices", true, "Your abilities, color and keys are still there the next time you start the game.").Value;
             Feed = file.Bind(e, "KillFeed", true, "Shows at the top right who got whom, and with what.").Value;
             Hurry = file.Bind(e, "FastForward", true, "When only bots are left in a round, the rest of it plays three times as fast.").Value;
+            Again = file.Bind(e, "FinalKillReplay", true, "Shows the last hit of every round again, in slow motion and close up. Jump skips it.").Value;
 
             const string g = "Graphics";
             Graphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.").Value;

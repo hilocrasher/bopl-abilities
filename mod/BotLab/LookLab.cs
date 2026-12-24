@@ -1,8 +1,10 @@
+using BoplFixedMath;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GameImprovements.Bots;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -24,6 +26,7 @@ namespace GameImprovements.BotLab
             }
             Application.runInBackground = true;
             yield return new WaitForSecondsRealtime(1.5f);
+            AccessTools.Property(typeof(Core.Options), nameof(Core.Options.Again)).SetValue(null, false); // no replay over the photos
             if (BotLab.Order("mix", "") != "") { Mix(); BotLab.Finish(); yield break; }
             NamedSpriteList icons = SteamManager.instance.abilityIcons;
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
@@ -46,6 +49,7 @@ namespace GameImprovements.BotLab
                 while (FindObjectOfType<GameSessionHandler>() == null || GameSessionHandler.HasGameEnded()) yield return null;
                 yield return new WaitForSecondsRealtime(2.5f);
                 if (BotLab.Order("list", "") != "") List();
+                if (BotLab.Order("grow", "") is { Length: > 0 } grow) { yield return Grow(level, float.Parse(grow, System.Globalization.CultureInfo.InvariantCulture)); continue; }
                 BotLab.Say($"level {level}: {1f / Time.smoothDeltaTime:0} pictures per second");
                 ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"level{level}.png"));
                 yield return null; yield return null;
@@ -73,6 +77,70 @@ namespace GameImprovements.BotLab
                 }
             }
             BotLab.Finish();
+        }
+
+        /// <summary>Platforms as the growth ray leaves them, from close up.</summary>
+        private static IEnumerator Grow(string level, float times)
+        {
+            StickyRoundedRectangle[] all = FindObjectsOfType<StickyRoundedRectangle>().Where(p => p.GetSpriteRenderer() != null).ToArray();
+            Camera main = Camera.main;
+            float dense = Screen.height / (main.orthographicSize * 2f);
+            foreach (StickyRoundedRectangle p in all)
+            {
+                SpriteRenderer r = p.GetSpriteRenderer();
+                if (r.sprite == null) continue;
+                Material m = r.sharedMaterial;
+                var maps = Enumerable.Range(0, m.shader.GetPropertyCount()).Where(i => m.shader.GetPropertyType(i) == ShaderPropertyType.Texture).Select(i => m.shader.GetPropertyName(i)).Where(n => m.GetTexture(n) != null).Select(n => { Texture t = m.GetTexture(n); return $"{n}={t.name} {t.width}x{t.height} {t.filterMode} mips {t.mipmapCount} {t.GetType().Name} tile {m.GetTextureScale(n)}"; });
+                BotLab.Say($"platform {p.name} scale {r.transform.lossyScale.x:0.00} sprite {r.sprite.name} {r.sprite.texture.width}x{r.sprite.texture.height} ppu {r.sprite.pixelsPerUnit} readable {r.sprite.texture.isReadable} -> {r.sprite.texture.width / (r.sprite.bounds.size.x * r.transform.lossyScale.x) / dense:0.00} texels per screen pixel, shader {m.shader.name}, {string.Join("; ", maps)}; resizable {p.GetComponent<ResizablePlatform>() != null}");
+                foreach (Camera c in p.GetComponentsInChildren<Camera>()) BotLab.Say($"   paint camera {c.targetTexture.width}x{c.targetTexture.height} {c.targetTexture.format} mask {c.cullingMask:x} clear {c.clearFlags} size {c.orthographicSize} msaa {c.targetTexture.antiAliasing}");
+            }
+            Player me = PlayerHandler.Get().PlayerList()[0];
+            StickyRoundedRectangle big = all.OrderBy(p => ((Vector2)p.transform.position - Eyes.V(me.Position)).magnitude).First();
+            IEnumerator Photo(string name)
+            {
+                float size = main.orthographicSize; Vector3 at = main.transform.position;
+                var follow = main.GetComponent<PlayerAverageCamera>(); follow.enabled = false;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"grow{level}-{name}-far.png"));
+                yield return null;
+                main.orthographicSize = size * 0.35f; Vector2 to = Eyes.V(me.Position); main.transform.position = new Vector3(to.x, to.y, at.z);
+                yield return null; yield return null;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"grow{level}-{name}-near.png"));
+                yield return null; yield return null;
+                main.orthographicSize = size; main.transform.position = at; follow.enabled = true;
+            }
+            if (BotLab.Order("paint", "") != "")
+            {
+                // What does the platform's shader make of half-covered paint? Left to right the alpha goes from 0 to 1, in the upper half on purple, in the lower half on transparent black.
+                RenderTexture sheet = big.GetComponentInChildren<Camera>().targetTexture;
+                yield return new WaitForEndOfFrame();
+                Save(sheet, $"sheet{level}");
+                var ramp = new Texture2D(256, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                Color mine = me.Color.GetColor("_ShadowColor");
+                for (int x = 0; x < 256; x++) for (int y = 0; y < 4; y++) ramp.SetPixel(x, y, y > 1 ? new Color(mine.r, mine.g, mine.b, x / 255f) : new Color(mine.r * x / 255f, mine.g * x / 255f, mine.b * x / 255f, x / 255f));
+                ramp.Apply();
+                Graphics.Blit(ramp, sheet);
+                yield return Photo("ramp");
+            }
+            yield return Photo("before");
+            for (int i = 0; i < 40; i++) { yield return new WaitForFixedUpdate(); foreach (StickyRoundedRectangle p in all) if (p != null && !p.IsDestroyed) p.GetGroundBody().Scale += (Fix)((times - 1f) / 40f); }
+            yield return new WaitForSecondsRealtime(0.8f);
+            BotLab.Say($"grown: {big.name} scale {big.transform.lossyScale.x:0.00}");
+            yield return Photo("after");
+        }
+
+        private static void Save(RenderTexture sheet, string name)
+        {
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = sheet;
+            var read = new Texture2D(sheet.width, sheet.height, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(0, 0, sheet.width, sheet.height), 0, 0);
+            RenderTexture.active = before;
+            var alphas = new SortedDictionary<int, int>();
+            foreach (Color32 c in read.GetPixels32()) { int a = c.a / 16 * 16; alphas[a] = alphas.TryGetValue(a, out int n) ? n + 1 : 1; }
+            BotLab.Say($"{name} {sheet.width}x{sheet.height}: alpha {string.Join(", ", alphas.Select(p => p.Key + ":" + p.Value))}");
+            File.WriteAllBytes(Path.Combine(BotLab.Folder, name + ".png"), read.EncodeToPNG());
         }
 
         /// <summary>What does the game's channel shader do with its numbers?</summary>

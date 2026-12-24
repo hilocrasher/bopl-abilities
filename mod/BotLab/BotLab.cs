@@ -236,6 +236,7 @@ namespace GameImprovements.BotLab
                 if (GameSessionHandler.HasGameEnded() || ticks > 6000) RoundOver();
                 return;
             }
+            if (BotLab.Order("film", "") != "") { Film(); return; }
             if (!photo)
             {
                 QualitySettings.vSyncCount = 0;
@@ -256,6 +257,49 @@ namespace GameImprovements.BotLab
             if (photo && ticks > 60 && ticks % shotEvery == 0 && shots < int.Parse(BotLab.Order("shots", "24")))
                 ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:00}.png"));
             if (GameSessionHandler.HasGameEnded() && after >= int.Parse(BotLab.Order("after", "0")) || ticks > 60 * 100) { after = 0; RoundOver(); }
+        }
+
+        private readonly List<float> filmFrames = new List<float>(), playFrames = new List<float>();
+        private float overAt = -1f, filmFrom;
+        private bool filmed;
+        private int filmPicture;
+
+        /// <summary>The game at its own speed, on through the final kill replay until the score screen is there.</summary>
+        private void Film()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = int.Parse(BotLab.Order("rate", "60"));
+            float now = Time.unscaledTime;
+            if (!GameSessionHandler.HasGameEnded()) { overAt = -1f; filmed = false; filmPicture = 0; if (ticks > 200) playFrames.Add(Time.unscaledDeltaTime * 1000f); if (ticks > 6000) RoundOver(); return; }
+            if (overAt < 0f) BotLab.Say($"  scene {SceneManager.GetSceneAt(0).name} {SceneManager.GetSceneAt(0).buildIndex - 6}");
+            if (shotEvery > 0 && !filmed && BotLab.Order("live", "") != "" && filmPicture++ % 3 == 0 && filmPicture < 22) ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:000}-live.png"));
+            if (overAt < 0f) { overAt = now; BotLab.Say($"round {played + 1} over, tick {ticks}, level {GameSession.CurrentLevel()}"); }
+            if (Extras.FinalKill.Playing)
+            {
+                if (!filmed) { filmed = true; filmFrom = now; BotLab.Say($"  film starts {now - overAt:0.00} s after the end: {Extras.FinalKill.State}"); }
+                else filmFrames.Add(Time.unscaledDeltaTime * 1000f);
+                if (shotEvery > 0 && filmPicture++ % shotEvery == 0) ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:000}.png"));
+                return;
+            }
+            if (filmed && filmFrom > 0f)
+            {
+                BotLab.Say($"  film ends {now - overAt:0.00} s after the end, {now - filmFrom:0.00} s long: {Extras.FinalKill.State}");
+                filmFrom = 0f;
+                if (shotEvery > 0) ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:000}-after.png"));
+            }
+            if (now - overAt < (filmed ? 4.6f : 3f)) return;
+            if (!filmed) BotLab.Say($"  no film: {Extras.FinalKill.State}");
+            overAt = -1f;
+            if (played + 1 >= wanted)
+            {
+                foreach (var (name, list) in new[] { ("playing", playFrames), ("film", filmFrames) })
+                {
+                    list.Sort();
+                    if (list.Count > 20) BotLab.Say($"{name}: {list.Count} pictures, half under {list[list.Count / 2]:0.0} ms, 99 of 100 under {list[list.Count * 99 / 100]:0.0} ms, worst {list[list.Count - 1]:0.0} ms, average {list.Average():0.0} ms");
+                }
+                BotLab.Say($"films shown {Extras.FinalKill.Shown}, graphics memory {SystemInfo.graphicsMemorySize} MB, screen {Screen.width}x{Screen.height}");
+            }
+            RoundOver();
         }
 
         private void NewMatch()

@@ -76,6 +76,60 @@ namespace GameImprovements.BotLab
                 }
         }
 
+        private static void Key(bool down) => InputSystem.QueueStateEvent(UnityEngine.InputSystem.Keyboard.current, down ? new KeyboardState(UnityEngine.InputSystem.Key.Space) : new KeyboardState());
+
+        /// <summary>The final kill as a person meets it: watched, skipped, with the exit menu, a draw, an own goal, and left in the middle.</summary>
+        private IEnumerator Films()
+        {
+            if (BotLab.Order("off", "") != "") AccessTools.Property(typeof(Core.Options), nameof(Core.Options.Again)).SetValue(null, false);
+            foreach (string what in BotLab.Order("cases", "watch,hold,early,skip,menu,draw,oops,leave").Split(','))
+            {
+                while (GameSessionHandler.HasGameEnded() || GameSession.inMenus) yield return null;
+                yield return new WaitForSeconds(2.6f);
+                List<Player> players = PlayerHandler.Get().PlayerList();
+                PlayerCollision Body(int id) => FindObjectsOfType<PlayerCollision>().First(c => c.GetComponent<IPlayerIdHolder>().GetPlayerId() == id);
+                int shownBefore = Extras.FinalKill.Shown;
+                string scene = SceneManager.GetSceneAt(0).name;
+                if (what == "hold") { Key(true); yield return new WaitForSeconds(0.2f); }
+                yield return new WaitForFixedUpdate();
+                if (what == "draw") { Body(1).killPlayer(2, false, true, CauseOfDeath.Other); Body(2).killPlayer(1, false, true, CauseOfDeath.Other); }
+                else if (what == "oops") Body(2).killPlayer(2, false, true, CauseOfDeath.Other);
+                else Body(2).killPlayer(1, false, true, CauseOfDeath.Other);
+                float over = Time.unscaledTime, from = -1f, to = -1f;
+                bool pressed = false, scoreSeen = false;
+                string state = "";
+                while (Time.unscaledTime - over < 4.35f)
+                {
+                    float t = Time.unscaledTime - over;
+                    bool now = Extras.FinalKill.Playing;
+                    if (now && from < 0f) from = t;
+                    if (now) state = Extras.FinalKill.State;
+                    if (from >= 0f && !now && to < 0f) to = t;
+                    float into = from < 0f ? -1f : t - from;
+                    if (what == "early" && into > 0.2f && !pressed) { pressed = true; Key(true); yield return new WaitForSeconds(0.1f); Key(false); }
+                    if (what == "skip" && into > 1f && !pressed) { pressed = true; Key(true); yield return new WaitForSeconds(0.1f); Key(false); }
+                    if (what == "menu" && into > 1f && !pressed) { pressed = true; me.ignoreAllInputs = true; }
+                    if (what == "leave" && into > 1f && !pressed) { pressed = true; GameSessionHandler.InstantlyLoadAbilitySelectScene(); }
+                    if (what != "leave" && into > 1.6f && into < 1.63f) ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"film-{what}.png"));
+                    if (WinnerTriangleCanvas.HasBeenSpawned && WinnerTriangleCanvas.instance.gameObject.activeInHierarchy) scoreSeen = true;
+                    yield return null;
+                }
+                if (to < 0f && from >= 0f && !Extras.FinalKill.Playing) to = Time.unscaledTime - over;
+                BotLab.Say($"FILM {what}: shown {Extras.FinalKill.Shown - shownBefore}, from {from:0.00} to {to:0.00} s, score screen {scoreSeen}, still same round {SceneManager.GetSceneAt(0).name == scene}, menus {GameSession.inMenus}, {state}; now {Extras.FinalKill.State}");
+                if (what == "hold") Key(false);
+                me.ignoreAllInputs = false;
+                if (what == "leave") { yield return new WaitForSeconds(0.6f); BotLab.Say($"FILM left: menus {GameSession.inMenus}, scene {SceneManager.GetSceneAt(0).name}, {Extras.FinalKill.State}"); yield break; }
+                yield return new WaitForSeconds(0.1f);
+                Key(true);
+                yield return new WaitForSeconds(0.12f);
+                Key(false);
+                float asked = Time.unscaledTime;
+                while (GameSessionHandler.HasGameEnded() && Time.unscaledTime - asked < 4f) yield return null;
+                BotLab.Say($"FILM {what}: next round after a jump: {!GameSessionHandler.HasGameEnded()}, {Time.unscaledTime - asked:0.0} s, scene {scene} -> {SceneManager.GetSceneAt(0).name}, loading {AccessTools.Field(typeof(CharacterStatsList), "isLoading").GetValue(null)}, me jump {me.JumpButton_isDown_RAW()}, ability list open {me.HasAbilitySelectOpenend}");
+                if (GameSessionHandler.HasGameEnded()) { yield return new WaitForSeconds(0.3f); ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"stuck-{what}.png")); yield return new WaitForSeconds(0.3f); yield break; }
+            }
+        }
+
         private IEnumerator Start()
         {
             Application.runInBackground = true;
@@ -108,6 +162,7 @@ namespace GameImprovements.BotLab
             yield return Run(150);
             input = FindObjectsOfType<InputUpdater>().First(u => u.GetClaimerId() == me.Id);
             if (BotLab.Order("mouse", "") == "real") { yield return Real(); BotLab.Finish(); yield break; }
+            if (BotLab.Order("mouse", "") == "film") { yield return Films(); BotLab.Finish(); yield break; }
             if (BotLab.Order("mouse", "") == "switch") { yield return Switch(); BotLab.Finish(); yield break; }
             if (BotLab.Order("photos", "") != "") Time.captureDeltaTime = 1f / 60f;
 

@@ -104,12 +104,14 @@ namespace BoplAbilities.Arena
             {
                 Heading("Me");
                 for (int i = 0; i < me.Abilities.Count; i++) AbilityRow(me, i);
+                if (Stones.StoneRound.Current != null) Grid(1, ("Give me all six stones", false, () => TestArena.Do(() => Stones.StoneRound.Current?.GiveAll(me))));
             }
 
             Heading("Rules");
             Grid(1, ("Freeze round timer", TestArena.FreezeTimer, () => TestArena.FreezeTimer = !TestArena.FreezeTimer),
                 ("No cooldowns", TestArena.NoCooldowns, () => TestArena.NoCooldowns = !TestArena.NoCooldowns),
-                ("Come back after dying", TestArena.ComeBack, () => TestArena.ComeBack = !TestArena.ComeBack));
+                ("Come back after dying", TestArena.ComeBack, () => TestArena.ComeBack = !TestArena.ComeBack),
+                ("Stones appear", !Stones.StoneRound.Quiet, () => Stones.StoneRound.Quiet = !Stones.StoneRound.Quiet));
             shownHeight = y - panel.y + Pad - Gap;
         }
 

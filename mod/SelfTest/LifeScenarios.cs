@@ -16,7 +16,7 @@ namespace BoplAbilities.SelfTest
     internal static class LifeScenarios
     {
         private static readonly Vec2 Middle = At(-1, -3), Away = At(-0.4, 14), High = At(-4, 14), Near = At(2.5, 14), Left = At(-12, -3);
-        internal static readonly string[] All = { Repulsor.Name, Shield.Name, Batons.Name, HawkeyeBow.Name, Mjolnir.Name, Hulk.Name, WebShot.Name, Snap.Name, SlingRing.Name };
+        internal static readonly string[] All = { Repulsor.Name, Shield.Name, Batons.Name, HawkeyeBow.Name, Mjolnir.Name, Hulk.Name, WebShot.Name, SlingRing.Name };
         private static float F(Fix x) => (float)x;
 
         /// <summary>Gets into the middle of the ability. The button stays down for the ones that aim.</summary>
@@ -111,7 +111,7 @@ namespace BoplAbilities.SelfTest
         internal static IEnumerator Platforms()
         {
             Say("-- platforms");
-            foreach (string name in new[] { Batons.Name, HawkeyeBow.Name, Mjolnir.Name, Hulk.Name, Shield.Name, WebShot.Name, Snap.Name, SlingRing.Name })
+            foreach (string name in new[] { Batons.Name, HawkeyeBow.Name, Mjolnir.Name, Hulk.Name, Shield.Name, WebShot.Name, SlingRing.Name })
             {
                 MyAbility = name;
                 yield return Stage(High, Left); yield return Begin(name);

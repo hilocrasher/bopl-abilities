@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using BoplAbilities.Abilities;
 using BoplAbilities.Abilities.Extras;
+using BoplAbilities.Stones;
 using HarmonyLib;
 using UnityEngine;
 
@@ -26,14 +27,14 @@ namespace BoplAbilities.Core
             (Hulk.Name, Hulk.CreateTemplate),
             // Extras. To drop one for good, delete its line here. To switch it off, use the settings.
             (WebShot.Name, WebShot.CreateTemplate),
-            (Snap.Name, Snap.CreateTemplate),
             (SlingRing.Name, SlingRing.CreateTemplate),
         };
 
         private static Transform? shelf;
         private static bool added;
 
-        internal static System.Collections.Generic.IEnumerable<string> Names => All.Select(a => a.name);
+        /// <summary>Everything with an on/off switch in the settings.</summary>
+        internal static System.Collections.Generic.IEnumerable<string> Switches => All.Select(a => a.name).Append(StoneRound.Name);
 
         internal static bool IsOurs(string name) => All.Any(a => string.Equals(a.name, name, StringComparison.OrdinalIgnoreCase));
 

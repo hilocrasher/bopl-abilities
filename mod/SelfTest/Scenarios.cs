@@ -29,10 +29,10 @@ namespace BoplAbilities.SelfTest
                 ("bowdrift", BowScenarios.Drift), ("bowlooks", BowScenarios.Looks), ("bow", BowScenarios.Table), ("bowtable", BowScenarios.Table2),
                 ("mjolnirlooks", MjolnirScenarios.Looks), ("mjolnir", MjolnirScenarios.Table), ("mjolnirtable", MjolnirScenarios.Table2),
                 ("hulklooks", HulkScenarios.Looks), ("hulk", HulkScenarios.Basics), ("hulktable", HulkScenarios.Table),
-                ("extralooks", ExtraScenarios.Looks), ("web", ExtraScenarios.Web), ("snap", ExtraScenarios.Snaps), ("ring", ExtraScenarios.Ring), ("ringtable", ExtraScenarios.RingTable),
+                ("extralooks", ExtraScenarios.Looks), ("web", ExtraScenarios.Web), ("webtable", ExtraScenarios.WebTable), ("webbed", ExtraScenarios.Webbed), ("stonelooks", StoneScenarios.Looks), ("stones", StoneScenarios.Finding), ("powers", StoneScenarios.Powers), ("snap", StoneScenarios.Snaps), ("ring", ExtraScenarios.Ring), ("ringtable", ExtraScenarios.RingTable),
                 ("revival", LifeScenarios.Revival), ("friends", LifeScenarios.Friends), ("trail", LifeScenarios.Trail), ("platforms", LifeScenarios.Platforms), ("sudden", LifeScenarios.SuddenDeath), ("rounds", LifeScenarios.RoundEnds),
-                ("clash1", () => LifeScenarios.Clash(0, 2)), ("clash2", () => LifeScenarios.Clash(2, 4)), ("clash3", () => LifeScenarios.Clash(4, 6)), ("clash4", () => LifeScenarios.Clash(6, 8)), ("clash5", () => LifeScenarios.Clash(8, 9)),
-                ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd), ("snapall", ExtraScenarios.SnapAll),
+                ("clash1", () => LifeScenarios.Clash(0, 2)), ("clash2", () => LifeScenarios.Clash(2, 4)), ("clash3", () => LifeScenarios.Clash(4, 6)), ("clash4", () => LifeScenarios.Clash(6, 8)),
+                ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd), ("snapall", StoneScenarios.SnapAll),
             };
             // An empty list means everything.
             string wanted = System.IO.File.Exists(PartsFile) ? System.IO.File.ReadAllText(PartsFile).Trim() : "";
@@ -377,7 +377,7 @@ namespace BoplAbilities.SelfTest
 
         private static IEnumerator SyncPlay()
         {
-            Blasts = 0; Pin = null;
+            Blasts = 0; Pin = null; Stones.StoneRound.Quiet = false; Stones.StoneRound.Current!.Clear();
             foreach (string mine in SteamManager.instance.abilityIcons.sprites.Skip(31).Select(a => a.name).ToArray())
             foreach (string foe in new[] { "Grenade", "Rock", "Smoke", "Growth ray" })
             {
@@ -387,9 +387,9 @@ namespace BoplAbilities.SelfTest
                 Dummy.UseAbility(); yield return 15;
                 for (int i = 0; i < 4; i++)
                 {
-                    Aim = new Vec2(Updater.RandomFix(Fix.Zero, Fix.Pi)); Button = 1; yield return mine == Abilities.Mjolnir.Name || mine == Abilities.Extras.Snap.Name ? 50 : 12; Button = 0; yield return 30;
+                    Aim = new Vec2(Updater.RandomFix(Fix.Zero, Fix.Pi)); Button = 1; yield return mine == Abilities.Mjolnir.Name ? 50 : 12; Button = 0; yield return 30;
                 }
-                TestArena.Do(() => Spawner.Place("White hole", At(10, 5))); yield return 30;
+                TestArena.Do(() => { Stones.StoneRound.Current?.GiveAll(Me); Spawner.Place("White hole", At(10, 5)); }); Select = true; yield return 60; Select = false;
                 Aim = Vec2.right; Button = 1; yield return 12; Button = 0; yield return 60;
             }
         }

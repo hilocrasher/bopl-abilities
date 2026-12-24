@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using BoplFixedMath;
+using UnityEngine.InputSystem;
 
 namespace BoplAbilities.Core
 {
@@ -13,6 +14,7 @@ namespace BoplAbilities.Core
     {
         internal static bool ArenaEnabled { get; private set; }
         internal static bool MacFocusEnabled { get; private set; }
+        internal static Key SnapKey { get; private set; }
 
         internal static class Repulsor
         {
@@ -47,12 +49,18 @@ namespace BoplAbilities.Core
 
         internal static class WebShot
         {
-            internal static Fix Cooldown, Range, ZipSpeed, PullSpeed, EndSpeed;
+            internal static Fix Cooldown, Speed, WrapTime, PatchTime, PatchSize, StickySpeed, StickyJump;
         }
 
         internal static class Snap
         {
-            internal static Fix Cooldown, WindUp, Share;
+            internal static Fix WindUp, Share;
+        }
+
+        internal static class Stones
+        {
+            internal static Fix First, Every, Lasts, Reach, RunFaster, JumpHigher, FallSlower, FasterCooldowns, LongerReach;
+            internal static int AtOnce;
         }
 
         internal static class SlingRing
@@ -67,13 +75,15 @@ namespace BoplAbilities.Core
 
         internal static void Load(ConfigFile file)
         {
-            foreach (string name in AbilityRegistry.Names)
-                if (!file.Bind("Abilities", name.Replace("'", ""), true, "Set to false to take this ability out of the game.").Value) TurnedOff.Add(name);
+            foreach (string name in AbilityRegistry.Switches)
+                if (!file.Bind("Abilities", name.Replace("'", ""), true, "Set to false to take this out of the game.").Value) TurnedOff.Add(name);
 
             MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
                 "Mac only: brings the game to the front once when it opens, because macOS leaves the keyboard with Steam otherwise.").Value;
             ArenaEnabled = file.Bind("Test arena", "Enabled", false,
                 "Testing tools for local matches. Never active online.").Value;
+
+            SnapKey = file.Bind("Controls", "SnapKey", Key.E, "Hold this key to snap once you have all six stones. On a controller it's Select.").Value;
 
             const string r = "Repulsor";
             Repulsor.Cooldown = Number(file, r, "Cooldown", 3f, 0f, 60f, "Seconds before it can be used again.");
@@ -147,14 +157,27 @@ namespace BoplAbilities.Core
             Hulk.BounceSpeed = Number(file, k, "BounceSpeed", 32f, 0f, 200f, "How fast a Rock or Shield flies off when you bump into it.");
 
             const string w = "Web Shot";
-            WebShot.Cooldown = Number(file, w, "Cooldown", 2f, 0f, 60f, "Seconds before it can be used again.");
-            WebShot.Range = Number(file, w, "Range", 30f, 3f, 200f, "How far the web reaches. A slime is about 2.7 wide.");
-            WebShot.ZipSpeed = Number(file, w, "ZipSpeed", 65f, 5f, 200f, "How fast it pulls you to a platform.");
-            WebShot.PullSpeed = Number(file, w, "PullSpeed", 62f, 0f, 200f, "How fast it pulls players and loose things to you from medium range.");
-            WebShot.EndSpeed = Number(file, w, "EndSpeed", 22f, 0f, 200f, "The speed you have left if the platform is gone when you get there.");
+            WebShot.Cooldown = Number(file, w, "Cooldown", 3f, 0f, 60f, "Seconds before it can be used again.");
+            WebShot.Speed = Number(file, w, "Speed", 52f, 5f, 150f, "How fast the ball of web flies.");
+            WebShot.WrapTime = Number(file, w, "WrapTime", 1.6f, 0f, 10f, "Seconds a player it hits is wrapped up. Jumping gets them out sooner.");
+            WebShot.PatchTime = Number(file, w, "PatchTime", 6f, 0f, 60f, "Seconds the sticky web on a platform stays.");
+            WebShot.PatchSize = Number(file, w, "PatchSize", 3.2f, 0.5f, 15f, "Radius of that web. A slime is about 2.7 wide.");
+            WebShot.StickySpeed = Number(file, w, "StickySpeed", 0.25f, 0f, 1f, "How fast others still run on that web.");
+            WebShot.StickyJump = Number(file, w, "StickyJump", 0.5f, 0f, 1f, "How hard others still jump off that web.");
+
+            const string i = "Infinity Stones";
+            Stones.First = Number(file, i, "First", 3f, 0f, 120f, "Seconds into the round before the first stone appears.");
+            Stones.Every = Number(file, i, "Every", 3.5f, 0.2f, 120f, "Seconds between stones with two players. With four players they come twice as fast.");
+            Stones.AtOnce = file.Bind(i, "AtOnce", 3, new ConfigDescription("How many can wait on the map at the same time, not counting the ones dead players dropped.", new AcceptableValueRange<int>(1, 12))).Value;
+            Stones.Lasts = Number(file, i, "Lasts", 12f, 1f, 120f, "Seconds before a stone that nobody takes disappears.");
+            Stones.Reach = Number(file, i, "Reach", 2.1f, 0.5f, 20f, "How close you have to get to a stone. A slime is about 2.7 wide.");
+            Stones.RunFaster = Number(file, i, "RunFaster", 1.2f, 1f, 3f, "Space stone: how much faster you run.");
+            Stones.FallSlower = Number(file, i, "FallSlower", 0.75f, 0.1f, 1f, "Reality stone: how much of the normal gravity you feel.");
+            Stones.JumpHigher = Number(file, i, "JumpHigher", 1.2f, 1f, 3f, "Power stone: how much harder you jump.");
+            Stones.FasterCooldowns = Number(file, i, "FasterCooldowns", 1.3f, 1f, 5f, "Time stone: how much faster your abilities are ready again.");
+            Stones.LongerReach = Number(file, i, "LongerReach", 2.2f, 1f, 10f, "Soul stone: how much further you can grab other stones.");
 
             const string p = "Snap";
-            Snap.Cooldown = Number(file, p, "Cooldown", 14f, 0f, 60f, "Seconds before it can be used again.");
             Snap.WindUp = Number(file, p, "WindUp", 0.8f, 0.1f, 5f, "Seconds you have to hold the button. Let go before that and it's cancelled.");
             Snap.Share = Number(file, p, "Share", 0.5f, 0.05f, 1f, "The part of everything that vanishes. 0.5 is half.");
 

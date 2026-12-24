@@ -9,7 +9,7 @@ namespace BoplAbilities.Online
     /// </summary>
     internal static class Fingerprint
     {
-        private static readonly string[] OnlyHere = { "Mac", "Test arena" };
+        private static readonly string[] OnlyHere = { "Mac", "Controls", "Test arena" };
         private static string settings = "";
 
         internal static void ReadSettings(ConfigFile file) =>

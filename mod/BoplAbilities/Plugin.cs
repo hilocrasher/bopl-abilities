@@ -4,6 +4,7 @@ using BoplAbilities.Abilities;
 using BoplAbilities.Arena;
 using BoplAbilities.Core;
 using BoplAbilities.Online;
+using BoplAbilities.Stones;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -20,7 +21,7 @@ namespace BoplAbilities
     {
         public const string Id = "boplabilities";
         public const string Name = "BoplAbilities";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
 
         internal static ManualLogSource Log = null!;
 
@@ -41,6 +42,14 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(Hulk.Touch));
             harmony.PatchAll(typeof(Hulk.NotFood));
             harmony.PatchAll(typeof(Hulk.TooHeavy));
+            harmony.PatchAll(typeof(Legs));
+            if (Tuning.IsOn(StoneRound.Name))
+            {
+                harmony.PatchAll(typeof(StoneRound.RoundStart));
+                harmony.PatchAll(typeof(StoneRound.FasterCooldowns));
+                harmony.PatchAll(typeof(SnapKey));
+                StoneBar.Install();
+            }
             harmony.PatchAll(typeof(SyncCheck.Begin));
             harmony.PatchAll(typeof(SyncCheck.Send));
             harmony.PatchAll(typeof(SyncCheck.Check));

@@ -18,9 +18,8 @@ namespace BoplAbilities.Abilities
 
         private FixTransform place = null!;
         private DPhysicsCircle circle = null!;
-        private FixTransform stuckTo = null!;
-        private Vec2 offset;
-        private Fix groundScale, age;
+        private Anchor anchor;
+        private Fix age;
 
         /// <summary>0 to 1, for the picture.</summary>
         internal float Age => (float)(age / Tuning.Bow.PullTime);
@@ -30,9 +29,7 @@ namespace BoplAbilities.Abilities
         {
             if (template == null) template = CreateTemplate();
             GravityWell well = FixTransform.InstantiateFixed(template, at);
-            well.stuckTo = stuckTo;
-            well.groundScale = stuckTo.Scale;
-            well.offset = Unturn(at - stuckTo.position, stuckTo.right);
+            well.anchor = new Anchor(stuckTo, at);
             well.circle.ManualInit();
             well.circle.Scale = scale;
             AudioManager.Get().Play("blackholeNoClap");
@@ -62,17 +59,15 @@ namespace BoplAbilities.Abilities
 
         public override void Init() { }
 
-        private static Vec2 Unturn(Vec2 v, Vec2 right) => Vec2.ComplexMul(v, new Vec2(right.x, -right.y));
-
         public override void UpdateSim(Fix dt)
         {
-            if (stuckTo == null || stuckTo.IsDestroyed) { Updater.DestroyFix(gameObject); return; }
+            if (anchor.Gone) { Updater.DestroyFix(gameObject); return; }
             // The platform it's on was blinked away. It waits and comes back with it.
-            Hidden = !stuckTo.gameObject.activeInHierarchy;
+            Hidden = anchor.Hidden;
             circle.enabled = !Hidden;
             if (Hidden) return;
 
-            place.position = stuckTo.position + Vec2.ComplexMul(offset, stuckTo.right) * (stuckTo.Scale / groundScale);
+            place.position = anchor.Place;
             circle.UpdatePhysicsPositions();
             if (GameTime.IsTimeStopped()) return;
 
@@ -104,7 +99,7 @@ namespace BoplAbilities.Abilities
 
         private void Pull(PhysicsParent thing, Vec2 centre, Fix dt)
         {
-            if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || thing.fixTrans == stuckTo || thing.fixTrans == place) return;
+            if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || anchor.Holds(thing.fixTrans) || thing.fixTrans == place) return;
             Vec2 way = place.position - centre;
             Fix distance = Vec2.Magnitude(way), range = Tuning.Bow.PullRange * circle.Scale;
             if (distance >= range || distance < (Fix)0.05) return;

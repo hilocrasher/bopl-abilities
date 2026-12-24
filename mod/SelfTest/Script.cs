@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BoplAbilities.Arena;
 using BoplAbilities.Core;
+using BoplAbilities.Stones;
 using BoplFixedMath;
 using HarmonyLib;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace BoplAbilities.SelfTest
     {
         internal static int Button; // 0 none, 1 to 3 ability buttons
         internal static Vec2 Aim = Vec2.right;
-        internal static bool Jump;
+        internal static bool Jump, Select;
         internal static int Walk; // -1 left, 1 right
         internal static Vec2? Pin;
 
@@ -34,7 +35,7 @@ namespace BoplAbilities.SelfTest
         {
             if (!ScriptRunning || !TestArena.InMatch || Me == null) return;
             Me.ignoreAllInputs = true;
-            Me.ForceSetInputProfile(false, false, Jump, Button == 1, Button == 2, Button == 3,
+            Me.ForceSetInputProfile(false, Select, Jump, Button == 1, Button == 2, Button == 3,
                 Player.InputProfile.JoyStickAngleByteFromVector(Aim), false, Walk < 0, false, Walk > 0);
             if (Pin is { } at && Body(Me) is { } body)
             {
@@ -93,7 +94,7 @@ namespace BoplAbilities.SelfTest
         /// <summary>A clean stage with both players standing where asked.</summary>
         internal static IEnumerator Stage(Vec2 me, Vec2 foe, string foeAbility = "Rock", Vec2? pin = null)
         {
-            Button = 0; Jump = false; Walk = 0;
+            Button = 0; Jump = Select = false; Walk = 0;
             yield return WaitFor(() => !GameTime.IsTimeStopped(), 900);
             if (Updater.SimTimeSinceLevelLoaded > (Fix)45L || home != null && (Floor == null || Vec2.Magnitude(Floor.position - home.Value) > (Fix)0.6)) yield return Fresh();
             home ??= Floor!.position;
@@ -101,6 +102,7 @@ namespace BoplAbilities.SelfTest
             Pin = pin;
             Dummy.Holding = false;
             Spawner.ClearAll();
+            StoneRound.Quiet = true; TestArena.Do(() => StoneRound.Current!.Clear());
             NamedSprite ability = GameAssets.Ability(foeAbility);
             for (int i = 0; i < Foe.Abilities.Count; i++) { Foe.Abilities[i] = ability.associatedGameObject; Foe.AbilityIcons[i] = ability.sprite; }
             Take(MyAbility);

@@ -65,7 +65,9 @@ test("play, tune, share a code and use it", async t => {
   await page.click("summary >> text=Mouse");
   await page.getByRole("switch", { name: "Guide" }).click();
   await shot(page, "4c-improvements");
-  assert.match(await readFile(path.join(game, "BepInEx/config/gameimprovements.cfg"), "utf8"), /^Guide = false$/m);
+  const aim = () => readFile(path.join(game, "BepInEx/config/gameimprovements.cfg"), "utf8");
+  for (let i = 0; i < 50 && !/^Guide = false$/m.test(await aim()); i++) await page.waitForTimeout(100); // saving takes a moment
+  assert.match(await aim(), /^Guide = false$/m);
   await page.click("#closeDialog");
 
   await page.click("#copyCode");

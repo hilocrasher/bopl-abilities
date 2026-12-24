@@ -14,6 +14,14 @@ namespace GameImprovements.BotLab
     {
         private IEnumerator Start()
         {
+            if (BotLab.Order("size", "") is { Length: > 0 } size)
+            {
+                yield return new WaitForSecondsRealtime(0.5f);
+                int[] want = System.Array.ConvertAll(size.Split('x'), int.Parse);
+                Screen.SetResolution(want[0], want[1], FullScreenMode.Windowed);
+                yield return new WaitForSecondsRealtime(1f);
+                BotLab.Say($"screen is now {Screen.width}x{Screen.height}, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}");
+            }
             Application.runInBackground = true;
             yield return new WaitForSecondsRealtime(1.5f);
             if (BotLab.Order("mix", "") != "") { Mix(); BotLab.Finish(); yield break; }

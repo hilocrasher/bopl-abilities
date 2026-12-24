@@ -66,6 +66,7 @@ namespace GameImprovements.Bots
                 var use = new Use(me, slot);
                 use.Score = Think(me, use);
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
+                if (use.Score > 0f && use.Score < 0.85f && !Stays(me, use.Name)) continue;
                 if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
                 float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f);
                 if (use.Score < needed || use.Score + Random.value * 0.12f <= most) continue;
@@ -73,6 +74,26 @@ namespace GameImprovements.Bots
                 best = use;
             }
             return best;
+        }
+
+        /// <summary>
+        /// Gust and Time stop take all the speed away, so in the middle of a jump there has to be ground right below.
+        /// A gust also blows a small platform away from under its own feet.
+        /// </summary>
+        private static bool Stays(Brain me, string name)
+        {
+            if (name != "Gust" && name != "Time stop") return true;
+            Body my = me.Me;
+            if (!my.Ground) return Landing(me, my.At, Vector2.zero);
+            int index = name == "Gust" ? me.View.BlockIndex(my.BlockId) : -1;
+            if (index < 0 || me.View.Blocks[index].Half.magnitude + me.View.Blocks[index].Round > 4.5f) return true;
+            foreach (int way in new[] { -1, 1 })
+            {
+                Legs legs = Legs.Flying(my, my.At + my.Up * 2f, new Vector2(way * 8f, 0f));
+                for (int t = 0; t < 110 && !legs.Dead && !(legs.Ground && legs.Block != index); t++) { if (legs.Ground) break; legs.Step(me.View, way, false, 0f); }
+                if (legs.Ground && legs.Block != index) return true;
+            }
+            return false;
         }
 
         private static float Think(Brain me, Use use)

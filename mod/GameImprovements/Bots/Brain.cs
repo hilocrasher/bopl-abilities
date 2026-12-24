@@ -85,6 +85,7 @@ namespace GameImprovements.Bots
             plan = default;
             alive = planAge = nextThink = nextLook = nextTarget = nextMood = nextSpot = 0;
             HasFoe = false;
+            held = heading = headingFor = 0; restless = 0f;
             weapon = -1;
             Hands.LetGo();
         }
@@ -120,6 +121,7 @@ namespace GameImprovements.Bots
             else if (Using!.Drive == null) Hands.Walk(Me.Ground ? 0 : Home(), Vector2.up, Me.Ground);
             if (!moves && alive % 3 == 0) planRisk = Exposed();
             wasGround = Me.Ground;
+            Feel();
             if (Using == null) Gaze();
             Hands.Apply();
         }
@@ -418,7 +420,7 @@ namespace GameImprovements.Bots
                 Step step = options[tried];
                 float score = Judge(from, step, out float risk);
                 bool same = step.Walk == plan.Walk && step.Steer == plan.Steer && step.JumpAt < 900 == plan.JumpAt < 900;
-                score += (same ? 0.05f : 0f) + Random.Range(-0.03f, 0.03f) * (2f - Level.Wisdom);
+                score += (same ? 0.05f : 0f) + Random.Range(-0.03f, 0.03f) * (2f - Level.Wisdom) - Fidget(from.Ground ? step.Walk : step.Steer);
                 if (score <= best) continue;
                 best = score; bestRisk = risk; pick = step;
             }
@@ -427,6 +429,32 @@ namespace GameImprovements.Bots
             planAge = 0;
             planRisk = bestRisk;
             Doomed = best < -2.5f;
+        }
+
+        private int held, heading, headingFor;
+        private float restless;
+
+        /// <summary>Fingers don't like to go back and forth. Next to real danger this hardly counts.</summary>
+        private float Fidget(int way)
+        {
+            if (way == held) return 0f;
+            if (way == -heading) return 0.03f + 0.1f * restless + 0.1f * Mathf.Clamp01(1f - headingFor / 30f);
+            return held != 0 && headingFor < 12 ? 0.06f : 0f; // let go again right away
+        }
+
+        private void Feel()
+        {
+            restless *= 0.985f;
+            int way = Me.Transformed ? 0 : Hands.Way;
+            headingFor++;
+            if (way != 0 && way != heading)
+            {
+                if (way == -heading) restless++;
+                heading = way;
+                headingFor = 0;
+            }
+            else if (way != 0 && held == 0) headingFor = 0;
+            held = way;
         }
 
         /// <summary>Every way it can think of ends in the water. Time for an emergency.</summary>

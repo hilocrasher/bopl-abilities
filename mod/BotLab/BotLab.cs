@@ -246,6 +246,33 @@ namespace GameImprovements.BotLab
             Updater.InitSeed((uint)Environment.TickCount);
         }
 
+        // What the fingers do: people hold a key for a while, a machine flickers.
+        private static readonly List<int> holds = new List<int>();
+        private readonly Dictionary<int, (int way, int since, bool ground, List<int> swaps)> fingers = new Dictionary<int, (int, int, bool, List<int>)>();
+        private static int fingerTicks, swaps, hops, stood, bursts;
+
+        private void CheckFingers(Brain brain)
+        {
+            int id = brain.Player.Id, way = brain.Me.Transformed ? 0 : brain.Hands.Way;
+            if (!fingers.TryGetValue(id, out var was)) was = (0, ticks, false, new List<int>());
+            if (ticks < was.since) was.since = ticks; // a new round
+            if (brain.Me.Transformed) { fingers[id] = (0, ticks, false, was.swaps); return; }
+            fingerTicks++;
+            if (way == 0) stood++;
+            if (was.ground && !brain.Me.Ground && brain.Hands.Jumping) hops++;
+            if (way != was.way)
+            {
+                if (was.way != 0) holds.Add(ticks - was.since);
+                if (was.way != 0 && way == -was.way)
+                {
+                    swaps++; was.swaps.Add(ticks); was.swaps.RemoveAll(t => t > ticks || t < ticks - 60);
+                    if (was.swaps.Count == 4) { bursts++; if (bursts < 9) story.Add($"FIDGET level {GameSession.CurrentLevel()} {ticks / 60f:0.0} P{id} {(brain.Me.Ground ? "ground" : "air")} {brain.Me.At} '{brain.Doing}' {brain.Plan}"); was.swaps.Clear(); }
+                }
+                was.way = way; was.since = ticks;
+            }
+            fingers[id] = (was.way, was.since, brain.Me.Ground, was.swaps);
+        }
+
         private readonly Dictionary<int, List<string>> trail = new Dictionary<int, List<string>>();
         private static int trails, owns;
         private readonly Dictionary<int, int> still = new Dictionary<int, int>();
@@ -346,6 +373,7 @@ namespace GameImprovements.BotLab
                 if (!brain.Player.IsAlive || brain.View == null) continue;
                 int id = brain.Player.Id;
                 CheckLegs(brain);
+                CheckFingers(brain);
                 if (brain.Me.Doing == "Rock" && !rocks.ContainsKey(id) && Skills.LastRoll.TryGetValue(id, out var way)) rocks[id] = (ticks, way, new List<string>());
                 else if (brain.Me.Doing != "Rock") rocks.Remove(id);
                 if (rocks.TryGetValue(id, out var rock))
@@ -474,6 +502,10 @@ namespace GameImprovements.BotLab
             if (stands.Count > 4) BotLab.Say($"stood still {stands.Count} times: half under {stands[stands.Count / 2]:0.0} s, nine in ten under {stands[stands.Count * 9 / 10]:0.0} s, longest {stands[stands.Count - 1]:0.0} s");
             BotLab.Say("causes: " + Table(causes));
             BotLab.Say("used: " + Table(used));
+            float minutes = fingerTicks / 3600f;
+            BotLab.Say($"fingers per bot and second: direction keys {holds.Count / 60f / minutes:0.00}, left-right swaps {swaps / 60f / minutes:0.00}, jumps {hops / 60f / minutes:0.00}; standing still {100f * stood / Mathf.Max(1, fingerTicks):0}%");
+            holds.Sort();
+            if (holds.Count > 9) BotLab.Say($"a key stays down for {string.Join(" / ", new[] { 0.1f, 0.25f, 0.5f, 0.75f, 0.9f }.Select(q => (holds[(int)(q * (holds.Count - 1))] / 60f).ToString("0.00")))} s (10/25/50/75/90 percent); under 0.1 s: {100f * holds.Count(h => h < 6) / holds.Count:0}%, bursts of 4 swaps in a second: {bursts}");
             BotLab.Say("held: " + Table(held));
             BotLab.Say("last used before a kill: " + Table(kills));
             BotLab.Say("wins: " + Table(wins));

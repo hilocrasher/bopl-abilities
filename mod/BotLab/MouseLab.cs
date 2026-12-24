@@ -7,7 +7,10 @@ using GameImprovements.Bots;
 using GameImprovements.Mouse;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using Pointer = GameImprovements.Mouse.Pointer;
 
 namespace GameImprovements.BotLab
 {
@@ -46,6 +49,33 @@ namespace GameImprovements.BotLab
             }
         }
 
+        [System.Runtime.InteropServices.DllImport("user32")] private static extern void keybd_event(byte key, byte scan, uint what, UIntPtr extra);
+        [System.Runtime.InteropServices.DllImport("user32")] private static extern IntPtr GetActiveWindow();
+        [System.Runtime.InteropServices.DllImport("user32")] private static extern bool SetForegroundWindow(IntPtr window);
+
+        /// <summary>Presses the key for the aim style again and again: alive, in the exit menu, and when out. Once inside Unity, once through Windows.</summary>
+        private IEnumerator Switch()
+        {
+            var board = UnityEngine.InputSystem.Keyboard.current;
+            string state = "alive";
+            foreach (bool windows in BotLab.Order("only", "") == "windows" ? new[] { true } : new[] { false, true })
+                for (int i = 0; i < 9; i++)
+                {
+                    if (i == 0) { state = "alive"; if (windows) BotLab.Say($"front: {SetForegroundWindow(GetActiveWindow())}"); }
+                    if (i == 3) { state = "exit menu"; me.ignoreAllInputs = true; }
+                    if (i == 6) { me.ignoreAllInputs = false; state = windows ? "out" : "alive, key is one of mine"; if (windows) Pointer.Slime!.GetComponent<PlayerCollision>().killPlayer(-1, false, true, CauseOfDeath.Accident); else me.CustomKeyBinding = new UnityEngine.InputSystem.InputControl[] { board[Core.Options.StyleKey] }; }
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    Core.AimStyle before = Core.Options.Style.Value;
+                    if (windows) keybd_event((byte)Core.Options.StyleKey.ToString()[0], 0x22, 0, UIntPtr.Zero); else InputSystem.QueueStateEvent(board, new KeyboardState(Core.Options.StyleKey));
+                    yield return new WaitForSecondsRealtime(0.12f);
+                    if (windows) keybd_event((byte)Core.Options.StyleKey.ToString()[0], 0x22, 2, UIntPtr.Zero); else InputSystem.QueueStateEvent(board, new KeyboardState());
+                    yield return new WaitForSecondsRealtime(0.2f);
+                    BotLab.Say($"SWITCH {(windows ? "windows" : "unity")} {state}: {before} -> {Core.Options.Style.Value} lock {Cursor.lockState} focus {Application.isFocused}");
+                    if (i < 2) yield return Shoot("switch");
+                    if (i == 8) me.CustomKeyBinding = null;
+                }
+        }
+
         private IEnumerator Start()
         {
             Application.runInBackground = true;
@@ -78,6 +108,7 @@ namespace GameImprovements.BotLab
             yield return Run(150);
             input = FindObjectsOfType<InputUpdater>().First(u => u.GetClaimerId() == me.Id);
             if (BotLab.Order("mouse", "") == "real") { yield return Real(); BotLab.Finish(); yield break; }
+            if (BotLab.Order("mouse", "") == "switch") { yield return Switch(); BotLab.Finish(); yield break; }
             if (BotLab.Order("photos", "") != "") Time.captureDeltaTime = 1f / 60f;
 
             var misses = new Dictionary<string, List<float>>();

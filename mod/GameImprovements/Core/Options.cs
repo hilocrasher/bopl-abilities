@@ -38,7 +38,7 @@ namespace GameImprovements.Core
             Through = file.Bind(m, "HitTheCursor", true, "Arrows and thrown things fly through the cursor. The throw is raised by itself to make up for the drop.").Value;
             Crosshair = file.Bind(m, "Crosshair", true, "A clear crosshair in your slime's color instead of the small arrow.").Value;
             Style = file.Bind(m, "Style", AimStyle.Cursor, "Cursor: you aim at the cursor. Stick: the crosshair stays with your slime, like the stick of a controller.");
-            StyleKey = file.Bind(m, "StyleKey", Key.F6, "Switches between the two styles during a match.").Value;
+            StyleKey = file.Bind(m, "StyleKey", Key.G, "Switches between the two styles during a match. Does nothing if you use the same key to play.").Value;
             StickSpeed = file.Bind(m, "StickSpeed", 1f, new ConfigDescription("How far the crosshair moves in the Stick style.", new AcceptableValueRange<float>(0.2f, 5f))).Value;
             KeepIn = file.Bind(m, "KeepInWindow", true, "The cursor can't leave the window during a round. Windows only.").Value;
             Corners = file.Bind(m, "WalkAroundCorners", false, "Keep holding a direction and you walk all the way around a platform, instead of stopping at the corner.").Value;

@@ -7,13 +7,13 @@ namespace GameImprovements.Core
     /// <summary>A few words near the top of the screen that go away by themselves.</summary>
     internal static class Note
     {
-        private const float Stays = 1.6f, Fades = 0.4f;
+        private const float Fades = 0.4f;
         private static TextMeshPro? words;
         private static float until;
 
         internal static void Install() => Stage.Every("note", Tick);
 
-        internal static void Show(string text)
+        internal static void Show(string text, float stays = 1.6f)
         {
             if (words == null)
             {
@@ -29,7 +29,7 @@ namespace GameImprovements.Core
                 words.sortingOrder = 32000;
             }
             words.text = text.ToLower();
-            until = Time.unscaledTime + Stays;
+            until = Time.unscaledTime + stays;
         }
 
         private static void Tick()

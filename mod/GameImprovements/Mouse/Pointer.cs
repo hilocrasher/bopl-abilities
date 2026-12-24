@@ -129,11 +129,18 @@ namespace GameImprovements.Mouse
             Keyboard keys = Keyboard.current;
             if (Player != null && (GameSession.inMenus || PlayerHandler.Get().GetPlayer(Player.Id) != Player)) { Player = null; Slime = null; HasShot = false; }
             bool playing = Playing && !GameSessionHandler.GameIsPaused && Application.isFocused;
-            if (playing && keys != null && Options.StyleKey != Key.None && keys[Options.StyleKey].wasPressedThisFrame)
+            // Works in the whole match, also in the exit menu or when you're out, so nobody gets stuck in a style.
+            if (Player != null && !GameLobby.isPlayingAReplay && keys != null && Options.StyleKey != Key.None && keys[Options.StyleKey].wasPressedThisFrame && !Bound(Player, keys[Options.StyleKey]))
             {
                 Options.Style.Value = Options.Style.Value == AimStyle.Cursor ? AimStyle.Stick : AimStyle.Cursor;
-                swing = Vector2.ClampMagnitude(At - Eyes.V(Player!.Position), 12f);
-                Note.Show(Options.Style.Value == AimStyle.Stick ? "Aim: like a stick" : "Aim: at the cursor");
+                swing = Vector2.ClampMagnitude(At - Eyes.V(Player.Position), 12f);
+                told = true;
+                Tell();
+            }
+            else if (playing && !told)
+            {
+                told = true;
+                if (Options.Style.Value == AimStyle.Stick) Tell(); // it's remembered from last time, so say how to get out
             }
             CursorLockMode wanted = !playing ? CursorLockMode.None : Options.Style.Value == AimStyle.Stick ? CursorLockMode.Locked : Options.KeepIn && !Wine.Here ? CursorLockMode.Confined : CursorLockMode.None;
             if (wanted == locked) return;
@@ -142,6 +149,20 @@ namespace GameImprovements.Mouse
             if (wanted != CursorLockMode.Locked) Cursor.visible = true;
         }
 
+        private static bool Bound(Player player, InputControl key)
+        {
+            if (player.CustomKeyBinding == null) return false;
+            foreach (InputControl mine in player.CustomKeyBinding) if (mine != null && mine.path == key.path) return true;
+            return false;
+        }
+
+        private static void Tell()
+        {
+            string back = Options.StyleKey == Key.None ? "" : $", press {Options.StyleKey} to switch";
+            Note.Show((Options.Style.Value == AimStyle.Stick ? "Aim: like a stick" : "Aim: at the cursor") + back, 3f);
+        }
+
         private static CursorLockMode locked;
+        private static bool told;
     }
 }

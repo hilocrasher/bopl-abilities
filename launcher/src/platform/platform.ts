@@ -24,6 +24,8 @@ export interface Platform {
   /** Starts Steam if needed, then the game. Mods are only on for this one start. */
   launch(place: Place, modded: boolean, say: (step: string) => void): Promise<void>;
   isGameRunning(): Promise<boolean>;
+  /** Can the launcher replace itself where it is now? */
+  updatesItself(): boolean;
   /** Starts a downloaded launcher update. The launcher quits right after. */
   installUpdate(file: string): Promise<void>;
 }

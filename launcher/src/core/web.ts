@@ -5,11 +5,11 @@ export type Fetch = (url: string, init?: { headers?: Record<string, string>; sig
 const offline = () => new Problem("Can't reach the internet", "Check your connection and try again.");
 
 /** Downloads over https only, with a size limit. Never says anything about the person or the computer. */
-export async function download(fetch: Fetch, url: string, maxBytes: number, progress: (share: number) => void = () => {}): Promise<Uint8Array> {
+export async function download(fetch: Fetch, url: string, maxBytes: number, progress: (share: number) => void = () => {}, minutes = 10): Promise<Uint8Array> {
   if (!url.startsWith("https://")) throw new Problem("Unsafe download address");
   let response: Response;
   try {
-    response = await fetch(url, { headers: { "User-Agent": "BoplLauncher" }, signal: AbortSignal.timeout(10 * 60_000) });
+    response = await fetch(url, { headers: { "User-Agent": "BoplLauncher" }, signal: AbortSignal.timeout(minutes * 60_000) });
   } catch { throw offline(); }
   if (response.status === 404) throw new Problem("That download doesn't exist anymore", "The mod may have been taken down.");
   if (response.status === 403 || response.status === 429) throw new Problem("Too many downloads right now", "Wait a few minutes and try again.");

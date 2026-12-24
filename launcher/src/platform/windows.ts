@@ -54,6 +54,8 @@ export class Windows implements Platform {
     return out.toLowerCase().includes(GAME_EXE.toLowerCase());
   }
 
+  updatesItself() { return true; }
+
   async installUpdate(file: string): Promise<void> {
     await start(file, ["/S", "--force-run"]);
   }

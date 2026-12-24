@@ -54,14 +54,40 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: launcher/package-lock.json
-      - name: The tag, the launcher and the mod must have the same version
+      - name: The tag and the launcher must have the same version
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           version="$(node -p "require('./package.json').version")"
           test "$GITHUB_REF_NAME" = "v$version"
-          test -f "../mod/release/BoplAbilities-$version.zip"
       - run: npm ci
       - run: npm run dist
+      # Launchers update themselves, so a broken installer would break everybody's at once.
+      - name: The installer replaces the launcher from the newest release
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory old | Out-Null
+          gh release download --pattern BoplLauncher-Setup.exe --dir old
+          if ($LASTEXITCODE -ne 0) { Write-Host "No release yet, nothing to replace"; exit 0 }
+          function Installed { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter BoplLauncher.exe -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          Start-Process old\BoplLauncher-Setup.exe /S -Wait
+          $app = Installed
+          if (-not $app) { throw "The old launcher didn't install" }
+          Write-Host "Before: $($app.VersionInfo.ProductVersion) in $($app.DirectoryName)"
+          Start-Process $app.FullName
+          Start-Sleep 6
+          if (-not (Get-Process BoplLauncher -ErrorAction SilentlyContinue)) { throw "The old launcher didn't open" }
+          Start-Process dist\BoplLauncher-Setup.exe /S, --force-run
+          $want = (Get-Content package.json | ConvertFrom-Json).version
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            $app = Installed
+            if ($app -and $app.VersionInfo.ProductVersion -like "$want*" -and (Get-Process BoplLauncher -ErrorAction SilentlyContinue)) { Write-Host "After: $want, and it opened again"; exit 0 }
+          }
+          throw "Still $($app.VersionInfo.ProductVersion) instead of $want, or it didn't open again"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.file }}

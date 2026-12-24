@@ -20,6 +20,7 @@ export class Pretend implements Platform {
   }
   async prepare() { return false; }
   async isGameRunning() { return Date.now() < this.until; }
+  updatesItself() { return true; }
   async installUpdate(_file: string) {}
   async launch({ game }: Place, modded: boolean, say: (step: string) => void) {
     say("Opening Bopl Battle");

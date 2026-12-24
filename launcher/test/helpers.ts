@@ -64,7 +64,10 @@ export class FakePlatform implements Platform {
   async prepare() { return false; }
   async launch(_place: Place, modded: boolean) { this.launches.push(modded); await this.whilePlaying(); }
   async isGameRunning() { return this.running; }
-  async installUpdate(_file: string) {}
+  installs: string[] = [];
+  updatable = true;
+  updatesItself() { return this.updatable; }
+  async installUpdate(file: string) { this.installs.push(file); }
 }
 
 export interface World {

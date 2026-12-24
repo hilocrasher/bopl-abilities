@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readdir, writeFile } from "node:fs/promises";
+import { readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { sha256 } from "../src/core/files.ts";
+import type { Launcher } from "../src/core/launcher.ts";
 import { Problem } from "../src/core/problem.ts";
 import { loaderZip, makeZip, modZip, settingsFile, storePage, world } from "./helpers.ts";
 
@@ -265,4 +266,103 @@ test("two quick clicks run one after the other", async t => {
   assert.equal(v.mods[0]!.on, true);
   await w.launcher.selectProfile("main");
   assert.equal((await w.launcher.view()).mods[0]!.on, false);
+});
+
+/** A release page with a new launcher and a new BoplAbilities on it. */
+function publish(w: Awaited<ReturnType<typeof world>>, version: string) {
+  const at = `https://github.com/someone/bopl/releases/download/v${version}/`, app = makeZip({ launcher: version }), zip = modZip("BoplAbilities", version);
+  w.pages.set("https://api.github.com/repos/someone/bopl/releases?per_page=100", JSON.stringify([{ tag_name: `v${version}`, draft: false, prerelease: false, assets: [
+    { name: "BoplLauncher-Setup.exe", browser_download_url: `${at}BoplLauncher-Setup.exe`, digest: `sha256:${sha256(app)}` },
+    { name: `BoplAbilities-${version}.zip`, browser_download_url: `${at}BoplAbilities-${version}.zip`, digest: `sha256:${sha256(zip)}` }] }]));
+  w.pages.set(`${at}BoplLauncher-Setup.exe`, app);
+  w.pages.set(`${at}BoplAbilities-${version}.zip`, zip);
+  return { installer: `${at}BoplLauncher-Setup.exe`, mod: `${at}BoplAbilities-${version}.zip`, app };
+}
+const updates = async (l: Launcher) => (await l.view()).updates;
+
+test("updates arrive without a click", async t => {
+  const w = await world(t, { repo: "someone/bopl" }), data = path.join(w.dir, "one place");
+  const old = await w.another({ data });
+  publish(w, "0.5.0");
+  await old.autoUpdate();
+  assert.equal((await old.view()).mods[0]!.version, "0.5.0", "the mod is new right away");
+  assert.deepEqual(await updates(old), { launcher: "0.5.0", state: "ready", mods: [] });
+  assert.deepEqual(w.platform.installs, [], "the window decides when to install the launcher");
+  await old.updateLauncher();
+  assert.match(w.platform.installs[0]!, /0\.5\.0.BoplLauncher-Setup\.exe$/);
+  assert.equal((await updates(old)).state, "installing");
+
+  const fresh = await w.another({ data, version: "0.5.0" });
+  assert.equal((await fresh.view()).updated, true);
+  assert.equal(existsSync(path.join(data, "update/0.5.0")), false, "the download is thrown away");
+  await fresh.autoUpdate();
+  assert.deepEqual(await updates(fresh), { mods: [] });
+  assert.equal((await (await w.another({ data, version: "0.5.0" })).view()).updated, false, "says so only once");
+});
+
+test("an update that doesn't take is not tried over and over", async t => {
+  const w = await world(t, { repo: "someone/bopl" }), data = path.join(w.dir, "one place");
+  const first = await w.another({ data });
+  publish(w, "0.5.0");
+  await first.autoUpdate();
+  await first.updateLauncher();
+  const again = await w.another({ data }); // still the old version
+  await again.autoUpdate();
+  assert.deepEqual(await updates(again), { launcher: "0.5.0", mods: [] }, "now it's a button");
+  assert.equal((await again.view()).updated, false);
+  await again.updateLauncher();
+  assert.equal(w.platform.installs.length, 2, "which still works");
+  publish(w, "0.6.0");
+  const later = await w.another({ data });
+  await later.autoUpdate();
+  assert.equal((await updates(later)).state, "ready", "the next version gets its own chance");
+});
+
+test("a download from last time is used again, a bad one never", async t => {
+  const w = await world(t, { repo: "someone/bopl" }), data = path.join(w.dir, "one place"), { installer } = publish(w, "0.5.0");
+  await (await w.another({ data })).autoUpdate();
+  const next = await w.another({ data }), times = () => w.asked.filter(u => u === installer).length;
+  await next.autoUpdate();
+  assert.equal((await updates(next)).state, "ready");
+  assert.equal(times(), 1);
+  await writeFile(path.join(data, "update/0.5.0/BoplLauncher-Setup.exe"), "half a file");
+  await (await w.another({ data })).autoUpdate();
+  assert.equal(times(), 2);
+  w.pages.set(installer, "something else");
+  await rm(path.join(data, "update"), { recursive: true });
+  const bad = await w.another({ data });
+  await bad.autoUpdate();
+  assert.deepEqual(await updates(bad), { launcher: "0.5.0", mods: [] });
+  await assert.rejects(bad.updateLauncher(), /damaged/);
+  assert.deepEqual(w.platform.installs, []);
+});
+
+test("a launcher that can't replace itself leaves it to the person", async t => {
+  const w = await world(t, { repo: "someone/bopl" }), { installer } = publish(w, "0.5.0");
+  w.platform.updatable = false;
+  await w.launcher.autoUpdate();
+  assert.deepEqual(await updates(w.launcher), { launcher: "0.5.0", mods: [] });
+  assert.ok(!w.asked.includes(installer));
+});
+
+test("Play waits a moment for a new mod, but not for slow internet, and other mods stay put", async t => {
+  const w = await world(t, { repo: "someone/bopl", patience: 300 }), { mod } = publish(w, "0.5.0");
+  const v1 = modZip("Extra", "1.0.0"), v2 = modZip("Extra", "2.0.0");
+  storePage([{ id: "Someone-Extra", versions: [{ v: "1.0.0", zip: v1 }] }], w.pages);
+  await w.launcher.addFromStore("Someone-Extra", "1.0.0");
+  storePage([{ id: "Someone-Extra", versions: [{ v: "2.0.0", zip: v2 }, { v: "1.0.0", zip: v1 }] }], w.pages);
+  const checking = w.launcher.autoUpdate();
+  await w.launcher.play(true);
+  assert.equal(await w.read(DLL), "BoplAbilities 0.5.0");
+  await checking;
+  const { mods } = await w.launcher.view();
+  assert.equal(mods.find(m => m.id === "Someone-Extra")!.version, "1.0.0", "friends picked this version");
+
+  const slow = await world(t, { repo: "someone/bopl", patience: 100, fetch: async url => { if (url === mod) await new Promise(done => setTimeout(done, 1500)); const page = w.pages.get(url); return new Response(page as BodyInit, { status: page === undefined ? 404 : 200 }); } });
+  const late = slow.launcher.autoUpdate(), began = Date.now();
+  await slow.launcher.play(true);
+  assert.ok(Date.now() - began < 1200, "didn't wait for all of it");
+  assert.equal(await slow.read(DLL), "BoplAbilities 0.3.0");
+  await late;
+  assert.equal((await slow.launcher.view()).mods[0]!.version, "0.5.0", "ready for the next time");
 });

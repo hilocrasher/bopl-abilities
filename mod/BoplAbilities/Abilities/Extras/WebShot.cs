@@ -28,7 +28,7 @@ namespace BoplAbilities.Abilities.Extras
             Vec2 hand = body.position + Aim * ((Fix)1.7 * scale);
             // With the hand inside a platform it starts from the slime, and lands on that platform.
             if (Landing.InTheWay(hand, Fix.Zero, null) != null) hand = body.position;
-            WebBall.Throw(hand, Aim * Tuning.WebShot.Speed, scale, PlayerId);
+            WebBall.Throw(hand, Aim * Tuning.WebShot.Speed * Haste, scale, PlayerId);
             AudioManager.Get().Play("throwSmallItem");
         }
     }

@@ -134,7 +134,7 @@ namespace BoplAbilities.Abilities
             AudioManager.Get().Play("dash");
         }
 
-        private Fix DashSpeed => Tuning.Batons.DashSpeed * body.fixtrans.Scale;
+        private Fix DashSpeed => Tuning.Batons.DashSpeed * body.fixtrans.Scale * Haste;
 
         /// <summary>Flies at a steady speed. Gusts and holes still push it off course. Returns false if the ability ended.</summary>
         private bool Dashing(Fix dt)

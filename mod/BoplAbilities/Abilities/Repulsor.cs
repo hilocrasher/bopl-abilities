@@ -34,10 +34,10 @@ namespace BoplAbilities.Abilities
             Effects.LightSmoke(ray, Tuning.Repulsor.BlastWidth * scale);
             Effects.Shove(ray.Hit, ray.Direction, Tuning.Repulsor.PushSpeed * scale);
             HeldExplosion.Spawn(ray.End, Tuning.Repulsor.ExplosionSize * scale, PlayerId, Name);
-            KickBack();
+            if (!Repeating) KickBack();
 
             AudioManager.Get().Play("fireRaygun");
-            BeamView.Show(GetComponentInChildren<GloveView>().Palm, ray.Points, (float)scale, sprite);
+            BeamView.Show(GetComponentInChildren<GloveView>(true).Palm, ray.Points, (float)scale, sprite);
         }
 
         private void KickBack()

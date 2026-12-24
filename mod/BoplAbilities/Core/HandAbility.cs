@@ -63,7 +63,7 @@ namespace BoplAbilities.Core
                 if (!ButtonHeld) letGo = true;
                 bool ready = aiming >= WindUp;
                 if (FiresByItself && letGo && !ready) { Exit(); return; }
-                if (ready && (letGo || FiresByItself)) { Fired = true; Fire(); }
+                if (ready && (letGo || FiresByItself)) { Fired = true; Fire(); Encore.WentOff?.Invoke(this, body.position, Aim); }
             }
             else
             {
@@ -76,6 +76,28 @@ namespace BoplAbilities.Core
             if (!Fired && !physics.IsGrounded()) LimitSpeed(MaxAimingSpeed);
 
             if (Fired && sinceFired >= Recover) Exit();
+        }
+
+        /// <summary>True while it goes off for a second time, which must not move the player.</summary>
+        protected bool Repeating { get; private set; }
+
+        /// <summary>Goes off once more from any place, also when the player is a slime again by now.</summary>
+        internal void Again(Vec2 at, Vec2 aim)
+        {
+            Vec2 place = body.position, aimed = Aim;
+            Vector3 seen = transform.position;
+            body.position = at;
+            transform.position = (Vector3)at;
+            Aim = aim;
+            Repeating = true;
+            try { Fire(); }
+            finally
+            {
+                Repeating = false;
+                Aim = aimed;
+                transform.position = seen;
+                body.position = place;
+            }
         }
 
         private void LimitSpeed(Fix most)

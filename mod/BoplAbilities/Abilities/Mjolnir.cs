@@ -124,7 +124,10 @@ namespace BoplAbilities.Abilities
             Now = Phase.Fired;
             timer = Fix.Zero;
             Bolt.Fire(body.position, Aim, body.fixtrans.Scale, PlayerId, gameObject.GetInstanceID(), sprite);
+            Encore.WentOff?.Invoke(this, body.position, Aim);
         }
+
+        internal void Again(Vec2 at, Vec2 aim) => Bolt.Fire(at, aim, body.fixtrans.Scale, PlayerId, gameObject.GetInstanceID(), sprite);
     }
 
     /// <summary>

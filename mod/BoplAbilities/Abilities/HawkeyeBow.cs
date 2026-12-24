@@ -20,6 +20,7 @@ namespace BoplAbilities.Abilities
         private static readonly BoplBody[] Arrows = new BoplBody[3];
         private readonly List<FlammableSmoke> clouds = new List<FlammableSmoke>();
         private int shots;
+        private Tip last;
 
         /// <summary>The bow that is firing right now. New arrows read it as they come to life.</summary>
         internal static HawkeyeBow? Firing { get; private set; }
@@ -64,13 +65,15 @@ namespace BoplAbilities.Abilities
             private static void Prefix(BowTransform __instance, ref BoplBody ___Arrow)
             {
                 Firing = __instance.GetComponent<HawkeyeBow>();
-                if (Firing != null) ___Arrow = Arrows[(int)Firing.Next];
+                if (Firing == null) return;
+                if (!Encore.Repeating) Firing.last = Firing.Next;
+                ___Arrow = Arrows[(int)Firing.last];
             }
 
-            private static void Postfix()
+            private static void Postfix(BowTransform __instance)
             {
-                if (Firing != null) Firing.NextArrow();
                 Firing = null;
+                if (!Encore.Repeating && __instance.TryGetComponent(out HawkeyeBow bow)) bow.NextArrow();
             }
         }
     }

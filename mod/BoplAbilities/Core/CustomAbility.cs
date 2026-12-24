@@ -27,7 +27,9 @@ namespace BoplAbilities.Core
         protected Player player = null!;
 
         /// <summary>Where the player is aiming. Never zero.</summary>
-        internal Vec2 Aim { get; private set; }
+        internal Vec2 Aim { get; private protected set; }
+        /// <summary>How many times as fast as usual, for a mod that changes single abilities.</summary>
+        internal Fix Haste = Fix.One;
 
         protected int PlayerId => info.playerId;
         protected bool ButtonHeld => player.AbilityButtonIsDown(info.AbilityButtonUsedIndex012);

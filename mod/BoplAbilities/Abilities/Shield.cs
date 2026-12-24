@@ -42,6 +42,7 @@ namespace BoplAbilities.Abilities
 
         internal Phase Now { get; private set; }
         internal Vec2 Aim { get; private set; }
+        internal Fix Haste = Fix.One;
         internal int BouncesLeft => bouncesLeft;
         internal int PlayerId => info.playerId;
         /// <summary>0 to 1 while aiming. It launches by itself at 1.</summary>
@@ -170,7 +171,7 @@ namespace BoplAbilities.Abilities
             Now = Phase.Flying;
             timer = Fix.Zero;
             Physics.gravityScale = Fix.Zero;
-            body.velocity = lastVelocity = Aim * Tuning.Shield.Speed;
+            body.velocity = lastVelocity = Aim * Tuning.Shield.Speed * Haste;
             body.angularVelocity = (Aim.x >= 0L ? -Fix.One : Fix.One) * Tuning.Shield.Spin;
             touched = false;
             AudioManager.Get().Play("rollRelease");
@@ -207,7 +208,7 @@ namespace BoplAbilities.Abilities
                     bouncesLeft--;
                     ticksSinceBounce = 0;
                     timer = Fix.Zero;
-                    body.velocity *= Tuning.Shield.Speed / speed;
+                    body.velocity *= Tuning.Shield.Speed * Haste / speed;
                 }
             }
             lastVelocity = body.velocity;
@@ -230,8 +231,8 @@ namespace BoplAbilities.Abilities
 
             Vec2 way = Home - body.position;
             Fix distance = Vec2.Magnitude(way);
-            if (distance <= Tuning.Shield.ReturnSpeed * dt * (Fix)1.5 || timer > LongestReturn) { TurnBack(landed: !lostGround); return; }
-            body.velocity += (way * (Tuning.Shield.ReturnSpeed / distance) - body.velocity) * Turning;
+            if (distance <= Tuning.Shield.ReturnSpeed * Haste * dt * (Fix)1.5 || timer > LongestReturn) { TurnBack(landed: !lostGround); return; }
+            body.velocity += (way * (Tuning.Shield.ReturnSpeed * Haste / distance) - body.velocity) * Turning;
         }
 
         /// <summary>A Magnet Gun let go of it. It flies like a Rock now, still deadly, and doesn't come back.</summary>

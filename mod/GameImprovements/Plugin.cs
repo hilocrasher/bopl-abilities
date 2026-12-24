@@ -36,6 +36,7 @@ namespace GameImprovements
             Note.Install();
             if (Options.Remember) Memory.Install(harmony);
             if (Options.Feed) Feed.Install(harmony);
+            if (Options.Hurry && Options.Bots) Hurry.Install();
             if (Options.Graphics) Picture.Install(harmony);
             if (Options.Mouse)
             {

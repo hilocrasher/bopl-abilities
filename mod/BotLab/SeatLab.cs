@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GameImprovements.Bots;
@@ -91,7 +92,18 @@ namespace GameImprovements.BotLab
             BotLab.Say($"match: {players.Count} players, {BotMatch.Brains.Count()} bots, scene {SceneManager.GetActiveScene().name}");
             foreach (Player p in players) BotLab.Say($"  P{p.Id} team {p.Team} local {p.IsLocalPlayer} keyboard {p.UsesKeyboardAndMouse} bot {(BotMatch.Of(p) is { } b ? b.Level.Name + " " + b.Persona.Name : "no")} kit {string.Join(", ", p.Abilities.Select(a => a.name))}");
             yield return Shoot("match");
-            for (float t = 0f; t < 25f && !GameSessionHandler.HasGameEnded(); t += 0.25f) yield return new WaitForSecondsRealtime(0.25f);
+            if (BotLab.Order("out", "") != "") { var me = FindObjectsOfType<SlimeController>().First(x => x.playerNumber == players[0].Id); me.GetComponent<PlayerCollision>().killPlayer(2, false, true, CauseOfDeath.Other); }
+            var pace = new Dictionary<bool, (double ticks, float time)>();
+            for (float t = 0f; t < 25f && !GameSessionHandler.HasGameEnded(); t += 0.25f)
+            {
+                bool fast = Extras.Hurry.On;
+                double from = Updater.SimulationTicks;
+                float began = Time.realtimeSinceStartup;
+                yield return new WaitForSecondsRealtime(0.25f);
+                pace.TryGetValue(fast, out var sum);
+                pace[fast] = (sum.ticks + Updater.SimulationTicks - from, sum.time + Time.realtimeSinceStartup - began);
+            }
+            foreach (var one in pace) BotLab.Say($"fast forward {one.Key}: {one.Value.ticks / one.Value.time:0} ticks per second for {one.Value.time:0.0} s");
             yield return new WaitForSecondsRealtime(4f);
             yield return Shoot("between");
             BotLab.Say($"round over {GameSessionHandler.HasGameEnded()}, wins {string.Join(" ", players.Select(p => p.GamesWon))}");

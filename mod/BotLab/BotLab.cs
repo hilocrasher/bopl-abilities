@@ -67,6 +67,7 @@ namespace GameImprovements.BotLab
         internal static void Finish()
         {
             foreach (string line in Extras.Feed.Told) Say("feed " + line);
+            Say($"fast forward {Extras.Hurry.Times} times, time now runs at {Time.timeScale}x");
             CharacterSelectHandler_online.CheckForMods();
             Say("public matchmaking " + (CharacterSelectHandler_online.hasMods ? "stays off" : "IS ON"));
             Rounds.Report();

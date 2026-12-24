@@ -70,7 +70,7 @@ Also check:
 | What | Auto | You |
 |---|---|---|
 | Hold to aim, let go to launch. It launches by itself after 1.5 seconds | Pass | |
-| Up to 4 bounces, then it flies back through terrain | Pass | |
+| Up to 2 bounces, then it flies back through terrain | Pass | |
 | Touching an enemy kills them, and I fly on | Pass | |
 | The platform moved: I return to its new place | Pass | |
 | The platform is gone: I turn back where the flight ends | Pass | |
@@ -313,6 +313,23 @@ These need two computers. My tests only cover the parts one Mac can check.
 | A match that comes apart shows **This match is out of sync** | Logic checked, not a real match | |
 | Public matchmaking stays blocked | Not checked | |
 | A full match, Mac against Windows, with every ability | Not possible here | |
+
+## Ability Workshop
+
+| What should happen | Auto | You |
+|---|---|---|
+| Winning a round pays 3 coins, anything else 2 | Pass | |
+| **Tab**, Y on a controller or the button opens the workshop, for the winner too | Pass | |
+| Buying a part puts it on, taking it off is free, at most two on one ability | Pass | |
+| Typing a name works, and Escape only ends the typing | Pass | |
+| Swapping an ability, saving and using a build | Pass | |
+| A changed ability has a ring in its color in the round | Pass | |
+| Every part works on every ability it fits, alone and in pairs | Pass: 218 single cases played twice with the same result, 459 pairs | |
+| Bots wear parts and buy new ones | Pass | |
+| Coins and parts are still there after a restart | Files checked | |
+| Online: both see what the other built, and the round starts when both are ready | Pretend lobbies only, not a real one | |
+| Online: one of you doesn't have the mod, so parts are off for both | Pretend lobbies only, not a real one | |
+| A full online match with parts that stays in sync | Not possible here | |
 
 ## Launcher on the Mac
 

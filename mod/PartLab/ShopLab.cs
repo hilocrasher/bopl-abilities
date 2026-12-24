@@ -180,6 +180,13 @@ namespace AbilityWorkshop.PartLab
             while (Over && Time.realtimeSinceStartup < until) yield return null;
             Check(!Over, "A starts the next round");
             yield return Wait(1.2f);
+            // What a restart of the game does: forget everything and read the file.
+            string Pocket(Wallet w) => $"{w.Coins} coins, {string.Join("+", PartInfo.All.Where(i => w.Owns(i.Part)).Select(i => i.Part))}, {Build.Write(w.Active)}";
+            first.Keep(first.For("Bow"));
+            string before = Pocket(Wallet.Of(0));
+            ((System.Collections.IDictionary)AccessTools.Field(typeof(Wallet), "all").GetValue(null)).Clear();
+            AccessTools.Field(typeof(Wallet), "read").SetValue(null, false);
+            Check(Wallet.Of(0) != first && Pocket(Wallet.Of(0)) == before && Wallet.Of(0).Saved.Count == 1 && Wallet.Of(0).Saved[0].Name == "Wasp 7", "still there after a restart: " + Pocket(Wallet.Of(0)));
             Check(Foe.Abilities.Sum(a => BotParts.For(Foe, a.name).Parts.Length) >= mine, "the bot kept its parts: " + (Slime(Foe) == null ? "(already gone)" : Worn(Foe)));
         }
 

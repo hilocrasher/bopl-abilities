@@ -97,21 +97,21 @@ namespace BoplAbilities.Core
             Repulsor.WhiteHoleBend = Number(file, r, "WhiteHoleBend", 0.5f, 0f, 5f, "How strongly white holes push the end of the blast away.");
 
             const string s = "Shield";
-            Shield.Cooldown = Number(file, s, "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again. Starts when you turn back.");
-            Shield.Speed = Number(file, s, "Speed", 42f, 5f, 200f, "How fast it flies out.");
+            Shield.Cooldown = Number(file, s, "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again. Starts when you turn back.");
+            Shield.Speed = Number(file, s, "Speed", 38f, 5f, 200f, "How fast it flies out.");
             Shield.FlightTime = Number(file, s, "FlightTime", 0.5f, 0.1f, 5f, "Seconds it flies before turning around. Every bounce starts this again.");
             Shield.Bounces = file.Bind(s, "Bounces", 2, new ConfigDescription("How often it bounces before it flies back.", new AcceptableValueRange<int>(0, 20))).Value;
-            Shield.ReturnSpeed = Number(file, s, "ReturnSpeed", 60f, 5f, 200f, "How fast it flies back.");
-            Shield.LongestAim = Number(file, s, "LongestAim", 1f, 0.1f, 10f, "Seconds you can hold it before it launches by itself. Nothing can shoot you while you hold it.");
+            Shield.ReturnSpeed = Number(file, s, "ReturnSpeed", 50f, 5f, 200f, "How fast it flies back.");
+            Shield.LongestAim = Number(file, s, "LongestAim", 0.8f, 0.1f, 10f, "Seconds you can hold it before it launches by itself. Nothing can shoot you while you hold it.");
             Shield.ThrownTime = Number(file, s, "ThrownTime", 1.5f, 0.1f, 10f, "Seconds you stay a shield after a Magnet Gun throws you.");
 
             const string b = "Batons";
             Batons.Cooldown = Number(file, b, "Cooldown", 4f, 0f, 60f, "Seconds before it can be used again.");
             Batons.WindUp = Number(file, b, "WindUp", 0.07f, 0f, 2f, "Seconds between pressing the button and dashing.");
-            Batons.DashSpeed = Number(file, b, "DashSpeed", 60f, 5f, 200f, "How fast you dash.");
+            Batons.DashSpeed = Number(file, b, "DashSpeed", 55f, 5f, 200f, "How fast you dash.");
             Batons.DashTime = Number(file, b, "DashTime", 0.2f, 0.05f, 2f, "Seconds the dash lasts.");
             Batons.EndSpeed = Number(file, b, "EndSpeed", 20f, 0f, 200f, "The speed you have left after the dash.");
-            Batons.Reach = Number(file, b, "Reach", 3.6f, 1f, 20f, "How far the baton reaches from the middle of the slime. A slime is about 2.7 wide.");
+            Batons.Reach = Number(file, b, "Reach", 3.4f, 1f, 20f, "How far the baton reaches from the middle of the slime. A slime is about 2.7 wide.");
             Batons.SwingTime = Number(file, b, "SwingTime", 0.18f, 0.02f, 2f, "Seconds the swing takes. Only the swing kills.");
             Batons.PushSpeed = Number(file, b, "PushSpeed", 80f, 0f, 200f, "How fast a Rock or Shield flies off when you hit it. Slower than your dash and you run into it.");
             Batons.Recover = Number(file, b, "Recover", 0.3f, 0f, 2f, "Seconds after the dash before you are a normal slime again.");

@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from "node:fs";
+import { accessSync, constants, existsSync, realpathSync } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -156,14 +156,20 @@ export class Mac implements Platform {
     return { file, before: [], env: wrapperEnv(wine.home, options) };
   }
 
+  private readonly app = path.resolve(process.execPath, "../../..");
+
+  /** Not when it runs straight from the download, or from a folder this person can't change. */
+  updatesItself(): boolean {
+    if (!this.app.endsWith(".app") || this.app.startsWith("/Volumes/") || this.app.includes("/AppTranslocation/")) return false;
+    try { accessSync(path.dirname(this.app), constants.W_OK); return true; } catch { return false; }
+  }
+
   /** Swaps the app for the new one once this launcher has quit, then opens it again. */
   async installUpdate(file: string): Promise<void> {
-    const app = path.resolve(process.execPath, "../../..");
-    const movable = app.endsWith(".app") && !app.startsWith("/Volumes/") && !app.includes("/AppTranslocation/");
-    if (!movable) { await start("/usr/bin/open", [file]); return; }
+    if (!this.updatesItself()) { await start("/usr/bin/open", [file]); return; }
     const script = path.join(path.dirname(file), "update.sh");
     await writeFile(script, updateScript, { mode: 0o700 });
-    await start("/bin/bash", [script, String(process.pid), file, app]);
+    await start("/bin/bash", [script, String(process.pid), file, this.app]);
   }
 }
 

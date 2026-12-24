@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { open as openFile, readFile, readdir, stat } from "node:fs/promises";
+import { open as openFile, readFile, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import type { Place, Platform } from "../platform/platform.ts";
 import { sleep } from "../platform/platform.ts";
@@ -11,15 +11,24 @@ import { Library } from "./library.ts";
 import { installLoader, keepLoaderOff, LOADER, loaderState, removeLoader } from "./loader.ts";
 import { applyMods, isLoaderPackage, type Mod, openPackage, OUR_MOD, placeFiles, removeStranger, strangers } from "./mods.ts";
 import { gameIsOpen, Problem } from "./problem.ts";
-import { Releases } from "./releases.ts";
+import { installerName, Releases } from "./releases.ts";
 import { type StoreMod, Thunderstore } from "./thunderstore.ts";
 import { download, type Fetch, isNewer } from "./web.ts";
 
 export interface Profile { id: string; name: string; mods: Mod[]; changes: Changes }
-interface Saved { place?: Place; active: string; profiles: Profile[] }
+interface Saved {
+  place?: Place; active: string; profiles: Profile[];
+  /** The launcher version that was being installed when the app last quit. */
+  installing?: string;
+}
 
 export interface ModView extends Mod { name: string; about: string; icon?: string; missing: boolean; settings?: string }
-export interface Updates { launcher?: string; mods: { id: string; to: string }[] }
+export interface Updates {
+  launcher?: string;
+  /** How far the launcher is with updating itself. Without this it's up to the person. */
+  state?: "getting" | "ready" | "installing";
+  mods: { id: string; to: string }[];
+}
 export type Outcome = "" | "loaded" | "not loaded";
 
 export interface View {
@@ -35,6 +44,8 @@ export interface View {
   strangers: string[];
   configs: string[];
   updates: Updates;
+  /** This is the first start after the launcher updated. */
+  updated: boolean;
   outcome: Outcome;
 }
 
@@ -49,6 +60,8 @@ export interface Options {
   loaderChecksum?: string;
   say?: (step: string, share?: number) => void;
   changed?: () => void;
+  /** How long Play waits for a running update check, in milliseconds. */
+  patience?: number;
 }
 
 const PROFILE_NOTE = "BepInEx/launcher-profile.json";
@@ -64,6 +77,9 @@ export class Launcher {
   private readonly backups: Backups;
   private saved: Saved = { active: "main", profiles: [] };
   private updates: Updates = { mods: [] };
+  private updated = false;
+  private checking: Promise<void> | undefined;
+  private download: { version: string; file: string } | undefined;
   private outcome: Outcome = "";
   private running = false;
   private line: Promise<unknown> = Promise.resolve();
@@ -101,6 +117,7 @@ export class Launcher {
     return this.queue(async () => {
       const saved = await readJson<Saved>(path.join(this.o.data, "launcher.json"));
       if (saved && Array.isArray(saved.profiles) && saved.profiles.length > 0) this.saved = saved;
+      await this.afterUpdate();
       const ours = await this.addBundled();
       if (this.saved.profiles.length === 0) this.saved.profiles = [{ id: "main", name: "My mods", mods: ours ? [ours] : [], changes: {} }];
       if (!this.saved.place || !isGameFolder(this.saved.place.game)) await this.look();
@@ -152,7 +169,7 @@ export class Launcher {
       platform: this.o.platform.kind, version: this.o.version, ...(game ? { game } : {}), ...(place?.wine ? { wine: place.wine.name } : {}),
       loaderInstalled: game ? (await loaderState(game)).installed : false,
       running: this.running, profile: this.profile.id, profiles: profiles.map(({ id, name }) => ({ id, name })),
-      mods, strangers: game ? (await strangers(game)).filter(name => !this.willReplace(name)) : [], configs: game ? await this.configFiles(game) : [], updates: this.updates, outcome: this.outcome,
+      mods, strangers: game ? (await strangers(game)).filter(name => !this.willReplace(name)) : [], configs: game ? await this.configFiles(game) : [], updates: this.updates, updated: this.updated, outcome: this.outcome,
     };
   }
 
@@ -352,7 +369,16 @@ export class Launcher {
 
   // ---- playing
 
-  play = (modded: boolean) => this.queue(async () => {
+  play = async (modded: boolean): Promise<void> => {
+    if (modded && this.checking) {
+      // Friends need the same version, so a new one gets a moment to arrive. Slow internet doesn't stop anybody from playing.
+      this.say("Checking for updates");
+      await Promise.race([this.checking, sleep(this.o.patience ?? 8000)]);
+    }
+    await this.queue(() => this.start(modded));
+  };
+
+  private async start(modded: boolean): Promise<void> {
     const game = this.game, { platform } = this.o;
     if (await platform.isGameRunning()) throw gameIsOpen();
     this.outcome = "";
@@ -374,7 +400,7 @@ export class Launcher {
     this.running = true;
     if (modded) void this.watchLoading(game, began);
     void this.watchClosing();
-  });
+  }
 
   private async ensureLoader(game: string): Promise<void> {
     const { installed, current } = await loaderState(game);
@@ -465,8 +491,59 @@ export class Launcher {
       if (newest && isNewer(newest, mod.version)) found.push({ id: mod.id, to: newest });
     }
     if (this.profile.id !== profile) return;
-    this.updates = { ...(launcher ? { launcher: launcher.version } : {}), mods: found };
+    const { state } = this.updates;
+    this.updates = { ...(launcher ? { launcher: launcher.version, ...(state && launcher.version === this.updates.launcher ? { state } : {}) } : {}), mods: found };
     this.o.changed?.();
+  }
+
+  /**
+   * Checks for updates and gets them without anybody asking: BoplAbilities right away, and the launcher as far as
+   * a checked download. The window installs that once nobody is in the middle of something. Other mods only change
+   * when somebody says so, because friends picked those versions. Whatever goes wrong here, playing still works.
+   */
+  autoUpdate(): Promise<void> {
+    this.checking ??= this.updateOurs().catch(() => {}).finally(() => { this.checking = undefined; });
+    return this.checking.then(() => this.fetchAhead());
+  }
+
+  private async updateOurs(): Promise<void> {
+    await this.checkUpdates();
+    const update = this.updates.mods.find(u => u.id === OUR_MOD), old = this.profile.mods.find(m => m.id === OUR_MOD);
+    if (!update || !old) return;
+    const mod = await this.library.get({ ...old, version: update.to, sha256: "" });
+    await this.queue(async () => {
+      const now = this.profile.mods.find(m => m.id === OUR_MOD);
+      if (now?.source === "ours" && isNewer(mod.version, now.version)) await this.put(mod);
+    });
+    this.o.changed?.();
+  }
+
+  private async fetchAhead(): Promise<void> {
+    const { launcher, state } = this.updates;
+    // One that didn't work last time isn't tried again by itself, or the launcher would never stay open.
+    if (!launcher || state || launcher === this.saved.installing || !this.o.platform.updatesItself()) return;
+    const mark = (next: Updates["state"]) => {
+      const { state: _, ...rest } = this.updates;
+      this.updates = next ? { ...rest, state: next } : rest;
+      this.o.changed?.();
+    };
+    mark("getting");
+    try {
+      this.download = await this.fetchLauncher(() => {});
+      mark("ready");
+    } catch { mark(undefined); }
+  }
+
+  /** Runs when the app starts: did an update just finish? Old downloads are thrown away. */
+  private async afterUpdate(): Promise<void> {
+    if (this.saved.installing && !isNewer(this.saved.installing, this.o.version)) {
+      this.updated = true;
+      delete this.saved.installing;
+    }
+    const folder = path.join(this.o.data, "update");
+    for (const name of await readdir(folder).catch(() => [])) {
+      if (!/^\d+\.\d+\.\d+$/.test(name) || !isNewer(name, this.o.version)) await rm(path.join(folder, name), { recursive: true, force: true }).catch(() => {});
+    }
   }
 
   updateMods = async () => {
@@ -478,18 +555,31 @@ export class Launcher {
     }
   };
 
-  /** Downloads the new launcher and starts it installing. The caller quits the app afterwards. */
+  /** Installs the new launcher, and downloads it first if that hasn't happened yet. The caller quits the app afterwards. */
   updateLauncher = () => this.queue(async () => {
+    const { state: _, ...rest } = this.updates;
+    this.updates = rest; // if this doesn't work, the button comes back
+    const ready = this.download ?? (await this.fetchLauncher(share => this.say("Downloading the update", share)));
+    this.download = undefined;
+    this.saved.installing = ready.version;
+    await this.save();
+    await this.o.platform.installUpdate(ready.file);
+    this.updates = { ...rest, state: "installing" };
+  });
+
+  private async fetchLauncher(progress: (share: number) => void): Promise<{ version: string; file: string }> {
     const asset = await this.releases.newerLauncher(this.o.version, this.o.platform.kind);
     if (!asset) throw new Problem("You already have the newest launcher");
     if (!asset.sha256) throw new Problem("This update can't be checked", "Download it from the website instead.");
-    this.say("Downloading the update", 0);
-    const bytes = await download(this.o.fetch, asset.url, 600 * 1024 * 1024, share => this.say("Downloading the update", share));
+    const { version } = asset, file = path.join(this.o.data, "update", version, installerName[this.o.platform.kind]);
+    const have = await readFile(file).catch(() => undefined); // from last time, if the app was closed before it could install
+    if (have && sha256(have) === asset.sha256) return { version, file };
+    progress(0);
+    const bytes = await download(this.o.fetch, asset.url, 600 * 1024 * 1024, progress, 60);
     if (sha256(bytes) !== asset.sha256) throw new Problem("The update is damaged", "Try again.");
-    const file = path.join(this.o.data, "update", this.o.platform.kind === "windows" ? "BoplLauncher-Setup.exe" : "BoplLauncher.dmg");
     await writeSafely(file, bytes);
-    await this.o.platform.installUpdate(file);
-  });
+    return { version, file };
+  }
 }
 
 /** Changes one line and leaves the rest of the file alone. */

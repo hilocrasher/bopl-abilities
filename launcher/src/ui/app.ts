@@ -81,13 +81,17 @@ function draw() {
   $("profile").replaceChildren(...view.profiles.map(p => el("option", { value: p.id, selected: p.id === view!.profile }, p.name)));
   $("notices").replaceChildren(...notices(view));
   $("list").replaceChildren(...mods.map(card));
+  // Nobody is in the middle of something, so this is a good moment to restart with the new version.
+  if (view.updates.state === "ready" && !running && !busy && !$<HTMLDialogElement>("dialog").open) void work("Updating the launcher", () => ask("updateLauncher"));
 }
 
 function notices({ updates, strangers, outcome, running, mods }: View): Node[] {
   const list: Node[] = [];
   const note = (words: string, help: string, bad: boolean, ...actions: Node[]) => list.push(el("div", { className: `card notice${bad ? " bad" : ""}` }, el("div", { className: "words" }, el("strong", {}, words), help ? el("p", {}, help) : ""), ...actions));
   if (running && outcome === "not loaded") note("Your mods didn't load", "Close the game and press Play modded again. If it stays like this, look at the log.", true, button("Log", openLog));
-  if (updates.launcher) note(`Launcher ${updates.launcher} is out`, "", false, button("Update", () => void work("Getting the update", () => ask("updateLauncher")), "main"));
+  if (updates.launcher && updates.state === "getting") note(`Getting launcher ${updates.launcher}`, "You can play in the meantime.", false);
+  else if (updates.launcher && updates.state === "ready") note(`Launcher ${updates.launcher} is ready`, running ? "It updates after you close the game." : "", false);
+  else if (updates.launcher && !updates.state) note(`Launcher ${updates.launcher} is out`, "", false, button("Update", () => void work("Getting the update", () => ask("updateLauncher")), "main"));
   if (updates.mods.length > 0) {
     const names = updates.mods.map(u => `${mods.find(m => m.id === u.id)?.name ?? u.id} ${u.to}`);
     note(names.length === 1 ? `${names[0]} is out` : `${names.length} mod updates`, "Friends need the same version.", false, button("Update", () => void work("Updating", () => ask("updateMods")), "main"));
@@ -273,6 +277,7 @@ $("openSettings").onclick = openSettings;
 $("profileMenu").onclick = openProfile;
 $("closeDialog").onclick = close;
 $("profile").onchange = e => void quick("selectProfile", (e.target as HTMLSelectElement).value);
+$("dialog").addEventListener("close", draw);
 $("dialog").addEventListener("click", e => { if (e.target === e.currentTarget) close(); });
 window.launcher.onChanged(() => { if (!busy) void load(); });
 window.launcher.onStep((step, share) => { if (busy) { busy = share ? `${step} ${Math.round(share * 100)}%` : step; $("status").textContent = busy; } });
@@ -291,4 +296,4 @@ document.addEventListener("pointermove", ({ clientX, clientY }) => {
   $("slime").style.setProperty("--look-y", `${(y / far) * reach}px`);
 });
 
-void load();
+void load().then(() => { if (view?.updated) toast(`Updated to ${view.version}`); });

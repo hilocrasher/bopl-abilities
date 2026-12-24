@@ -36,6 +36,8 @@ const start = async () => {
     changed: () => send("changed"),
   });
 
+  const update = () => { if (!process.env.BOPL_OFFLINE) void launcher.autoUpdate(); };
+
   /** Everything the window may ask for. Nothing else gets through. */
   const calls = {
     view: () => launcher.view(),
@@ -56,7 +58,7 @@ const start = async () => {
     removeMod: (id: unknown) => launcher.removeMod(String(id)),
     removeStranger: (name: unknown) => launcher.removeStranger(String(name)),
     newProfile: (name: unknown) => launcher.newProfile(String(name)),
-    selectProfile: (id: unknown) => launcher.selectProfile(String(id)),
+    selectProfile: async (id: unknown) => { await launcher.selectProfile(String(id)); update(); },
     renameProfile: (name: unknown) => launcher.renameProfile(String(name)),
     deleteProfile: () => launcher.deleteProfile(),
     copyCode: async () => copy(await launcher.copyCode()),
@@ -88,7 +90,8 @@ const start = async () => {
 
   await launcher.open().catch(error => console.error(error));
   open();
-  if (!process.env.BOPL_OFFLINE) void launcher.checkUpdates();
+  update();
+  setInterval(update, 30 * 60_000);
   setInterval(() => void launcher.refresh(), 5000);
 };
 

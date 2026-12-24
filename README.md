@@ -10,6 +10,8 @@ Everyone needs their own copy of Bopl Battle on Steam.
 2. Press **Paste friend code**. It sets up the same mods and settings your friend has.
 3. Press the slime.
 
+The launcher updates itself and BoplAbilities when you open it, so everyone who just opened it has the same version. Other mods only update when you press **Update**.
+
 Then invite each other from the game's online menu. Everyone presses the slime **before** accepting an invite, because starting the game from Steam always gives the normal game without mods.
 
 Public matchmaking stays off while mods are on.
@@ -49,7 +51,7 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 - `art/`: every drawing, as code.
 - [INTERACTIONS.md](INTERACTIONS.md): how the game's systems work and what each ability does with them.
 
-To release: build the mod, run `npm run pack:mod` in `launcher/`, use the same version in `launcher/package.json`, commit, and push a tag like `v0.4.0`.
+To release: if the mod changed, build it and run `npm run pack:mod` in `launcher/`. Then raise the version in `launcher/package.json`, commit, and push a tag with that version, like `v0.4.1`. Everyone's launcher installs a release by itself, so test it first.
 
 Never commit the game's own files.
 

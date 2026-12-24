@@ -97,3 +97,37 @@ test("the window can't be tricked into doing anything else", async t => {
   assert.equal((await page.evaluate(() => (window as unknown as Bridge).launcher.call("settings", "../../../secret.cfg"))).ok, false);
   assert.equal(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require), "undefined");
 });
+
+test("a finished update waits until nobody is busy, then installs once", async t => {
+  const { app, page } = await open(t);
+  // Answers like the real launcher, except that a new version is ready.
+  await app.evaluate(({ ipcMain, BrowserWindow }) => {
+    const box = globalThis as unknown as { asked: string[]; running: boolean; state: string | undefined };
+    Object.assign(box, { asked: [], running: true, state: "ready" });
+    ipcMain.removeHandler("call");
+    ipcMain.handle("call", (_, name: string) => {
+      box.asked.push(name);
+      if (name === "updateLauncher") box.state = "installing";
+      const updates = { launcher: "9.0.0", mods: [], ...(box.state ? { state: box.state } : {}) };
+      return { ok: true, value: name === "view" ? { platform: "windows", version: "0.4.0", game: "C:\\Bopl Battle", loaderInstalled: true, running: box.running, profile: "main", profiles: [{ id: "main", name: "My mods" }], mods: [], strangers: [], configs: [], updates, updated: false, outcome: "" } : undefined };
+    });
+    BrowserWindow.getAllWindows()[0]!.webContents.send("changed");
+  });
+  const installs = () => app.evaluate(() => (globalThis as unknown as { asked: string[] }).asked.filter(a => a === "updateLauncher").length);
+  const change = (now: object) => app.evaluate(({ BrowserWindow }, next) => { Object.assign(globalThis, next); BrowserWindow.getAllWindows()[0]!.webContents.send("changed"); }, now);
+  await page.waitForFunction(() => /after you close the game/.test(document.getElementById("notices")!.textContent!));
+  await shot(page, "9-update-waits");
+  assert.equal(await installs(), 0, "not while playing");
+  await page.click("#openSettings");
+  await change({ running: false });
+  await page.waitForFunction(() => document.getElementById("slimeLabel")!.textContent === "Play modded");
+  assert.equal(await installs(), 0, "not while a dialog is open");
+  await page.click("#closeDialog");
+  await page.waitForFunction(() => document.getElementById("notices")!.textContent === "");
+  await change({});
+  await page.waitForTimeout(300);
+  assert.equal(await installs(), 1, "exactly once");
+  await change({ state: "getting" });
+  await page.waitForFunction(() => /Getting launcher 9\.0\.0/.test(document.getElementById("notices")!.textContent!));
+  await shot(page, "10-update-getting");
+});

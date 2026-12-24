@@ -1,0 +1,91 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using GameImprovements.Bots;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace GameImprovements.BotLab
+{
+    /// <summary>Looks at the local character select: its layout, and later the bot seats on it.</summary>
+    internal sealed class SeatLab : MonoBehaviour
+    {
+        private int photo;
+
+        private IEnumerator Start()
+        {
+            Application.runInBackground = true;
+            yield return new WaitForSecondsRealtime(1f);
+            SceneManager.LoadScene("CharacterSelect");
+            yield return new WaitForSecondsRealtime(2.5f);
+            CharacterSelectBox[] boxes = FindObjectOfType<CharacterSelectHandler>().characterSelectBoxes;
+            yield return Shoot("empty");
+            boxes[0].UseskeyboardMouse = true;
+            CharacterSelectBox.keyboardMouseIsOccupied = true;
+            boxes[0].OnEnterSelect();
+            Click(boxes[1], "add bot"); Click(boxes[2], "add bot"); Click(boxes[3], "add bot");
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Shoot("arriving");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Click(boxes[2], "bot level"); Click(boxes[3], "bot level"); Click(boxes[3], "bot level"); Click(boxes[2], "next team"); Click(boxes[1], "bot ability");
+            yield return new WaitForSecondsRealtime(1f);
+            Say(boxes);
+            yield return Shoot("bots");
+            Click(boxes[2], "remove bot");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Say(boxes);
+            yield return Shoot("removed");
+            Click(boxes[2], "add bot");
+            boxes[0].OnEnterReady();
+            yield return new WaitForSecondsRealtime(1.2f);
+            Say(boxes);
+            yield return Shoot("allready");
+            CharacterSelectHandler.TryStartGame();
+            yield return new WaitForSecondsRealtime(4f);
+            var players = PlayerHandler.Get().PlayerList();
+            BotLab.Say($"match: {players.Count} players, {BotMatch.Brains.Count()} bots, scene {SceneManager.GetActiveScene().name}");
+            foreach (Player p in players) BotLab.Say($"  P{p.Id} team {p.Team} local {p.IsLocalPlayer} keyboard {p.UsesKeyboardAndMouse} bot {(BotMatch.Of(p) is { } b ? b.Level.Name + " " + b.Persona.Name : "no")} kit {string.Join(", ", p.Abilities.Select(a => a.name))}");
+            yield return Shoot("match");
+            for (float t = 0f; t < 25f && !GameSessionHandler.HasGameEnded(); t += 0.25f) yield return new WaitForSecondsRealtime(0.25f);
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shoot("between");
+            BotLab.Say($"round over {GameSessionHandler.HasGameEnded()}, wins {string.Join(" ", players.Select(p => p.GamesWon))}");
+            FindObjectOfType<CharacterStatsList>()?.OnClick_AbilitySelect();
+            yield return new WaitForSecondsRealtime(3.5f);
+            BotLab.Say("back on the select screen: " + SceneManager.GetActiveScene().name + ", keyboard taken " + CharacterSelectBox.keyboardMouseIsOccupied);
+            Say(FindObjectOfType<CharacterSelectHandler>().characterSelectBoxes);
+            yield return Shoot("back");
+            BotLab.Finish();
+        }
+
+        private static void Click(CharacterSelectBox box, string name) => box.GetComponentsInChildren<Tap>().First(t => t.name == name).OnPointerClick(null!);
+
+        private static void Say(CharacterSelectBox[] boxes)
+        {
+            foreach (CharacterSelectBox b in boxes)
+                BotLab.Say($"  seat {b.RectangleIndex}: {b.menuState} team {b.playerInit.team} color {b.playerInit.color} kit {b.playerInit.ability0},{b.playerInit.ability1},{b.playerInit.ability2} bot {(Seats.Of(b) is { IsBot: true } s ? s.Level.Name + " " + s.Persona.Name : "no")} keyboard {b.UseskeyboardMouse}");
+        }
+
+        internal IEnumerator Shoot(string name)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"{photo++}-{name}.png"));
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        private static void Tree(Transform at, int depth)
+        {
+            var rect = at as RectTransform;
+            string what = string.Join(" ", at.GetComponents<Component>().Where(c => c != null && !(c is Transform) && !(c is CanvasRenderer)).Select(c =>
+                c is TextMeshProUGUI t ? $"TMP('{t.text}' {t.fontSize:0} {t.font.name} {(Color32)t.color} {t.alignment})" : c is Image i ? $"Image({(i.sprite == null ? "none" : i.sprite.name)} {(Color32)i.color} ray {i.raycastTarget})" : c.GetType().Name));
+            BotLab.Say(new string(' ', depth * 2) + at.name + (at.gameObject.activeSelf ? "" : " (off)") + (rect != null ? $" at {rect.anchoredPosition} size {rect.rect.size} scale {rect.localScale.x:0.##}" : "") + " " + what);
+            if (depth < 6) foreach (Transform child in at) Tree(child, depth + 1);
+        }
+    }
+
+    internal static class Paths2
+    {
+        internal static string GetPath(this Transform at) => at.parent == null ? at.name : at.parent.GetPath() + "/" + at.name;
+    }
+}

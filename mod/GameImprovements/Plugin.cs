@@ -28,7 +28,7 @@ namespace GameImprovements
             Log = Logger;
             Options.Load(Config);
             var harmony = new Harmony(Id);
-            if (Options.Bots) BotMatch.Install(harmony);
+            if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); }
             Logger.LogInfo($"{Name} {Version} loaded");
         }
 

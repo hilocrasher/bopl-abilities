@@ -65,7 +65,7 @@ namespace GameImprovements.Bots
                 use.Score = Think(me, use);
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
                 if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
-                float needed = Mathf.Lerp(0.66f, 0.4f, me.Persona.Trigger) - Mathf.Min(0.24f, me.Waiting(slot) * 0.03f);
+                float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f);
                 if (use.Score < needed || use.Score + Random.value * 0.12f <= most) continue;
                 most = use.Score;
                 best = use;
@@ -107,7 +107,7 @@ namespace GameImprovements.Bots
                 case "Shrink ray":
                     if (!sees || away > 50f) return 0f;
                     use.Aim = Target; use.HoldMin = 12; use.HoldMax = 60; use.Close = 0.05f;
-                    return me.Foe.Size < 0.65f ? 0.3f : 0.62f;
+                    return my.Size - me.Foe.Size > 0.66f ? 0.1f : me.Foe.Size < 0.8f ? 0.75f : 0.64f; // finish what you started
                 case "Growth ray":
                     // A bigger platform under your own feet.
                     if (!my.Ground || calm < 0.8f || away < 12f) return 0f;
@@ -150,7 +150,7 @@ namespace GameImprovements.Bots
                     return smoke ? 0.34f + 0.15f * me.Persona.Tricky : web ? 0.6f : 0.68f;
                 }
                 case "Missile":
-                    if (!foe || away < 13f || calm < 0.75f || !my.Ground && lost) return 0f;
+                    if (!foe || away < 13f || calm < 0.75f || !my.Ground && lost || !Launches(me)) return 0f;
                     use.Aim = () => Fly(me, use.From);
                     use.HoldMin = 40; use.HoldMax = 230;
                     use.LetGo = () => (me.Ahead(0.1f) - use.From).magnitude < 14f && me.Hands.Off(use.From, me.Ahead(0.1f)) < 0.15f && use.Time > 70 || me.Fear > 0.6f;
@@ -545,6 +545,30 @@ namespace GameImprovements.Bots
                 if (t < 1.3f && me.HasFoe) near = Mathf.Min(near, (me.Ahead(t) - at).magnitude - 0.8f);
             }
             return true;
+        }
+
+        /// <summary>A missile leaves straight off the ground and turns slowly. Does it get clear of everything near before it hits?</summary>
+        private static bool Launches(Brain me)
+        {
+            Vector2 way = me.Me.Ground ? me.Me.Up : Vector2.up, at = me.Me.At + way * 2f;
+            for (float t = 0f; t < 1.4f; t += 1f / 30f)
+            {
+                Vector2 to = (Fly(me, at) - at).normalized;
+                float turn = Mathf.Clamp(Vector2.SignedAngle(way, to) * Mathf.Deg2Rad, -2.5f / 30f, 2.5f / 30f);
+                way = new Vector2(way.x * Mathf.Cos(turn) - way.y * Mathf.Sin(turn), way.x * Mathf.Sin(turn) + way.y * Mathf.Cos(turn));
+                at += way * (18f / 30f);
+                me.View.NearestBlock(at, out float room);
+                if (room < 1.5f && (at - me.Me.At).magnitude < 11f && t > 0.05f || at.y < me.View.Water + 1f) return false;
+            }
+            return true;
+        }
+
+        /// <summary>For tests: what it thinks of everything it holds.</summary>
+        internal static string Say(Brain me)
+        {
+            string all = "";
+            for (int slot = 0; slot < 3; slot++) all += $" {me.Has(slot)}: ready {me.IsReady(slot)} can {me.CanUse(slot)} score {(me.Has(slot) == "" ? 0f : Think(me, new Use(me, slot))):0.00};";
+            return all;
         }
 
         /// <summary>Flying a missile: straight at the enemy when the way is free, else round the corner that's in the way.</summary>

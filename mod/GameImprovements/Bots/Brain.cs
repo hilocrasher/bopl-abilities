@@ -58,6 +58,7 @@ namespace GameImprovements.Bots
 
         internal string LastShot = "";
         internal string Plan => $"walk {plan.Walk} until {plan.StopAt} jump {plan.JumpAt} steer {plan.Steer}/{plan.TurnAt}/{plan.Steer2} age {planAge} best {best:0.00} risk {planRisk:0.0}{(Doomed ? " doomed" : "")}";
+        internal string Road => $"me {Me.At} up {Me.Up} foe {Foe.At} want {Want:0}+-{Give:0} sight {Sight:0.0} eager {Eager:0.0} " + roads?.Say(View, View.BlockIndex(Me.BlockId), foeBlock);
         internal string Doing => Using == null ? "" : Using.Name;
         internal float Now => alive / 60f;
         internal string Has(int slot) => names[slot];
@@ -201,7 +202,7 @@ namespace GameImprovements.Bots
                 best = likes;
                 weapon = i;
             }
-            if (Me.Doing == "Hulk Smash" || HasFoe && Me.Size - Foe.Size > 0.7f) { Want = 0f; Give = 1f; Sight = 0.1f; Eager = 1f; return; }
+            if (Me.Doing == "Hulk Smash" || HasFoe && Me.Size - Foe.Size > 0.68f) { Want = 0f; Give = 1f; Sight = 0.1f; Eager = 1f; return; }
             if (weapon < 0)
             {
                 // Nothing to shoot with: hang back, and out of sight if it's that kind of bot.
@@ -309,6 +310,8 @@ namespace GameImprovements.Bots
         private bool Sudden() => alive % 3 == 0 && RiskAt(Me.At, 0.76f * Me.Size, 14) > 0.5f;
 
         private const int Never = 9999;
+        private Roads roads = null!;
+        private int foeBlock = -1;
         private readonly List<Step> options = new List<Step>();
         private Legs from;
         private int tried, commitAt, slices;
@@ -328,6 +331,8 @@ namespace GameImprovements.Bots
             tried = 0;
             best = float.MinValue;
             options.Clear();
+            roads = Roads.Of(View);
+            foeBlock = !HasFoe ? -1 : Foe.Ground ? View.BlockIndex(Foe.BlockId) : View.NearestBlock(Ahead(0.3f), out _);
             from = Legs.From(View, Me);
             for (int t = 0; t < ticks && !from.Dead; t++)
             {
@@ -439,10 +444,13 @@ namespace GameImprovements.Bots
             if (HasFoe)
             {
                 Vector2 foe = Ahead(Mathf.Min(0.5f, ticks / 60f));
-                float away = (at - foe).magnitude, off = Mathf.Abs(away - Want) - Give;
-                if (off > 0f) value -= Mathf.Min(off * 0.016f, 0.55f) * (0.35f + Eager);
+                float away = (at - foe).magnitude;
+                bool clear = away < Want + Give + 6f && View.Clear(at, foe, 0.4f);
+                // Out of sight the way there counts, not the distance through the wall.
+                float off = clear ? Mathf.Abs(away - Want) - Give : Mathf.Max(roads.Way(View, at, legs.Ground ? legs.Block : -1, foe, foeBlock), away) - Want - Give * 0.5f;
+                if (off > 0f) value -= Mathf.Min(off * 0.02f, 1.6f) * (0.35f + Eager);
                 if (away < 5f && Want > 6f) value -= 0.18f * (1.3f - Persona.Bold);
-                if (Sight != 0f && View.Clear(at, foe, 0.4f)) value += Sight;
+                if (Sight != 0f && clear) value += Sight;
             }
             foreach (Prize prize in Old.Prizes)
             {

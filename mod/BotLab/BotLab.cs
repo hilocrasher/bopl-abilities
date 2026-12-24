@@ -59,7 +59,7 @@ namespace GameImprovements.BotLab
         {
             if (scene.name != "MainMenu") return;
             SceneManager.sceneLoaded -= Begin;
-            var runner = new GameObject("bot lab").AddComponent<Rounds>();
+            var runner = Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
             DontDestroyOnLoad(runner.gameObject);
         }
 
@@ -103,6 +103,8 @@ namespace GameImprovements.BotLab
         private static float seconds, moving, standing, air, total;
         private static readonly System.Diagnostics.Stopwatch thinking = new System.Diagnostics.Stopwatch();
 
+        private readonly Dictionary<int, int> idle = new Dictionary<int, int>();
+        private readonly Dictionary<int, string> lastUsed = new Dictionary<int, string>();
         private readonly Dictionary<int, string> lastDoing = new Dictionary<int, string>();
         private readonly Dictionary<int, Vector2> lastAt = new Dictionary<int, Vector2>();
         private int wanted, speed, bots, ticks;
@@ -199,6 +201,7 @@ namespace GameImprovements.BotLab
                 }
                 players.Add(player);
                 string level = levels[i % levels.Length];
+                if (i < int.Parse(BotLab.Order("dummy", "0"))) { player.IsLocalPlayer = false; player.UsesKeyboardAndMouse = true; continue; } // just stands there
                 BotMatch.Add(player, Level.All.First(l => l.Name == level), Persona.All[UnityEngine.Random.Range(0, Persona.All.Length)]);
             }
             GameSession.Init();
@@ -307,8 +310,10 @@ namespace GameImprovements.BotLab
                     if (steps.Count > 16) steps.RemoveAt(0);
                 }
                 string doing = brain.Me.Doing;
+                if (doing != "") idle[id] = ticks;
+                else if (idle.TryGetValue(id, out int since) ? ticks - since > 480 : ticks > 480) { idle[id] = ticks; story.Add($"{ticks / 60f:0.0} P{id} hasn't used anything for 8 s, away {brain.FoeAway:0} plan '{brain.Doing}':{Skills.Say(brain)} {brain.Plan} ROAD level {GameSession.CurrentLevel()} {brain.Road}"); }
                 lastDoing.TryGetValue(id, out string before);
-                if (doing != "" && doing != before) { Add(used, doing); story.Add($"{ticks / 60f:0.0} P{id} {doing} (away {brain.FoeAway:0}, fear {brain.Fear:0.0})"); }
+                if (doing != "" && doing != before) { Add(used, doing); lastUsed[id] = doing; story.Add($"{ticks / 60f:0.0} P{id} {doing} (away {brain.FoeAway:0}, fear {brain.Fear:0.0}, sizes {brain.Me.Size:0.0} {brain.Foe.Size:0.0})"); }
                 lastDoing[id] = doing;
                 if (doing != "") { still.Remove(id); continue; }
                 total++;
@@ -330,7 +335,7 @@ namespace GameImprovements.BotLab
                 if (death.killer == death.victim) suicides++;
                 if (killer == null) falls++;
                 story.Add($"{ticks / 60f:0.0} P{death.victim} DIED {cause} by {(killer == null ? "nobody" : "P" + death.killer)} while '{victim?.Me.Doing}' at {victim?.Me.At} doomed {victim?.Doomed} fear {victim?.Fear:0.0} near: {Near(victim)}");
-                if (killer != null && killer != victim) Add(kills, cause);
+                if (killer != null && killer != victim) Add(kills, lastUsed.TryGetValue(killer.Player.Id, out string with) ? with : "nothing");
                 if (killer == victim && victim != null) story.Add("          last shot: " + victim.LastShot);
                 if (killer == victim && victim != null && owns++ < 9)
                     for (int ago = 12; ago >= 0; ago--)
@@ -377,7 +382,10 @@ namespace GameImprovements.BotLab
             lives += bots;
             seconds += ticks / 60f;
             Brain? winner = BotMatch.Brains.FirstOrDefault(b => b.Player.IsAlive);
-            if (winner == null || ticks > 6000) draws++;
+            bool dummyLeft = PlayerHandler.Get().PlayerList().Any(p => BotMatch.Of(p) == null && p.IsAlive);
+            if (dummyLeft && winner != null) { Add(wins, "nobody in time"); draws++; }
+            else if (dummyLeft) Add(wins, "the one who stood still");
+            else if (winner == null || ticks > 6000) draws++;
             else { Add(wins, winner.Persona.Name); Add(wins, winner.Level.Name); }
             if (BotLab.Order("story", "") != "")
             {
@@ -386,6 +394,7 @@ namespace GameImprovements.BotLab
             }
             Time.captureDeltaTime = 0f;
             if (played >= wanted) { running = false; enabled = false; BotLab.Finish(); return; }
+            idle.Clear();
             NewMatch();
         }
 
@@ -400,6 +409,7 @@ namespace GameImprovements.BotLab
             BotLab.Say("causes: " + Table(causes));
             BotLab.Say("used: " + Table(used));
             BotLab.Say("held: " + Table(held));
+            BotLab.Say("last used before a kill: " + Table(kills));
             BotLab.Say("wins: " + Table(wins));
             for (int k = 0; k < 6; k++) if (missCount[k] > 0) BotLab.Say($"legs {lengths[k / 2]} ticks from {(k % 2 == 0 ? "ground" : "air")}: average miss {missSum[k] / missCount[k]:0.000}, worst {missWorst[k]:0.0}, {missCount[k]} times");
             BotLab.Say("flight miss: " + string.Join(", ", flights.OrderBy(f => f.Key).Select(f => $"{f.Key}: {f.Value.sum / f.Value.n:0.0} ({f.Value.n})")));

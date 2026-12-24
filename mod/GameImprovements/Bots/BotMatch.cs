@@ -72,6 +72,7 @@ namespace GameImprovements.Bots
                 List<Player> all = PlayerHandler.Get().PlayerList();
                 foreach (Player gone in new List<Player>(brains.Keys)) if (GameLobby.isOnlineGame || !all.Contains(gone)) brains.Remove(gone);
                 Eyes.Forget();
+                Roads.Forget();
                 foreach (Brain brain in brains.Values) brain.NewRound();
                 round++;
             }

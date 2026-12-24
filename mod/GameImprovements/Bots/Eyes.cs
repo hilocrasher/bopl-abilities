@@ -62,6 +62,15 @@ namespace GameImprovements.Bots
             try { Stones.Look(now, view.Bodies); }
             catch (Exception e) { Plugin.Once("stones", e); }
             foreach (Vector2 stone in Stones.Lying) view.Prizes.Add(new Prize { At = stone, Worth = 0.55f });
+            for (int i = 0; i < view.Threats.Count; i++)
+            {
+                // A grenade that is about to touch somebody goes off right there.
+                ref Threat bomb = ref view.Threats[i];
+                if (bomb.What != "Grenade" || bomb.Kind != Danger.Blast || bomb.From > 0f) continue;
+                for (int b = 0; b < view.Bodies.Count; b++)
+                    for (float t = 0f; t < 0.4f; t += 0.08f)
+                        if (view.Bodies[b].Player != bomb.Owner && (bomb.At + bomb.Speed * t - view.Bodies[b].At - view.Bodies[b].Speed * t).sqrMagnitude < 5f) bomb.Weight = 0.9f;
+            }
             for (int i = 0; i < view.Bodies.Count; i++) Warn(view, view.Bodies[i]);
         }
 

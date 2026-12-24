@@ -430,8 +430,8 @@ namespace GameImprovements.Bots
                 }
                 at = next;
                 bool hit = false;
-                for (int i = 0; i < me.View.Bodies.Count && !hit; i++)
-                    hit = me.View.Bodies[i].Player != me.Player.Id && (me.View.Bodies[i].At - at).sqrMagnitude < 2.6f;
+                for (int i = 0; i < me.View.Bodies.Count && !hit; i++) // they don't stand still, and close by they easily get in the way
+                    hit = me.View.Bodies[i].Player != me.Player.Id && (me.View.Bodies[i].At + me.View.Bodies[i].Speed * Mathf.Min(t, 0.4f) - at).sqrMagnitude < (t < 0.3f ? 6.5f : 2.6f);
                 if (hit) break;
             }
             return (at - me.Me.At).magnitude;

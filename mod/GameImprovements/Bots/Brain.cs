@@ -85,7 +85,8 @@ namespace GameImprovements.Bots
             options.Clear();
             tried = 0;
             plan = default;
-            alive = planAge = nextThink = nextLook = nextTarget = nextMood = nextSpot = 0;
+            alive = planAge = nextLook = nextTarget = nextMood = nextSpot = 0;
+            nextThink = Random.Range(0, 14); // not everybody at once: four plans in one tick are a hitch
             HasFoe = false;
             held = heading = headingFor = cheerAt = 0; restless = 0f;
             weapon = -1;
@@ -116,7 +117,8 @@ namespace GameImprovements.Bots
             if (Using is { Steady: true } && !Me.Transformed) { } // the fingers stay where they are
             else if (moves)
             {
-                if (Me.Ground != wasGround || planRisk < 0.3f && slices > 1 && Sudden()) Think(1);
+                if (Me.Ground != wasGround) Think(Mathf.Min(4, ++BotMatch.Landed)); // at the start everybody lands at once
+                else if (planRisk < 0.3f && slices > 1 && Sudden()) Think(1);
                 else if (alive >= nextThink && tried >= options.Count) Think(4);
                 Weigh();
                 Follow();

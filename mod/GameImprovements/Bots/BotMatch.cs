@@ -14,7 +14,8 @@ namespace GameImprovements.Bots
 
         internal static readonly System.Diagnostics.Stopwatch Cost = new System.Diagnostics.Stopwatch();
         internal static int Ticks;
-        internal static double Worst;
+        internal static double Worst, LastTick;
+        internal static int Landed; // bots that landed or took off in this tick
 
         internal static bool Any => brains.Count > 0;
         internal static IEnumerable<Brain> Brains => brains.Values;
@@ -51,6 +52,7 @@ namespace GameImprovements.Bots
                 double start = Cost.Elapsed.TotalMilliseconds;
                 Cost.Start();
                 Ticks++;
+                Landed = 0;
                 try
                 {
                     Eyes.Look();
@@ -64,7 +66,8 @@ namespace GameImprovements.Bots
                 }
                 catch (Exception e) { Plugin.Once("bots", e); }
                 Cost.Stop();
-                Worst = Math.Max(Worst, Cost.Elapsed.TotalMilliseconds - start);
+                LastTick = Cost.Elapsed.TotalMilliseconds - start;
+                Worst = Math.Max(Worst, LastTick);
             }
         }
 

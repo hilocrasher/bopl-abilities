@@ -315,7 +315,17 @@ namespace GameImprovements.BotLab
         // What the fingers do: people hold a key for a while, a machine flickers.
         private static readonly List<int> holds = new List<int>();
         private readonly Dictionary<int, (int way, int since, bool ground, List<int> swaps)> fingers = new Dictionary<int, (int, int, bool, List<int>)>();
-        private static int after;
+        private static int after, garbage;
+        private static readonly int[] slow = new int[5];
+        private static readonly List<string> slowest = new List<string>();
+        private static void Stopwatch(int tick)
+        {
+            float ms = (float)BotMatch.LastTick;
+            int now = GC.CollectionCount(0);
+            for (int i = 0; i < 5; i++) if (ms > new[] { 2f, 4f, 8f, 12f, 16f }[i]) slow[i]++;
+            if (ms > 8f) slowest.Add($"{ms:0} ms round {played + 1} tick {tick}{(now != garbage ? " while tidying memory" : "")}: " + string.Join(", ", BotMatch.Brains.Where(b => b.Player.IsAlive).Select(b => b.Using?.Name ?? "-")));
+            garbage = now;
+        }
         private static int wonTicks, wonHops, fingerTicks, swaps, hops, stood, bursts;
 
         private void CheckFingers(Brain brain)
@@ -427,6 +437,7 @@ namespace GameImprovements.BotLab
         {
             if (GameSession.inMenus) return;
             ticks++;
+            Stopwatch(ticks);
             if (ticks == 180 && BotLab.Order("stones", "") != "") Gift();
             foreach (Brain brain in BotMatch.Brains)
             {
@@ -585,6 +596,8 @@ namespace GameImprovements.BotLab
             BotLab.Say("flight miss: " + string.Join(", ", flights.OrderBy(f => f.Key).Select(f => $"{f.Key}: {f.Value.sum / f.Value.n:0.0} ({f.Value.n})")));
             foreach (string line in flightLog) BotLab.Say("  F " + line);
             foreach (string line in bad) BotLab.Say("  " + line);
+            BotLab.Say($"slow ticks of {BotMatch.Ticks}: over 2 ms {slow[0]}, 4 ms {slow[1]}, 8 ms {slow[2]}, 12 ms {slow[3]}, 16 ms {slow[4]}");
+            foreach (string line in slowest.Take(40)) BotLab.Say("SLOW " + line);
             BotLab.Say($"bots alone {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms per tick, worst {BotMatch.Worst:0.0}");
             BotLab.Say($"tick cost {thinking.Elapsed.TotalMilliseconds / Mathf.Max(1, pushed):0.00} ms per tick (game and bots)");
         }

@@ -37,6 +37,7 @@ namespace GameImprovements.Bots
             Stones.Forget();
             doing.Clear();
             before.Clear();
+            charging.Clear();
         }
 
         internal static void Look()
@@ -103,10 +104,40 @@ namespace GameImprovements.Bots
                 case DynamicAbilityPickup pickup:
                     view.Prizes.Add(new Prize { At = pickup.transform.position, Worth = 0.35f });
                     break;
-                case Hitbox _: case Projectile _: case BoplBody _: case SimpleSparkNode _:
+                case SimpleSparkNode coil: NoteCoil(view, coil); NoteOther(view, thing); break;
+                case Hitbox _: case Projectile _: case BoplBody _:
                     NoteOther(view, thing); break;
             }
         }
+
+        /// <summary>
+        /// Two coils that have just found each other light up for almost a second before the lightning comes: everybody can see where it will be.
+        /// After that the balls at both ends are as deadly as the lightning between them, which is an explosion of its own.
+        /// </summary>
+        private static void NoteCoil(View view, SimpleSparkNode coil)
+        {
+            DPhysicsBox line = coilLine(coil);
+            SimpleSparkNode other = coil.childNode;
+            if (!coilOn(coil) || other == null || other.IsDestroyed || line == null) return;
+            int id = coil.GetInstanceID();
+            if (!charging.TryGetValue(id, out int since)) charging[id] = since = now;
+            float left = line.gameObject.activeSelf ? 0f : Mathf.Max(0.02f, (Charge - (now - since)) / 60f);
+            Vector2 a = NoteBall(view, coil, left), b = NoteBall(view, other, left);
+            if (left > 0f) view.Threats.Add(new Threat { Id = id ^ 1, Kind = Danger.Line, What = "Coils loading", At = a, To = b, Size = 1f, From = left, Until = 9f, Owner = -1, Weight = 1f });
+        }
+
+        private static Vector2 NoteBall(View view, SimpleSparkNode coil, float left)
+        {
+            DPhysicsCircle ball = coil.GetComponent<DPhysicsCircle>();
+            Vector2 at = V(ball.position);
+            view.Threats.Add(new Threat { Id = coil.GetInstanceID(), Kind = Danger.Ball, What = "Coil", At = at, Speed = Moved(coil.GetInstanceID(), at), Size = (float)ball.radius, From = left, Until = 9f, Owner = -1, Weight = 1f });
+            return at;
+        }
+
+        private const int Charge = 54; // ticks from the first glow to the lightning
+        private static readonly Dictionary<int, int> charging = new Dictionary<int, int>();
+        private static readonly AccessTools.FieldRef<SimpleSparkNode, bool> coilOn = AccessTools.FieldRefAccess<SimpleSparkNode, bool>("isConnected");
+        private static readonly AccessTools.FieldRef<SimpleSparkNode, DPhysicsBox> coilLine = AccessTools.FieldRefAccess<SimpleSparkNode, DPhysicsBox>("lightningLine");
 
         /// <summary>Anything else that sits on one of the game's deadly layers, from whatever mod it comes.</summary>
         private static void NoteOther(View view, MonoUpdatable thing)

@@ -81,13 +81,15 @@ namespace GameImprovements.Bots
             {
                 float pull = can.Fall * view.Pull;
                 Speed.y += -pull - pull / can.FallSpeed * Speed.y;
+                Vector2 fall = (Speed + Push) * Tick; // the game feels for the ground before and after it steers
                 Speed.x += move * can.Steer - can.Steer / (can.Run + can.Steer) * Speed.x;
-                At += (Speed + Push) * Tick;
+                Vector2 from = At, way = (Speed + Push) * Tick;
+                At += way;
                 Push *= 0.95f;
                 if (clear-- <= 0)
                 {
                     int i = Nearest(view, later, -1, 8f, out float room);
-                    if (i >= 0 && room <= Radius)
+                    if (i >= 0 && room <= Radius + way.magnitude && (Touches(ref view.Blocks[i], from, fall, later) || Touches(ref view.Blocks[i], from, way, later)))
                     {
                         ref Block block = ref view.Blocks[i];
                         Ground = Landed = true;
@@ -103,6 +105,25 @@ namespace GameImprovements.Bots
                 }
             }
             if (view.Dead(At)) Dead = true;
+        }
+
+        /// <summary>
+        /// The game feels for the ground with three thin rays that go the way the slime flies: from its front and from both sides.
+        /// What lies between those three points can dip into a platform without landing on it.
+        /// </summary>
+        private bool Touches(ref Block block, Vector2 from, Vector2 way, float later)
+        {
+            float long_ = way.magnitude;
+            if (long_ < 0.0001f) return false;
+            Vector2 ahead = way / long_, side = new Vector2(-ahead.y, ahead.x) * Radius;
+            for (int k = 0; k < 3; k++)
+            {
+                Vector2 start = from + (k == 0 ? ahead * Radius : k == 1 ? -side : side);
+                if (block.Distance(start, later) > 0f && block.Distance(start + way, later) > 0f) continue;
+                At = k == 0 ? start + way : from + way;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>The nearest platform apart from one, if there is any within that distance.</summary>

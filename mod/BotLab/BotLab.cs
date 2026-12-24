@@ -53,6 +53,8 @@ namespace GameImprovements.BotLab
             harmony.PatchAll(typeof(Deaths));
             harmony.PatchAll(typeof(Touches));
             harmony.PatchAll(typeof(LetsGo));
+            harmony.PatchAll(typeof(CoilStart));
+            harmony.PatchAll(typeof(CoilFire));
             BotMatch.CheerFor = int.Parse(Order("cheer", "108"));
             Rounds.Hook(harmony);
             SceneManager.sceneLoaded += Begin;
@@ -92,6 +94,23 @@ namespace GameImprovements.BotLab
             Last[holder.GetPlayerId()] = ground;
             string where = ground == null || ground.IsDestroyed ? "" : $" [{ground.name} half {Eyes.V(ground.rr.CalcExtents())} round {(float)ground.rr.radius:0.0} at {Eyes.V(ground.rr.position)} v {Eyes.V(ground.rr.velocity)}, slime at {Eyes.V(__instance.GetComponent<PlayerBody>().position)}, normal {Eyes.V(ground.currentNormal(__instance.GetComponent<PlayerBody>()))}]";
             Why[holder.GetPlayerId()] = where + $"{(ground == null ? "platform is null" : ground.IsDestroyed ? "platform destroyed" : !ground.gameObject.activeSelf ? "platform inactive" : "platform there")} {calls}";
+        }
+    }
+
+    [HarmonyPatch(typeof(SimpleSparkNode), "ConnectToPartner")]
+    internal static class CoilStart
+    {
+        internal static readonly Dictionary<int, int> At = new Dictionary<int, int>();
+        private static void Postfix(SimpleSparkNode __instance) => At[__instance.GetInstanceID()] = Updater.SimulationTicks;
+    }
+
+    [HarmonyPatch(typeof(SimpleSparkNode), nameof(SimpleSparkNode.ActivateLightning))]
+    internal static class CoilFire
+    {
+        private static int told;
+        private static void Postfix(SimpleSparkNode __instance)
+        {
+            if (told++ < 6 && CoilStart.At.TryGetValue(__instance.GetInstanceID(), out int at)) BotLab.Say($"COIL loads for {Updater.SimulationTicks - at} ticks, ball radius {(float)__instance.GetComponent<DPhysicsCircle>().radius:0.00}");
         }
     }
 
@@ -199,6 +218,13 @@ namespace GameImprovements.BotLab
                 // The next level arrives a frame after it was asked for.
                 begun = !GameSessionHandler.HasGameEnded() && !GameSession.inMenus && FindObjectOfType<GameSessionHandler>() != null && Time.frameCount > loadedAt + 1;
                 if (!begun) return;
+                if (BotLab.Order("only", "") != "" && Constants.isSpaceLevel != (BotLab.Order("only", "") == "space"))
+                {
+                    begun = false;
+                    GameSession.SetCurrentLevel((byte)UnityEngine.Random.Range(0, SceneManager.sceneCountInBuildSettings - 6));
+                    Load();
+                    return;
+                }
             }
             bool photo = shooting && played + 1 == shotRound;
             if (BotLab.Order("fps", "") != "")
@@ -325,7 +351,7 @@ namespace GameImprovements.BotLab
         private static readonly List<int> holds = new List<int>();
         private readonly Dictionary<int, (int way, int since, bool ground, List<int> swaps)> fingers = new Dictionary<int, (int, int, bool, List<int>)>();
         private static readonly List<float> frames = new List<float>();
-        private static int after, garbage;
+        private static int after, garbage, coilsTold;
         private static readonly int[] slow = new int[5];
         private static readonly List<string> slowest = new List<string>();
         private static void Stopwatch(int tick)
@@ -336,7 +362,7 @@ namespace GameImprovements.BotLab
             if (ms > 8f) slowest.Add($"{ms:0} ms round {played + 1} tick {tick}{(now != garbage ? " while tidying memory" : "")}: " + string.Join(", ", BotMatch.Brains.Where(b => b.Player.IsAlive).Select(b => b.Using?.Name ?? "-")));
             garbage = now;
         }
-        private static int wonTicks, wonHops, fingerTicks, swaps, hops, stood, bursts;
+        private static int wrongCheer, wonTicks, wonHops, fingerTicks, swaps, hops, stood, bursts;
 
         private void CheckFingers(Brain brain)
         {
@@ -345,6 +371,7 @@ namespace GameImprovements.BotLab
             if (ticks < was.since) was.since = ticks; // a new round
             if (brain.Me.Transformed) { fingers[id] = (0, ticks, false, was.swaps); return; }
             if (GameSessionHandler.HasGameEnded()) { wonTicks++; if (was.ground && !brain.Me.Ground && brain.Hands.Jumping) wonHops++; }
+            if (brain.Cheering && !GameSessionHandler.HasGameEnded()) wrongCheer++;
             fingerTicks++;
             if (way == 0) stood++;
             if (was.ground && !brain.Me.Ground && brain.Hands.Jumping) hops++;
@@ -370,11 +397,24 @@ namespace GameImprovements.BotLab
         private readonly Dictionary<int, List<Past>> past = new Dictionary<int, List<Past>>();
         private static readonly float[] missSum = new float[6], missWorst = new float[6];
         private static readonly int[] missCount = new int[6];
-        private static readonly List<string> bad = new List<string>();
+        private static readonly List<string> bad = new List<string>(), landings = new List<string>();
+        private static int landRight, landFalse, landMissed;
         private static readonly int[] lengths = { 1, 12, 40 };
 
         /// <summary>Replays what the bot did with its own idea of the physics and compares that with what really happened.</summary>
-        private void CheckLegs(Brain brain)
+        private void CheckLegs(Brain brain) => CheckLegs2(brain);
+
+        private static string Rays(Past start, Brain brain, int i)
+        {
+            if (i < 0) return ", platform not in its view";
+            Block b = start.View.Blocks[i];
+            Vector2 v = start.Me.Speed + start.Me.Push, w = v / 60f, a = v.normalized, s = new Vector2(-a.y, a.x) * 0.76f * start.Me.Size, at = start.Me.At; a *= 0.76f * start.Me.Size;
+            string R(Vector2 p) => $"{b.Distance(p):0.00}>{b.Distance(p + w):0.00}>{b.Distance(p + w * 2f):0.00}";
+            Body me = brain.Me;
+            return $", {b.Rect?.name} half {b.Half} v {b.Speed} ({b.Speed.magnitude:0.0}), middle {b.Distance(at):0.00}, front {R(at + a)}, left {R(at - s)}, right {R(at + s)}, now at {me.At}, size {start.Me.Size:0.0}";
+        }
+
+        private void CheckLegs2(Brain brain)
         {
             int id = brain.Player.Id;
             if (!past.TryGetValue(id, out var list)) past[id] = list = new List<Past>();
@@ -395,6 +435,16 @@ namespace GameImprovements.BotLab
                 float off = (legs.At - brain.Me.At).magnitude;
                 int slot = k * 2 + (ground ? 0 : 1);
                 missSum[slot] += off; missCount[slot]++;
+                if (k == 0 && !ground && (!brain.Me.Ground || start.View.BlockIndex(brain.Me.BlockId) >= 0))
+                {
+                    if (legs.Landed && brain.Me.Ground) landRight++;
+                    else if (legs.Landed || brain.Me.Ground)
+                    {
+                        if (legs.Landed) landFalse++; else landMissed++;
+                        Vector2 face = legs.Landed ? start.View.Blocks[legs.Block].Normal(start.Me.At, 0f) : brain.Me.Up;
+                        if (landings.Count < 40) landings.Add($"LANDING {(legs.Landed ? "only in its head" : "not expected")}: steepness {Vector2.Dot((start.Me.Speed + start.Me.Push).normalized, face):0.00}, speed {(start.Me.Speed + start.Me.Push).magnitude:0} push {start.Me.Push.magnitude:0}, normal {face}, at {start.Me.At}{Rays(start, brain, legs.Landed ? legs.Block : start.View.BlockIndex(brain.Me.BlockId))}");
+                    }
+                }
                 missWorst[slot] = Mathf.Max(missWorst[slot], off);
                 if (k == 0 && off > 0.25f && bad.Count < 25) bad.Add($"{ticks} P{id} ground {start.Me.Ground}->{brain.Me.Ground} way {start.Way} jump {start.Jump} from {start.Me.At} v {start.Me.Speed} up {start.Me.Up} real {brain.Me.At} v {brain.Me.Speed} guess {legs.At} v {legs.Speed}");
             }
@@ -449,6 +499,19 @@ namespace GameImprovements.BotLab
             ticks++;
             Stopwatch(ticks);
             if (ticks == 180 && BotLab.Order("stones", "") != "") Gift();
+            if (ticks % 30 == 0 && coilsTold < 8)
+                foreach (MonoUpdatable u in Updater.updatables)
+                    if (u is SimpleSparkNode node && node != null && !node.IsDestroyed && node.gameObject.layer == LayerMask.NameToLayer("LethalTerrain") && coilsTold++ < 8)
+                    {
+                        DPhysicsCircle c = node.GetComponent<DPhysicsCircle>();
+                        Vector2 at = Eyes.V(c.position);
+                        BotLab.Say($"BALL at {at} radius {(float)c.radius:0.00} enabled {c.enabled} parts {string.Join(",", node.GetComponents<Component>().Select(k => k.GetType().Name))}; threats within 4: " + string.Join(", ", Enumerable.Range(0, Eyes.Now.Threats.Count).Select(q => Eyes.Now.Threats[q]).Where(t => (t.At - at).magnitude < 4f || (t.To - at).magnitude < 4f).Select(t => $"{t.What} {t.Kind} size {t.Size:0.0} at {t.At} v {t.Speed} from {t.From:0.0}")));
+                    }
+            if (ticks == 200 && played < 2 && BotMatch.Brains.FirstOrDefault(b => b.Player.IsAlive)?.Me.Slime is { } one && one != null)
+            {
+                List<MonoUpdatable> all = Updater.updatables;
+                BotLab.Say("ORDER " + string.Join(", ", Enumerable.Range(0, all.Count).Where(i => all[i] != null && all[i].gameObject == one.gameObject).Select(i => $"{i} {all[i].GetType().Name}")) + "; first platform " + all.FindIndex(u => u is StickyRoundedRectangle) + ", last " + all.FindLastIndex(u => u is StickyRoundedRectangle) + ", bodies " + all.FindIndex(u => u is BoplBody) + " to " + all.FindLastIndex(u => u is BoplBody) + " of " + all.Count);
+            }
             foreach (Brain brain in BotMatch.Brains)
             {
                 int n = Stones.Of(brain.Player.Id), id = brain.Player.Id;
@@ -575,7 +638,7 @@ namespace GameImprovements.BotLab
             else { Add(wins, winner.Persona.Name); Add(wins, winner.Level.Name); }
             if (BotLab.Order("story", "") != "")
             {
-                BotLab.Say($"-- round {played}, level {GameSession.CurrentLevel()}, {ticks / 60f:0} s, " + string.Join("; ", BotMatch.Brains.Select(b => $"P{b.Player.Id} {b.Persona.Name}: {string.Join("/", b.Player.Abilities.Select(a => a.name))}")));
+                BotLab.Say($"-- round {played}, level {GameSession.CurrentLevel()}{(Constants.isSpaceLevel ? " SPACE" : "")}, {ticks / 60f:0} s, " + string.Join("; ", BotMatch.Brains.Select(b => $"P{b.Player.Id} {b.Persona.Name}: {string.Join("/", b.Player.Abilities.Select(a => a.name))}")));
                 foreach (string line in story) BotLab.Say("   " + line);
             }
             Time.captureDeltaTime = 0f;
@@ -594,7 +657,7 @@ namespace GameImprovements.BotLab
             if (stands.Count > 4) BotLab.Say($"stood still {stands.Count} times: half under {stands[stands.Count / 2]:0.0} s, nine in ten under {stands[stands.Count * 9 / 10]:0.0} s, longest {stands[stands.Count - 1]:0.0} s");
             BotLab.Say("causes: " + Table(causes));
             BotLab.Say("used: " + Table(used));
-            BotLab.Say($"after a win: {wonTicks / 60f / Mathf.Max(1, played):0.0} s and {wonHops / (float)Mathf.Max(1, played):0.0} hops per round, {Deaths.After} winners died cheering");
+            BotLab.Say($"after a win: {wonTicks / 60f / Mathf.Max(1, played):0.0} s and {wonHops / (float)Mathf.Max(1, played):0.0} hops per round, {Deaths.After} winners died cheering; cheering during the fight: {wrongCheer} of {fingerTicks} ticks");
             BotLab.Say($"jumps {leapsAll}, sure of landing {leapsKnown}");
             float minutes = fingerTicks / 3600f;
             BotLab.Say($"fingers per bot and second: direction keys {holds.Count / 60f / minutes:0.00}, left-right swaps {swaps / 60f / minutes:0.00}, jumps {hops / 60f / minutes:0.00}; standing still {100f * stood / Mathf.Max(1, fingerTicks):0}%");
@@ -603,6 +666,8 @@ namespace GameImprovements.BotLab
             BotLab.Say("held: " + Table(held));
             BotLab.Say("last used before a kill: " + Table(kills));
             BotLab.Say("wins: " + Table(wins));
+            BotLab.Say($"landings: {landRight} as expected, {landFalse} only in its head, {landMissed} not expected");
+            foreach (string line in landings) BotLab.Say(line);
             for (int k = 0; k < 6; k++) if (missCount[k] > 0) BotLab.Say($"legs {lengths[k / 2]} ticks from {(k % 2 == 0 ? "ground" : "air")}: average miss {missSum[k] / missCount[k]:0.000}, worst {missWorst[k]:0.0}, {missCount[k]} times");
             BotLab.Say("flight miss: " + string.Join(", ", flights.OrderBy(f => f.Key).Select(f => $"{f.Key}: {f.Value.sum / f.Value.n:0.0} ({f.Value.n})")));
             foreach (string line in flightLog) BotLab.Say("  F " + line);

@@ -476,10 +476,9 @@ namespace GameImprovements.Bots
         private float Judge(Legs legs, Step step, out float risk)
         {
             int horizon = Level.Foresight, airborne = 0;
-            int flight = View.Pull < 0.9f ? 160 : 60; // in space a jump takes twice as long
             float safe = 1f, place = 0f, weight = 0f;
             bool jumped = !legs.Ground;
-            for (int t = 0; t < horizon + flight; t++)
+            for (int t = 0; t < horizon + 60; t++)
             {
                 if (t >= horizon && legs.Ground) break;
                 int move = legs.Ground ? (jumped ? 0 : t < step.StopAt ? step.Walk : 0) : airborne < step.TurnAt ? step.Steer : step.Steer2;
@@ -498,7 +497,7 @@ namespace GameImprovements.Bots
             risk = 1f - safe;
             float score = place / Mathf.Max(0.4f, weight) - risk * 2.2f;
             if (step.JumpAt < 900) score -= Mathf.Lerp(0.1f, 0.01f, Persona.Hops);
-            if (!legs.Ground) score -= flight > 100 ? 1.2f : 0.3f; // no idea where that ends
+            if (!legs.Ground) score -= 0.3f;
             return score;
         }
 

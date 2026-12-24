@@ -205,7 +205,7 @@ namespace GameImprovements.Bots
                     if (sees && away < reach && away > 1.5f)
                     {
                         Vector2 end = my.At + (me.Ahead(0f) - my.At).normalized * reach;
-                        if (!Landing(me, end, (end - my.At).normalized * 19f)) return 0f;
+                        if (!Landing(me, end, (end - my.At).normalized * 19f) || Crosses(me, my.At, end)) return 0f;
                         use.Aim = () => me.Ahead(0.03f); use.AimFirst = true; use.Close = 0.12f;
                         use.StillGood = () => me.FoeAway < reach + 1f;
                         return 0.82f;
@@ -536,13 +536,29 @@ namespace GameImprovements.Bots
             for (int steer = -1; steer <= 1; steer++)
             {
                 Legs legs = Legs.Flying(me.Me, at, speed);
-                for (int t = 0; t < (me.View.Pull < 0.9f ? 200 : 110) && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, 0f);
+                for (int t = 0; t < 110 && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, 0f);
                 if (legs.Ground) return true;
             }
             return false;
         }
 
         /// <summary>The nearest bit of platform in reach that isn't in danger.</summary>
+        /// <summary>Is there something deadly in the way that stays where it is, like lightning, spikes or a black hole?</summary>
+        private static bool Crosses(Brain me, Vector2 from, Vector2 to)
+        {
+            float size = 0.76f * me.Me.Size + 0.2f;
+            foreach (Threat t in me.Old.Threats)
+            {
+                if (t.Weight < 0.9f || t.From > 0.35f || t.Until < 0.5f || t.Speed.sqrMagnitude > 25f || t.SparesOwner && t.Owner == me.Me.Player) continue;
+                for (int i = 1; i <= 8; i++)
+                {
+                    Vector2 at = Vector2.Lerp(from, to, i / 8f);
+                    if ((t.Kind == Danger.Line ? Guess.ToLine(at, t.At, t.To) : (t.At - at).magnitude) < t.Size + size) return true;
+                }
+            }
+            return false;
+        }
+
         private static bool Refuge(Brain me, float reach, out Vector2 at)
         {
             float best = reach;
@@ -557,7 +573,7 @@ namespace GameImprovements.Bots
                     float away = (p - me.Me.At).magnitude;
                     if (p.y < me.View.Water + 2f || away >= best || me.Me.Ground && block.Id == me.Me.BlockId && away < 5f) continue;
                     if (block.Normal(p).y < -0.3f && away > 6f) away += 6f;
-                    if (away >= best || !me.View.Clear(me.Me.At, p)) continue;
+                    if (away >= best || !me.View.Clear(me.Me.At, p) || Crosses(me, me.Me.At, p)) continue;
                     best = away;
                     at = p;
                     found = true;

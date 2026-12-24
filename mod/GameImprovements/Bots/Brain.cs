@@ -198,7 +198,7 @@ namespace GameImprovements.Bots
 
         internal bool IsReady(int slot) => readySince[slot] >= 0f;
         internal float Waiting(int slot) => IsReady(slot) ? Now - readySince[slot] : 0f;
-        internal bool CanUse(int slot) => IsReady(slot) && (Me.Ground || !Me.Slime.abilities[slot].OnlyCastableOnGround);
+        internal bool CanUse(int slot) => IsReady(slot) && slot < Me.Slime.abilities.Count && (Me.Ground || !Me.Slime.abilities[slot].OnlyCastableOnGround);
 
         private void Mood()
         {

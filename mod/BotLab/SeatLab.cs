@@ -4,6 +4,8 @@ using System.Linq;
 using GameImprovements.Bots;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -60,6 +62,7 @@ namespace GameImprovements.BotLab
                 BotLab.Finish();
                 yield break;
             }
+            if (BotLab.Order("screen", "") == "pad") { yield return Pad(boxes); BotLab.Finish(); yield break; }
             yield return Shoot("empty");
             boxes[0].UseskeyboardMouse = true;
             CharacterSelectBox.keyboardMouseIsOccupied = true;
@@ -98,6 +101,35 @@ namespace GameImprovements.BotLab
             Say(FindObjectOfType<CharacterSelectHandler>().characterSelectBoxes);
             yield return Shoot("back");
             BotLab.Finish();
+        }
+
+        /// <summary>Everything a player with a controller can do here, with a controller that only exists in software.</summary>
+        private IEnumerator Pad(CharacterSelectBox[] boxes)
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            IEnumerator Press(GamepadButton button, string what)
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState(button));
+                yield return new WaitForSecondsRealtime(0.15f);
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                yield return new WaitForSecondsRealtime(1.2f);
+                BotLab.Say($"pressed {button}: {what}");
+                Say(boxes);
+            }
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Press(GamepadButton.A, "joins");
+            boxes[0].OnEnterReady();
+            yield return Press(GamepadButton.Y, "one bot");
+            yield return Press(GamepadButton.Y, "two bots");
+            yield return Press(GamepadButton.RightShoulder, "both change level");
+            yield return Shoot("pad");
+            yield return Press(GamepadButton.X, "one bot leaves");
+            yield return Press(GamepadButton.Start, "match starts");
+            yield return new WaitForSecondsRealtime(2f);
+            var players = PlayerHandler.Get().PlayerList();
+            BotLab.Say($"match: {players.Count} players, {BotMatch.Brains.Count()} bots, scene {SceneManager.GetActiveScene().name}, mouse part busy {Mouse.Pointer.Player != null}, in menus {GameSession.inMenus}");
+            yield return Shoot("padmatch");
         }
 
         private static void Click(CharacterSelectBox box, string name) => box.GetComponentsInChildren<Tap>().First(t => t.name == name).OnPointerClick(null!);

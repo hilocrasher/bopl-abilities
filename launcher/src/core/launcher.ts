@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Place, Platform } from "../platform/platform.ts";
 import { sleep } from "../platform/platform.ts";
 import { fromCode, toCode } from "./code.ts";
-import { acceptable, type Changes, changesIn, isModConfig, isPersonal, parseConfig, type Setting, withChanges } from "./config.ts";
+import { acceptable, type Changes, changesIn, isModConfig, isPersonal, parseConfig, type Setting, withChanges, withoutPersonal } from "./config.ts";
 import { Backups, readJson, sha256, writeSafely } from "./files.ts";
 import { gameFolderNear, isGameFolder } from "./game.ts";
 import { Library } from "./library.ts";
@@ -121,6 +121,7 @@ export class Launcher {
     return this.queue(async () => {
       const saved = await readJson<Saved>(path.join(this.o.data, "launcher.json"));
       if (saved && Array.isArray(saved.profiles) && saved.profiles.length > 0) this.saved = saved;
+      for (const profile of this.saved.profiles) profile.changes = withoutPersonal(profile.changes ?? {});
       await this.afterUpdate();
       const ours = (this.bundled = await this.addBundled());
       if (this.saved.profiles.length === 0) this.saved.profiles = [{ id: "main", name: "My mods", mods: ours, changes: {} }];

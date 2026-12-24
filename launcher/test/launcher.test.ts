@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readdir, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { sha256 } from "../src/core/files.ts";
@@ -399,6 +399,18 @@ test("a new launcher starts with both mods, and both update by themselves", asyn
   for (const [name, zip] of assets) w.pages.set(at + name, zip);
   await fresh.autoUpdate();
   assert.deepEqual((await fresh.view()).mods.map(m => `${m.id} ${m.version}`), ["BoplAbilities 0.7.0", "GameImprovements 0.2.0"]);
+});
+
+test("an older launcher's notes about somebody's aim don't reach their game or their friends", async t => {
+  const w = await world(t), data = path.join(w.dir, "launcher data 1"), file = path.join(data, "launcher.json");
+  const saved = JSON.parse(await readFile(file, "utf8"));
+  saved.profiles[0].changes = { "gameimprovements.cfg": { Mouse: { Guide: "false" } }, "boplabilities.cfg": { Repulsor: { Range: "30" }, Mac: { Keyboard: "false" } } };
+  await writeFile(file, JSON.stringify(saved));
+  const updated = await w.another({ data, bundled: [path.join(w.dir, "BoplAbilities-0.3.0.zip"), await extra(w)] });
+  await updated.play(true);
+  assert.match(await w.read("BepInEx/config/gameimprovements.cfg"), /Guide = true/);
+  assert.match(await w.read(CFG), /Range = 30/);
+  assert.doesNotMatch(await w.read(CFG), /Keyboard/);
 });
 
 test("how somebody aims and what their graphics look like stays with them", async t => {

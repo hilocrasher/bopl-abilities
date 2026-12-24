@@ -7,9 +7,9 @@ namespace GameImprovements.Looks
     internal sealed class Lens : MonoBehaviour
     {
         private static readonly float[] Sizes = { 1f, 1.5f, 2f };
-        /// <summary>Below 54 pictures per second. Screens that show 60 must not count as slow.</summary>
-        private const float TooSlow = 1f / 54f;
-        private const float Look = 2f;
+        private const float Look = 1f;
+        /// <summary>Below 54 pictures per second, or a bit below what the screen can show. A 60 or 50 Hz screen must not count as slow.</summary>
+        private static float TooSlow => 1f / (0.9f * Mathf.Clamp(Screen.currentResolution.refreshRate, 30, 60));
         internal static bool WatchAlways; // for tests
         private static int step = -1;
         internal static float Size => Sizes[Mathf.Max(0, step)];
@@ -78,12 +78,13 @@ namespace GameImprovements.Looks
             watched += Time.unscaledDeltaTime;
             frames++;
             if (watched < Look) return;
-            slow = watched / frames > TooSlow ? slow + 1f : 0f;
+            float each = watched / frames;
+            slow = each > TooSlow ? slow + 1f : 0f;
             watched = 0f;
             frames = 0;
             if (slow < 2f) return;
             slow = 0f;
-            step--;
+            step = each > TooSlow * 1.5f ? 0 : step - 1; // far too slow: no half measures, online everybody waits for the slowest
             Plugin.Log.LogInfo($"Drawing at {Sizes[step]}x to stay fast.");
             if (step == 0 && rich == null) Drop();
         }

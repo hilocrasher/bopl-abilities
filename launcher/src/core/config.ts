@@ -33,6 +33,10 @@ const looksLikePath = /^(["']?)([a-z]:[\\/]|\\\\|\/|~\/|file:)/i;
 export const isPersonal = (file: string, s: Setting) =>
   (personalSections[file.toLowerCase()] ?? []).includes(s.section) || personalTypes.test(s.type ?? "") || looksLikePath.test(s.value);
 
+/** Older launchers didn't know every personal section, so their profiles and codes can have some of it in them. */
+export const withoutPersonal = (changes: Changes): Changes =>
+  Object.fromEntries(Object.entries(changes).map(([file, sections]) => [file, Object.fromEntries(Object.entries(sections).filter(([section]) => !personalSections[file.toLowerCase()]?.includes(section)))] as const).filter(([, sections]) => Object.keys(sections).length > 0));
+
 /** Files that hold the loader's own settings instead of a mod's. */
 export const isModConfig = (file: string) => /^[\w .-]+\.cfg$/.test(file) && !file.startsWith(".") && file.toLowerCase() !== "bepinex.cfg";
 

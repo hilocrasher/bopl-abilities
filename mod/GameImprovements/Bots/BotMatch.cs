@@ -68,9 +68,10 @@ namespace GameImprovements.Bots
         {
             private static void Prefix()
             {
-                if (brains.Count == 0) return;
                 List<Player> all = PlayerHandler.Get().PlayerList();
                 foreach (Player gone in new List<Player>(brains.Keys)) if (GameLobby.isOnlineGame || !all.Contains(gone)) brains.Remove(gone);
+                try { ArenaRules.Fit(brains.Count > 0); } catch (Exception e) { Plugin.Once("arena", e); }
+                if (brains.Count == 0) return;
                 Eyes.Forget();
                 Roads.Forget();
                 foreach (Brain brain in brains.Values)

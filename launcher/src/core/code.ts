@@ -1,5 +1,5 @@
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { isModConfig, type Changes } from "./config.ts";
+import { isModConfig, withoutPersonal, type Changes } from "./config.ts";
 import { sha256 } from "./files.ts";
 import { modId, modVersion, type Mod, type Source } from "./mods.ts";
 import { Problem } from "./problem.ts";
@@ -69,7 +69,7 @@ function check(data: unknown): Shared {
       }
     }
   }
-  return { name: name.replace(/[\u0000-\u001f]/g, "").slice(0, 40) || "Friend", mods: list, changes: clean };
+  return { name: name.replace(/[\u0000-\u001f]/g, "").slice(0, 40) || "Friend", mods: list, changes: withoutPersonal(clean) };
 }
 
 const plain = (text: string) => text.length > 0 && text.length <= 500 && !/[\u0000-\u001f]/.test(text) && !["__proto__", "constructor", "prototype"].includes(text);

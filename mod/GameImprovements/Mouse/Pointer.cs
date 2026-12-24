@@ -22,7 +22,8 @@ namespace GameImprovements.Mouse
         internal static Vector2 Way { get; private set; } = Vector2.up;
         /// <summary>The point being aimed at.</summary>
         internal static Vector2 At { get; private set; }
-        internal static bool Playing => Player != null && !GameSession.inMenus && !GameSessionHandler.HasGameEnded() && !GameLobby.isPlayingAReplay;
+        /// <summary>The exit menu doesn't pause the game, it only takes your keys away. There the mouse belongs to the menu.</summary>
+        internal static bool Playing => Player != null && !Player.ignoreAllInputs && !GameSession.inMenus && !GameSessionHandler.HasGameEnded() && !GameLobby.isPlayingAReplay;
 
         private static byte last;
         private static Vector2 swing = new Vector2(8f, 0f);
@@ -66,7 +67,8 @@ namespace GameImprovements.Mouse
             private static void Postfix(Player ___linkedPlayer, Player.InputProfile ___inputProfile, Camera ___mainCam, Vector2 ___mousePos)
             {
                 Player player = ___linkedPlayer;
-                if (player == null || !player.UsesKeyboardAndMouse || GameLobby.isPlayingAReplay || player.ignoreAllInputs || ___mainCam == null || BotMatch.Of(player) != null) return;
+                if (player == null || !player.UsesKeyboardAndMouse || GameLobby.isPlayingAReplay || ___mainCam == null || BotMatch.Of(player) != null) return;
+                if (player.ignoreAllInputs) { HasShot = false; return; }
                 try { Point(player, ___inputProfile, ___mainCam, ___mousePos); }
                 catch (Exception e) { Plugin.Once("aim", e); }
             }

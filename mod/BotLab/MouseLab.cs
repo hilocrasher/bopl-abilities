@@ -122,6 +122,12 @@ namespace GameImprovements.BotLab
                 for (int t = 0; t < 40; t++) yield return new WaitForFixedUpdate();
                 yield return Shoot("stick");
                 BotLab.Say($"stick: crosshair {Pointer.At - Eyes.V(me.Position)} away, lock {Cursor.lockState}");
+                me.ignoreAllInputs = true; // what the exit menu does
+                yield return new WaitForSecondsRealtime(0.3f);
+                BotLab.Say($"exit menu: lock {Cursor.lockState}, crosshair {Pointer.Playing}, guide {Pointer.HasShot}");
+                me.ignoreAllInputs = false;
+                yield return new WaitForSecondsRealtime(0.3f);
+                BotLab.Say($"menu closed: lock {Cursor.lockState}");
                 Hold(0, false);
                 Core.Options.Style.Value = Core.AimStyle.Cursor;
             }

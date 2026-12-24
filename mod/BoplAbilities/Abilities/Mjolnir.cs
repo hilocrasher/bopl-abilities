@@ -106,7 +106,7 @@ namespace BoplAbilities.Abilities
             Now = Phase.Charged;
             timer = Fix.Zero;
             Effects.LightSmoke(sky, end, Tuning.Mjolnir.BoltWidth * scale);
-            touch = Strike.Begin(this, PlayerId, new Vec2(Tuning.Mjolnir.StrikeSize, Tuning.Mjolnir.StrikeSize), scale, Tuning.Mjolnir.PushSpeed);
+            touch = Strike.Begin(this, Name, PlayerId, new Vec2(Tuning.Mjolnir.StrikeSize, Tuning.Mjolnir.StrikeSize), scale, Tuning.Mjolnir.PushSpeed);
             touch.Place(body.position, Vec2.up, Vec2.up);
         }
 
@@ -201,7 +201,7 @@ namespace BoplAbilities.Abilities
             Vec2 along = b - a;
             Fix length = Vec2.Magnitude(along);
             along = length > (Fix)0.01 ? along / length : Vec2.up;
-            Strike box = Strike.Begin(this, owner, new Vec2(halfWidth, length * (Fix)0.5 / scale + halfWidth * (Fix)0.5), scale, Tuning.Mjolnir.PushSpeed);
+            Strike box = Strike.Begin(this, Mjolnir.Name, owner, new Vec2(halfWidth, length * (Fix)0.5 / scale + halfWidth * (Fix)0.5), scale, Tuning.Mjolnir.PushSpeed);
             if (hurtsOwner) box.HurtsOwnerToo();
             box.Place((a + b) * (Fix)0.5, along, along);
             return box;

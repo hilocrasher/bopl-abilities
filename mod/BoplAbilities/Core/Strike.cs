@@ -20,13 +20,15 @@ namespace BoplAbilities.Core
         private Fix pushSpeed;
         private Vec2 pushDirection;
 
+        /// <param name="from">The ability behind it, for a kill feed.</param>
         /// <param name="halfSize">Half the width and half the length of the box, before scaling.</param>
         /// <param name="pushSpeed">How fast a Rock or Shield flies off when it's hit. They don't die to this.</param>
-        internal static Strike Begin(MonoUpdatable owner, int playerId, Vec2 halfSize, Fix scale, Fix pushSpeed)
+        internal static Strike Begin(MonoUpdatable owner, string from, int playerId, Vec2 halfSize, Fix scale, Fix pushSpeed)
         {
             if (template == null) template = CreateTemplate();
             Strike strike = FixTransform.InstantiateFixed(template, owner.GetComponent<FixTransform>().position);
             strike.owner = owner;
+            strike.name = from + " strike";
             strike.pushSpeed = pushSpeed;
             strike.GetComponent<Explosion>().PlayerOwnerId = playerId;
             strike.box.SetExtents(halfSize);

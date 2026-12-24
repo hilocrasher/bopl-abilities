@@ -171,7 +171,7 @@ namespace BoplAbilities.Abilities
             {
                 Fix moment = Swing - StrokeGap * (Fix)(long)i;
                 if (moment < 0L) break;
-                Strike stroke = strokes[i] ??= Strike.Begin(this, PlayerId, new Vec2(HalfThick, (Tuning.Batons.Reach - Hand) * (Fix)0.5), scale, Tuning.Batons.PushSpeed);
+                Strike stroke = strokes[i] ??= Strike.Begin(this, Name, PlayerId, new Vec2(HalfThick, (Tuning.Batons.Reach - Hand) * (Fix)0.5), scale, Tuning.Batons.PushSpeed);
                 Vec2 along = Direction(moment);
                 stroke.Place(body.position + along * ((Tuning.Batons.Reach + Hand) * (Fix)0.5 * scale), along, Heading);
             }

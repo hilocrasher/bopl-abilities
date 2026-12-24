@@ -12,19 +12,22 @@ namespace BoplAbilities.Core
         private FixTransform place = null!;
         private Fix size;
         private int owner;
+        private string from = "";
 
-        internal static void Spawn(Vec2 at, Fix size, int owner)
+        /// <param name="from">The ability behind it, so that a kill feed doesn't take it for a grenade.</param>
+        internal static void Spawn(Vec2 at, Fix size, int owner, string from)
         {
             if (template == null) template = CreateTemplate();
             HeldExplosion held = FixTransform.InstantiateFixed(template, at);
             held.size = size;
             held.owner = owner;
+            held.from = from;
             held.transform.localScale = Vector3.one * (float)size;
         }
 
         private static HeldExplosion CreateTemplate()
         {
-            var thing = new GameObject("Repulsor blast");
+            var thing = new GameObject("Held blast");
             thing.transform.SetParent(AbilityRegistry.Shelf);
             thing.AddComponent<FixTransform>();
             var orb = thing.AddComponent<SpriteRenderer>();
@@ -55,6 +58,7 @@ namespace BoplAbilities.Core
             Explosion explosion = FixTransform.InstantiateFixed(GrenadeExplosion, place.position);
             explosion.GetComponent<IPhysicsCollider>().Scale = size;
             explosion.PlayerOwnerId = owner;
+            explosion.name = from + " blast";
             Updater.DestroyFix(gameObject);
         }
     }

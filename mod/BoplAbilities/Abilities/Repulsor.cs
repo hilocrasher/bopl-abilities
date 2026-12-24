@@ -33,7 +33,7 @@ namespace BoplAbilities.Abilities
             ray.BendAwayFromWhiteHoles(Tuning.Repulsor.WhiteHoleBend);
             Effects.LightSmoke(ray, Tuning.Repulsor.BlastWidth * scale);
             Effects.Shove(ray.Hit, ray.Direction, Tuning.Repulsor.PushSpeed * scale);
-            HeldExplosion.Spawn(ray.End, Tuning.Repulsor.ExplosionSize * scale, PlayerId);
+            HeldExplosion.Spawn(ray.End, Tuning.Repulsor.ExplosionSize * scale, PlayerId, Name);
             KickBack();
 
             AudioManager.Get().Play("fireRaygun");

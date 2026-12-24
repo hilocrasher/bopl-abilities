@@ -97,7 +97,7 @@ namespace BoplAbilities.Abilities
             spent = true;
             if (tip == Tip.Explosive)
             {
-                HeldExplosion.Spawn(slime ? body.position : hit.contactPoint, Tuning.Bow.ExplosionSize * body.Scale, projectile.GetPlayerId());
+                HeldExplosion.Spawn(slime ? body.position : hit.contactPoint, Tuning.Bow.ExplosionSize * body.Scale, projectile.GetPlayerId(), HawkeyeBow.Name);
                 Updater.DestroyFix(gameObject);
             }
             else if (tip == Tip.Gravity)

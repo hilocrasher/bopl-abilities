@@ -204,6 +204,7 @@ namespace GameImprovements.BotLab
             shotEvery = int.Parse(BotLab.Order("shotevery", "0"));
             shotRound = int.Parse(BotLab.Order("shotround", "1"));
             shooting = shotEvery > 0;
+            lean = BotLab.Order("lean", "") != "";
         }
 
         private void Update()
@@ -339,6 +340,13 @@ namespace GameImprovements.BotLab
             {
                 var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true };
                 var bag = usable.OrderBy(_ => UnityEngine.Random.value).Take(3).ToList();
+                // "focus": one side always has one of these, the sides take turns.
+                string[] focus = BotLab.Order("focus", "").Split(',').Where(s => s != "").ToArray();
+                if (focus.Length > 0 && i == played % 2 && usable.FirstOrDefault(a => a.name == focus[(played / 2 + int.Parse(BotLab.Order("first", "0"))) % focus.Length]) is { name: not null } wantedOne)
+                {
+                    bag.RemoveAll(a => a.name == wantedOne.name);
+                    bag.Insert(UnityEngine.Random.Range(0, 3), wantedOne);
+                }
                 for (int k = 0; k < 3; k++)
                 {
                     NamedSprite pick = k < fixedKit.Length ? icons.sprites.First(a => a.name == fixedKit[k]) : bag[k % bag.Count];
@@ -359,6 +367,8 @@ namespace GameImprovements.BotLab
         }
 
         private int loadedAt;
+        private static int toldBefore;
+        private bool lean; // only who wins with what, as many rounds as possible
 
         private void Load()
         {
@@ -589,9 +599,7 @@ namespace GameImprovements.BotLab
             {
                 if (!brain.Player.IsAlive || brain.View == null) continue;
                 int id = brain.Player.Id;
-                CheckLegs(brain);
-                CheckFingers(brain);
-                CheckLeap(brain);
+                if (!lean) { CheckLegs(brain); CheckFingers(brain); CheckLeap(brain); }
                 if (brain.Me.Doing == "Rock" && !rocks.ContainsKey(id) && Skills.LastRoll.TryGetValue(id, out var way)) rocks[id] = (ticks, way, new List<string>());
                 else if (brain.Me.Doing != "Rock") rocks.Remove(id);
                 if (rocks.TryGetValue(id, out var rock))
@@ -706,6 +714,10 @@ namespace GameImprovements.BotLab
                 BotLab.Say($"-- round {played}, level {GameSession.CurrentLevel()}{(Constants.isSpaceLevel ? " SPACE" : "")}, {ticks / 60f:0} s, " + string.Join("; ", BotMatch.Brains.Select(b => $"P{b.Player.Id} {b.Persona.Name}: {string.Join("/", b.Player.Abilities.Select(a => a.name))}")));
                 foreach (string line in story) BotLab.Say("   " + line);
             }
+            // One line per round that a script can count: who won, what everybody had, and what the kill feed said.
+            Extras.Feed.Tick();
+            BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}");
+            toldBefore = Extras.Feed.Told.Count;
             Time.captureDeltaTime = 0f;
             if (played >= wanted) { running = false; enabled = false; BotLab.Finish(); return; }
             idle.Clear();

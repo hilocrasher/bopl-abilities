@@ -24,7 +24,7 @@ namespace GameImprovements.Extras
         private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; }
 
         private static readonly List<Line> lines = new List<Line>();
-        private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool, float when)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2, string, float)>();
+        private static readonly List<(int victim, int killer, CauseOfDeath cause, string thing, bool water, NamedSprite? tool, float when)> news = new List<(int, int, CauseOfDeath, string, bool, NamedSprite?, float)>();
         private static readonly Dictionary<int, (string name, float at)> busy = new Dictionary<int, (string, float)>();
         private static GameObject? hitBy;
         /// <summary>Mines and missiles leave the same nameless explosion, so this keeps where they were and whose they are.</summary>
@@ -71,10 +71,14 @@ namespace GameImprovements.Extras
                 if (victim.WonThisRound || GameSession.inMenus) return;
                 bool known = PlayerHandler.Get().GetPlayer(killer) != null;
                 if (!known) { killer = Behind(hitBy); known = PlayerHandler.Get().GetPlayer(killer) != null; }
-                string tool = "";
+                Vector2 at = Eyes.V(victim.Position);
+                NamedSprite? tool = null;
                 bool wet = cause == CauseOfDeath.Accident || cause == CauseOfDeath.Other && (float)victim.Position.y < (float)SceneBounds.WaterHeight + 2f;
-                if (!known && hitBy == null && wet && Pulled(victim.Id) is var who && who != 0) { killer = who; tool = "Blink gun"; }
-                news.Add((victim.Id, killer, cause, hitBy, Eyes.V(victim.Position), tool, Time.time));
+                if (!known && hitBy == null && wet && Pulled(victim.Id) is var who && who != 0) { killer = who; tool = Icon("Blink gun"); }
+                bool water = tool == null && hitBy == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f);
+                // Now, not when it is shown: whatever hit them may be gone by then.
+                if (!water && tool == null) tool = Weapon(PlayerHandler.Get().GetPlayer(killer) ?? victim, cause, hitBy);
+                news.Add((victim.Id, killer, cause, hitBy == null ? "-" : Eyes.Plain(hitBy.name), water, tool, Time.time));
             }
         }
 
@@ -147,7 +151,7 @@ namespace GameImprovements.Extras
             return thing.GetComponent<IPlayerIdHolder>() is { } holder && holder != null ? holder.GetPlayerId() : 0;
         }
 
-        private static void Tick()
+        internal static void Tick()
         {
             if (GameSession.inMenus) { news.Clear(); threw.Clear(); bombs.Clear(); gone.Clear(); stood.Clear(); Clear(); return; }
             List<MonoUpdatable> all = Updater.updatables;
@@ -168,7 +172,7 @@ namespace GameImprovements.Extras
                 for (int k = 0; k < slime.abilities.Count; k++)
                     if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
             }
-            foreach (var (victim, killer, cause, thing, at, tool, when) in news) Tell(victim, killer, cause, thing, at, tool, when);
+            foreach (var (victim, killer, cause, thing, water, tool, when) in news) Tell(victim, killer, cause, thing, water, tool, when);
             news.Clear();
 
             float now = Time.unscaledTime;
@@ -192,7 +196,7 @@ namespace GameImprovements.Extras
         }
 
         /// <summary>The ability behind it, as well as one can tell.</summary>
-        private static NamedSprite? Weapon(Player? killer, CauseOfDeath cause, GameObject? thing, Vector2 at)
+        private static NamedSprite? Weapon(Player? killer, CauseOfDeath cause, GameObject? thing)
         {
             List<NamedSprite> icons = SteamManager.instance.abilityIcons.sprites;
             NamedSprite? Named(string name) => Icon(name);
@@ -223,14 +227,12 @@ namespace GameImprovements.Extras
 
         private static string Letters(string s) => new string(s.ToLowerInvariant().Where(char.IsLetter).ToArray());
 
-        private static void Tell(int victimId, int killerId, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool, float when)
+        private static void Tell(int victimId, int killerId, CauseOfDeath cause, string thing, bool water, NamedSprite? weapon, float when)
         {
             Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
             if (victim == null) return;
             if (killer == victim) killer = null!;
-            bool water = tool == "" && thing == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f);
-            NamedSprite? weapon = water ? null : tool != "" ? Icon(tool) : Weapon(killer ?? victim, cause, thing, at);
-            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {(thing == null ? "-" : Eyes.Plain(thing.name))})");
+            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {thing})");
 
             Last = new Out { Victim = victim.Id, Killer = killer == null ? 0 : killer.Id, Water = water, At = when, Cause = cause, Tool = weapon?.sprite };
             if (!Options.Feed) return;

@@ -1,5 +1,6 @@
 // Packs the built mods into the zips that ship with the launcher and go on the release page.
 // The mods can only be built on a computer that has the game, so the finished zips are kept in the repo.
+import { execFileSync } from "node:child_process";
 import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { zipSync } from "fflate";
@@ -10,9 +11,15 @@ const mods = {
 };
 const mod = path.resolve(import.meta.dirname, "../../mod"), mtime = new Date("2026-01-01T12:00:00");
 
+const git = (...args) => { try { return execFileSync("git", ["-C", mod, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
+const releases = (git("tag", "--list", "v*") ?? "").split("\n").filter(Boolean);
+
 for (const [id, { settings, about }] of Object.entries(mods)) {
   const release = path.join(mod, "release", id);
   const version = /<Version>(.+?)<\/Version>/.exec(await readFile(path.join(mod, id, `${id}.csproj`), "utf8"))[1];
+  // Everybody online needs the very same file, so a version that is out never changes again.
+  const out = releases.find((tag) => git("cat-file", "-e", `${tag}:mod/release/${id}/${id}-${version}.zip`) !== null);
+  if (out) { console.log(`${id} ${version} is out since ${out}, left as it is`); continue; }
   const dll = await readFile(path.join(mod, id, `bin/Release/netstandard2.1/${id}.dll`));
   if (!dll.includes(Buffer.from(version, "utf16le"))) throw new Error(`The built ${id}.dll isn't version ${version}. Build the mod first.`);
   if (/\/Users\/|C:\\Users/i.test(dll.toString("latin1")) || /\/Users\/|C:\\Users/i.test(dll.toString("utf16le"))) throw new Error(`${id}.dll has a home folder in it.`);

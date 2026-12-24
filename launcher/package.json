@@ -1,7 +1,7 @@
 {
   "name": "bopl-launcher",
   "productName": "BoplLauncher",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Installs Bopl Battle mods and starts the game",
   "author": "BoplLauncher",
   "license": "MIT",

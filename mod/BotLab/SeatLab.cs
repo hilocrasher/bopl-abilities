@@ -21,6 +21,26 @@ namespace GameImprovements.BotLab
             SceneManager.LoadScene("CharacterSelect");
             yield return new WaitForSecondsRealtime(2.5f);
             CharacterSelectBox[] boxes = FindObjectOfType<CharacterSelectHandler>().characterSelectBoxes;
+            if (BotLab.Order("screen", "") == "2")
+            {
+                foreach (CharacterSelectBox box in boxes) Click(box, "add bot");
+                yield return new WaitForSecondsRealtime(1.2f);
+                CharacterSelectHandler.TryStartGame();
+                int round = 0;
+                bool ended = true;
+                for (float t = 0f; t < 45f && round < 5; t += Time.unscaledDeltaTime)
+                {
+                    Time.timeScale = 1f;
+                    bool now = GameSessionHandler.HasGameEnded();
+                    if (!now && !GameSession.inMenus) for (int i = 0; i < 6 && !GameSessionHandler.HasGameEnded(); i++) Updater.TickSimulation(GameTime.FixedTimeStep);
+                    if (ended && !now) BotLab.Say($"{t:0.0} s: round {++round} on level {GameSession.CurrentLevel()}: " + string.Join("; ", PlayerHandler.Get().PlayerList().Select(p => $"P{p.Id} {p.GamesWon} wins {string.Join("/", p.Abilities.Select(a => a.name))}")));
+                    ended = now;
+                    yield return null;
+                }
+                yield return Shoot("later");
+                BotLab.Finish();
+                yield break;
+            }
             yield return Shoot("empty");
             boxes[0].UseskeyboardMouse = true;
             CharacterSelectBox.keyboardMouseIsOccupied = true;

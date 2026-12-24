@@ -73,7 +73,11 @@ namespace GameImprovements.Bots
                 foreach (Player gone in new List<Player>(brains.Keys)) if (GameLobby.isOnlineGame || !all.Contains(gone)) brains.Remove(gone);
                 Eyes.Forget();
                 Roads.Forget();
-                foreach (Brain brain in brains.Values) brain.NewRound();
+                foreach (Brain brain in brains.Values)
+                {
+                    if (brain.Loses()) try { Kits.Swap(brain.Player, brain.Persona); } catch (Exception e) { Plugin.Once("swap", e); }
+                    brain.NewRound();
+                }
                 round++;
             }
         }

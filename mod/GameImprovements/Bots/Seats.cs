@@ -26,6 +26,7 @@ namespace GameImprovements.Bots
             harmony.PatchAll(typeof(NoList));
             harmony.PatchAll(typeof(NoArrow));
             harmony.PatchAll(typeof(NoArrowAgain));
+            harmony.PatchAll(typeof(OnlyBots));
         }
 
         internal static Seat? Of(CharacterSelectBox box) => seats.TryGetValue(box, out Seat seat) ? seat : null;
@@ -115,6 +116,22 @@ namespace GameImprovements.Bots
         }
     }
 
+    /// <summary>When only bots play, nobody presses "next level", so the match goes on by itself.</summary>
+    [HarmonyPatch(typeof(CharacterStatsList), "OfflineUpdate")]
+    internal static class OnlyBots
+    {
+        private const float Pause = 3.5f;
+
+        private static void Prefix(CharacterStatsList __instance, bool ___isLoading, float ___timeSinceDisabled)
+        {
+            if (___isLoading || ___timeSinceDisabled < Pause || !BotMatch.Any || GameLobby.isOnlineGame) return;
+            foreach (Player player in PlayerHandler.Get().PlayerList()) if (BotMatch.Of(player) == null) return;
+            Keyboard keys = Keyboard.current;
+            if (keys != null && keys.escapeKey.isPressed) __instance.OnClick_AbilitySelect();
+            else __instance.OnClick_NextLevel();
+        }
+    }
+
     /// <summary>Controllers can't click, so a player who is ready adds bots with Y, removes them with X and changes their level with RB.</summary>
     internal sealed class SeatButtons : MonoBehaviour
     {
@@ -167,6 +184,8 @@ namespace GameImprovements.Bots
             readyEdge = seat.readyBorder.GetComponent<Image>();
             readyText = seat.readyColor.GetComponentInChildren<TextMeshProUGUI>(true);
             if (pill == null || pillEdge == null) Shapes.Capsule(384, 128, 17f, out pill, out pillEdge);
+            NamedSpriteList icons = abilities[0].abilityIcons;
+            Kits.Know(icons, Allowed(box, icons));
             if (dot == null || dotEdge == null) Shapes.Capsule(128, 128, 17f, out dot, out dotEdge);
 
             add = Tap.Make(transform, "add bot", pill, pillEdge, new Vector2(-6f, -160f), new Vector2(420f, 140f), join.textComponent, 76f, Add);

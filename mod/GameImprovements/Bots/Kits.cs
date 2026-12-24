@@ -17,6 +17,23 @@ namespace GameImprovements.Bots
             ["All-rounder"] = new[] { "Bow", "Grenade", "Missile", "Shield", "Dash", "Gust", "Repulsor", "Throw", "Spike", "Roll" },
         };
 
+        private static NamedSpriteList? icons;
+        private static int allowed;
+
+        internal static void Know(NamedSpriteList all, int count) { icons = all; allowed = count; }
+
+        /// <summary>After losing for a while, people try something else.</summary>
+        internal static void Swap(Player player, Persona persona)
+        {
+            if (icons == null || player.Abilities.Count == 0 || player.AbilityIcons.Count != player.Abilities.Count) return;
+            var has = player.Abilities.Select(a => icons.sprites.FindIndex(s => s.associatedGameObject == a)).ToList();
+            List<int> pick = Pick(persona, icons, allowed, 1, has);
+            if (pick.Count == 0) return;
+            int slot = Random.Range(0, player.Abilities.Count);
+            player.Abilities[slot] = icons.sprites[pick[0]].associatedGameObject;
+            player.AbilityIcons[slot] = icons.sprites[pick[0]].sprite;
+        }
+
         /// <summary>Numbers in the game's ability list. Only what this player may choose too.</summary>
         internal static List<int> Pick(Persona persona, NamedSpriteList all, int allowed, int count, ICollection<int>? not = null)
         {

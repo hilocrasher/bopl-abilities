@@ -328,7 +328,7 @@ namespace GameImprovements.BotLab
                     for (int b = 0; b < brain.View.Blocks.Count; b++)
                         if (brain.View.Blocks[b].Distance(brain.Me.At) is var room && room < 1.6f) around += $" [{room:0.0} v {brain.View.Blocks[b].Speed.x:0},{brain.View.Blocks[b].Speed.y:0}]";
                     steps.Add($"{ticks} {brain.Me.Doing} {(brain.Me.Ground ? "ground" : "air")} {brain.Me.At} v {brain.Me.Speed} push {brain.Me.Push} {brain.Plan} way {brain.Hands.Way}{around}");
-                    if (steps.Count > 16) steps.RemoveAt(0);
+                    if (steps.Count > 40) steps.RemoveAt(0);
                 }
                 string doing = brain.Me.Doing;
                 if (doing != "") idle[id] = ticks;
@@ -372,7 +372,7 @@ namespace GameImprovements.BotLab
                             }
                         story.Add(line);
                     }
-                if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 6 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
+                if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 14 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
             }
             Deaths.Now.Clear();
         }

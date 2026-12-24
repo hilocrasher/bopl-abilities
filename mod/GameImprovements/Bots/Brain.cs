@@ -63,6 +63,18 @@ namespace GameImprovements.Bots
         internal float Now => alive / 60f;
         internal string Has(int slot) => names[slot];
 
+        private int wins, lost;
+
+        /// <summary>Called before every round. True when it has lost so often that it wants another ability.</summary>
+        internal bool Loses()
+        {
+            lost = Player.GamesWon > wins ? 0 : lost + 1;
+            wins = Player.GamesWon;
+            if (lost < 4 || Random.value > 0.5f) return false; // the first round counts as one
+            lost = 1;
+            return true;
+        }
+
         internal void NewRound()
         {
             Using = null;

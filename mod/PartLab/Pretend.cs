@@ -94,6 +94,23 @@ namespace AbilityWorkshop.PartLab
             yield return Mark(two.All(s => s.Without.SequenceEqual(new ulong[] { 3 }))) + "knows who has no workshop: " + string.Join(",", two[0].Without);
             yield return Mark(two[0].Settled && two.All(s => s.Read().Values.All(b => b.Count == 0) || s.Read().Count == 0)) + "nobody gets parts then, and the round can still start";
 
+            yield return Mark(two.All(s => s.AllReady)) + "nobody waits for somebody who can't say they're ready";
+
+            // The guest presses the button while the owner is still building.
+            var pair = new Pretend(2, 7, 4);
+            var both = pair.seats.Select(s => new Sharing(s, "0.1.0")).ToList();
+            int early = 0, start = -1;
+            for (pair.now = 0; pair.now < 80 && start < 0; pair.now++)
+            {
+                pair.Deliver();
+                both[0].Tell(new[] { Of("Bow", Part.Big) }, pair.now < 40 ? Doing.Busy : Doing.Ready);
+                both[1].Tell(new[] { Of("Dash", Part.Quick) }, pair.now < 10 ? Doing.Looking : Doing.Ready);
+                foreach (Sharing one in both) one.Tick();
+                if (!both[0].AllReady || !both[0].Settled) continue;
+                if (pair.now < 40) early++; else start = pair.now;
+            }
+            yield return Mark(early == 0 && start >= 40 && start < 45) + $"a guest who was ready first doesn't have to press again: starts {start - 40} steps after the owner is ready";
+
             // Someone has another version.
             var old = new Pretend(2, 6, 4);
             var mixed = new List<Sharing> { new Sharing(old.seats[0], "0.1.0"), new Sharing(old.seats[1], "0.2.0") };

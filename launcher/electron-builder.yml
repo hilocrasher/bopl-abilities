@@ -17,6 +17,8 @@ extraResources:
     to: BoplAbilities.zip
   - from: out/GameImprovements.zip
     to: GameImprovements.zip
+  - from: out/AbilityWorkshop.zip
+    to: AbilityWorkshop.zip
 mac:
   category: public.app-category.games
   # "-" signs the app only for itself. Without it, Apple Silicon Macs call it damaged.

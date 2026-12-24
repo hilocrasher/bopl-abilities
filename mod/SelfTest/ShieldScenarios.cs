@@ -29,7 +29,7 @@ namespace BoplAbilities.SelfTest
             yield return 2; yield return Photo("s10-enter");
             yield return 25; yield return Photo("s11-aim");
             Button = 0; yield return 6; yield return Photo("s12-fly");
-            yield return WaitFor(() => Phase != Shield.Phase.Flying || Now!.BouncesLeft < 4, 60); yield return 3; yield return Photo("s13-bounce");
+            yield return WaitFor(() => Phase != Shield.Phase.Flying || Now!.BouncesLeft < Tuning.Shield.Bounces, 60); yield return 3; yield return Photo("s13-bounce");
             yield return WaitFor(() => Phase != Shield.Phase.Flying, 200); yield return 8; yield return Photo("s14-return");
             yield return WaitFor(() => IsSlime(Me), 200); yield return 2; yield return Photo("s15-back");
             yield return Stage(OverWater, Away, pin: OverWater);
@@ -126,7 +126,7 @@ namespace BoplAbilities.SelfTest
                 yield return Shoot(Vec2.right); Fix reached = Place.y;
                 for (int i = 0; i < 26 && Phase == Shield.Phase.Flying; i++) { reached = Place.y; if (i % 6 == 0) Note($"{Place} v {Now!.GetComponent<BoplBody>().velocity}"); yield return 1; }
                 if (hole == "") straight = reached;
-                else Check(hole[0] == 'B' ? reached > straight + (Fix)0.3 : reached < straight - (Fix)0.3 || Now?.BouncesLeft < 4, $"{hole} bends my path ({F(reached - straight):0.0})");
+                else Check(hole[0] == 'B' ? reached > straight + (Fix)0.3 : reached < straight - (Fix)0.3 || Now?.BouncesLeft < Tuning.Shield.Bounces, $"{hole} bends my path ({F(reached - straight):0.0})");
                 yield return 100;
             }
 

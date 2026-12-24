@@ -58,6 +58,8 @@ namespace AbilityWorkshop.Online
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + Every;
             if (Between) sharing.Unfreeze(); else Doing = Doing.Looking;
+            // Whoever opens the game's own ability list after pressing the button isn't ready any more.
+            if (Doing == Doing.Ready && ListOpen) Doing = Doing.Looking;
             sharing.Tell(Wallet.Of(0).Active, Doing);
             sharing.Tick();
             if (!sharing.Hosting) { wish = Wish.None; return; }
@@ -74,6 +76,7 @@ namespace AbilityWorkshop.Online
         private static bool OnScoreScreen => WinnerTriangleCanvas.instance != null && WinnerTriangleCanvas.instance.charStatsList.isActiveAndEnabled;
         /// <summary>The game's own idea of ready, which travels by itself and can be a moment later.</summary>
         private static bool GameAgrees => SteamManager.instance.connectedPlayers.All(c => c.lobby_isReady || PlayerHandler.Get().PlayerList().Any(p => p.WonThisRound && p.steamId == c.id));
+        private static bool ListOpen => PlayerHandler.Get().PlayerList().Any(p => p.IsLocalPlayer && p.HasAbilitySelectOpenend);
         private static bool Between => GameSession.inMenus || OnScoreScreen;
         private static bool Fine => sharing.Settled && !sharing.Busy.Any() || Time.unscaledTime - wishedAt > LongestWait;
 
@@ -98,7 +101,13 @@ namespace AbilityWorkshop.Online
         [HarmonyPatch(typeof(CharacterStatsList), "TryStartNextLevel_online")]
         private static class NextRound
         {
-            private static bool Prefix(bool allReady) => !allReady || MayStart(Wish.NextRound);
+            private static bool Prefix(bool allReady)
+            {
+                // A guest's button only reaches the owner while the owner looks at the score, not from inside the
+                // workshop. So the guest also counts as ready, and the round starts as soon as the owner is too.
+                if (InLobby && !SteamManager.LocalPlayerIsLobbyOwner && !ListOpen) Doing = Doing.Ready;
+                return !allReady || MayStart(Wish.NextRound);
+            }
         }
 
         [HarmonyPatch(typeof(CharacterStatsList), nameof(CharacterStatsList.OnNextLevelWasSuggested))]

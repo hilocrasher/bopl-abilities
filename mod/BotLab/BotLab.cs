@@ -359,6 +359,7 @@ namespace GameImprovements.BotLab
                 if (i < int.Parse(BotLab.Order("dummy", "0"))) { player.IsLocalPlayer = false; player.UsesKeyboardAndMouse = true; continue; } // just stands there
                 BotMatch.Add(player, Level.All.First(l => l.Name == level), Persona.All[UnityEngine.Random.Range(0, Persona.All.Length)]);
             }
+            if (BotLab.Order("parts", "") != "") Worn.NewMatch(players);
             GameSession.Init();
             string levelNumber = BotLab.Order("level", "");
             GameSession.SetCurrentLevel((byte)(levelNumber != "" ? int.Parse(levelNumber) : UnityEngine.Random.Range(0, SceneManager.sceneCountInBuildSettings - 6)));
@@ -716,7 +717,7 @@ namespace GameImprovements.BotLab
             }
             // One line per round that a script can count: who won, what everybody had, and what the kill feed said.
             Extras.Feed.Tick();
-            BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}");
+            BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}{(BotLab.Order("parts", "") != "" ? " | PARTS " + Worn.Told : "")}");
             toldBefore = Extras.Feed.Told.Count;
             Time.captureDeltaTime = 0f;
             if (played >= wanted) { running = false; enabled = false; BotLab.Finish(); return; }

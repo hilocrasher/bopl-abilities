@@ -401,6 +401,26 @@ test("a new launcher starts with both mods, and both update by themselves", asyn
   assert.deepEqual((await fresh.view()).mods.map(m => `${m.id} ${m.version}`), ["BoplAbilities 0.7.0", "GameImprovements 0.2.0"]);
 });
 
+test("whoever has two of our mods gets the third one, and what's personal in it stays personal", async t => {
+  const w = await world(t), data = path.join(w.dir, "launcher data 1"), first = path.join(w.dir, "BoplAbilities-0.3.0.zip"), second = await extra(w), third = path.join(w.dir, "AbilityWorkshop-0.1.0.zip");
+  await writeFile(third, modZip("AbilityWorkshop", "0.1.0", { "config/abilityworkshop.cfg": "[Workshop]\n\n# Setting type: Boolean\n# Default value: true\nKeepCoins = true\n" }));
+  const before = await w.another({ data, bundled: [first, second] });
+  await before.play(true);
+  w.platform.running = false;
+  const updated = await w.another({ data, bundled: [first, second, third] });
+  assert.deepEqual((await updated.view()).mods.map(m => `${m.name} ${m.on} ${m.settings}`), ["BoplAbilities true boplabilities.cfg", "GameImprovements true gameimprovements.cfg", "AbilityWorkshop true abilityworkshop.cfg"]);
+  await updated.play(true);
+  w.platform.running = false;
+  assert.equal(await w.read("BepInEx/plugins/AbilityWorkshop/AbilityWorkshop.dll"), "AbilityWorkshop 0.1.0");
+  await updated.changeSetting("abilityworkshop.cfg", "Workshop", "KeepCoins", "false");
+  assert.equal((await updated.previewCode(await updated.copyCode())).settings, 0);
+  await w.put("BepInEx/config/abilityworkshop-coins.txt", "player = 0\ncoins = 7\n");
+  await updated.switchMod("AbilityWorkshop", false);
+  await updated.play(true);
+  assert.ok(!existsSync(path.join(w.game, "BepInEx/plugins/AbilityWorkshop/AbilityWorkshop.dll")), "its switch takes it out of the game");
+  assert.match(await w.read("BepInEx/config/abilityworkshop-coins.txt"), /coins = 7/, "nobody loses their coins over that");
+});
+
 test("an older launcher's notes about somebody's aim don't reach their game or their friends", async t => {
   const w = await world(t), data = path.join(w.dir, "launcher data 1"), file = path.join(data, "launcher.json");
   const saved = JSON.parse(await readFile(file, "utf8"));

@@ -7,6 +7,8 @@ using AbilityWorkshop.Screens;
 using AbilityWorkshop.Shop;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 
 namespace AbilityWorkshop.PartLab
@@ -86,7 +88,7 @@ namespace AbilityWorkshop.PartLab
         {
             yield return Wait(0.5f);
             foreach (string line in Pretend.Run()) { if (line.StartsWith("FAIL")) failed++; Say(line); }
-            var walk = Walk();
+            var walk = Order("shop", "1") == "hands" ? Hands() : Walk();
             while (true)
             {
                 object? step;
@@ -96,6 +98,89 @@ namespace AbilityWorkshop.PartLab
             }
             Say($"DONE game errors {PartLab.Errors}, failed {failed}");
             Application.Quit();
+        }
+
+        private static bool Down(params Key[] keys) { InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(keys)); return true; }
+
+        private static IEnumerator Tap(Key key) { Down(key); yield return Wait(0.08f); Down(); yield return Wait(0.08f); }
+
+        private static IEnumerator Tap(Gamepad pad, GamepadButton button) { InputSystem.QueueStateEvent(pad, new GamepadState(button)); yield return Wait(0.08f); InputSystem.QueueStateEvent(pad, new GamepadState()); yield return Wait(0.08f); }
+
+        /// <summary>The shop with a real keyboard's and a real controller's signals, and a bot that wears parts from the first round on.</summary>
+        private IEnumerator Hands()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            Wallet first = Wallet.Of(0);
+            first.Earn(60);
+            foreach (Part part in new[] { Part.Quick, Part.Twin, Part.Ghost }) first.Buy(part);
+            first.Use(new Build("Bow", new[] { Part.Quick, Part.Twin }, "", 3));
+            first.Use(new Build("Dash", new[] { Part.Quick }, "", 1));
+            Match(new[] { "Bow", "Dash", "Grenade" }, new[] { "Grenade", "Missile", "Bow" }, true);
+            float until = Time.realtimeSinceStartup + 10f;
+            while ((Slime(Me) == null || Slime(Foe) == null) && Time.realtimeSinceStartup < until) yield return null;
+            string Worn(Player who) => string.Join(", ", Slime(who)!.abilities.Select(a => a.GetComponent<Play.Fitted>()).Select(f => f == null ? "-" : f.Build.Name));
+            Check(Worn(Foe).Any(char.IsLetter), "the bot wears parts from the first round: " + Worn(Foe));
+            int rings = FindObjectsOfType<Play.PartRing>(true).Length, fitted = Slime(Me)!.abilities.Concat(Slime(Foe)!.abilities).Count(a => a.GetComponent<Play.Fitted>() != null);
+            Check(rings == fitted, $"{rings} rings for {fitted} abilities with parts");
+            yield return Wait(1.6f);
+            yield return Shoot("rings");
+            yield return EndRound(true);
+            int mine = Foe.Abilities.Sum(a => BotParts.For(Foe, a.name).Parts.Length);
+            for (float t = 0f; t < 8f && Pages.Page != Page.Card; t += Time.unscaledDeltaTime) yield return null;
+            yield return Wait(0.4f);
+
+            // Keyboard
+            yield return Tap(Key.Tab);
+            Check(Pages.Page == Page.Workshop, "tab opens the workshop");
+            string was = Big.Focus;
+            yield return Tap(Key.RightArrow);
+            Check(Big.Focus != was, $"right goes from {was} to {Big.Focus}");
+            Big.Focus = "name";
+            yield return Tap(Key.Enter);
+            Check(WorkshopPage.Typing, "enter on the name starts typing");
+            foreach (char letter in "Wasp%: 7") { InputSystem.QueueTextEvent(Keyboard.current, letter); yield return null; }
+            yield return Wait(0.1f);
+            yield return Shoot("typing");
+            yield return Tap(Key.Escape);
+            Check(!WorkshopPage.Typing && Pages.Page == Page.Workshop, "escape only ends the typing");
+            Check(Mine.For("Bow").Name == "Wasp 7", "the name is " + Mine.For("Bow").Name);
+            var menu = FindObjectOfType<ExitGameMenu>();
+            yield return Tap(Key.Escape);
+            Check(Pages.Page == Page.Card, "escape goes back to the score");
+            yield return Wait(0.4f);
+            Check(PlayerHandler.Get().PlayerList().All(p => !p.ignoreAllInputs), "the game's own menu stayed closed" + (menu == null ? " (no menu here)" : ""));
+
+            // Controller
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            Me.UsesKeyboardAndMouse = false;
+            Me.inputDevice = pad;
+            yield return null;
+            yield return Tap(pad, GamepadButton.Y);
+            Check(Pages.Page == Page.Workshop, "Y opens the workshop on a controller");
+            was = Big.Focus = "slot0";
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(0f, -1f) });
+            yield return Wait(0.1f);
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return Wait(0.1f);
+            Check(Big.Focus == "slot2", $"the stick goes from {was} to {Big.Focus}");
+            yield return Tap(pad, GamepadButton.A);
+            Big.Focus = "part Ghost";
+            yield return Tap(pad, GamepadButton.A);
+            Check(Mine.For("Grenade").Has(Part.Ghost), "A puts a part on");
+            yield return Tap(pad, GamepadButton.B);
+            Check(Pages.Page == Page.Card, "B goes back");
+            yield return Wait(0.4f);
+            Check(Over, "none of that started the next round");
+            yield return Tap(pad, GamepadButton.Y);
+            Big.Focus = "next";
+            yield return Tap(pad, GamepadButton.A);
+            yield return Shoot("versus-bot");
+            yield return Tap(pad, GamepadButton.A);
+            until = Time.realtimeSinceStartup + 8f;
+            while (Over && Time.realtimeSinceStartup < until) yield return null;
+            Check(!Over, "A starts the next round");
+            yield return Wait(1.2f);
+            Check(Foe.Abilities.Sum(a => BotParts.For(Foe, a.name).Parts.Length) >= mine, "the bot kept its parts: " + (Slime(Foe) == null ? "(already gone)" : Worn(Foe)));
         }
 
         private IEnumerator Walk()

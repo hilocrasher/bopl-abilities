@@ -19,7 +19,7 @@ export interface Mod {
 }
 
 /** The mods we publish ourselves, next to the launcher. */
-export const OUR_MODS = ["BoplAbilities", "GameImprovements"];
+export const OUR_MODS = ["BoplAbilities", "GameImprovements", "AbilityWorkshop"];
 export const modId = /^[A-Za-z0-9_]{1,80}(-[A-Za-z0-9_]{1,80})?$/;
 export const modVersion = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
 export const isLoaderPackage = (id: string) => /^(BepInEx-BepInExPack|bbepis-BepInExPack)/i.test(id);

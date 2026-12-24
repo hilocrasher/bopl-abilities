@@ -34,12 +34,12 @@ const shot = async (page: Page, name: string) => { if (shots) await page.screens
 test("play, tune, share a code and use it", async t => {
   const { page, game } = await open(t);
   await shot(page, "1-home");
-  assert.deepEqual(await page.locator("#list strong").allTextContents(), ["BoplAbilities", "GameImprovements"]);
+  assert.deepEqual(await page.locator("#list strong").allTextContents(), ["BoplAbilities", "GameImprovements", "AbilityWorkshop"]);
   await page.click("#slime");
   await page.waitForFunction(() => document.getElementById("slimeLabel")!.textContent === "Playing", undefined, { timeout: 15_000 });
   await page.waitForFunction(() => document.getElementById("status")!.textContent === "Your mods are on", undefined, { timeout: 15_000 });
   await shot(page, "2-playing");
-  for (const mod of ["BoplAbilities", "GameImprovements"]) assert.match(await readFile(path.join(game, `BepInEx/plugins/${mod}/${mod}.dll`), "latin1"), /^MZ/);
+  for (const mod of ["BoplAbilities", "GameImprovements", "AbilityWorkshop"]) assert.match(await readFile(path.join(game, `BepInEx/plugins/${mod}/${mod}.dll`), "latin1"), /^MZ/);
   await page.waitForFunction(() => document.getElementById("slimeLabel")!.textContent === "Play modded", undefined, { timeout: 20_000 });
 
   await page.click("#list button");

@@ -98,8 +98,8 @@ namespace AbilityWorkshop.Online
         internal IEnumerable<ulong> Busy => WithMod.Where(m => Of(m)!.Value.doing == Doing.Busy);
         internal List<Build> Told(ulong member) => Build.ReadAll(Of(member)?.builds ?? "");
         internal bool IsReady(ulong member) => Of(member)?.doing == Doing.Ready;
-        /// <summary>Everyone pressed the button, so there's nothing left to wait for.</summary>
-        internal bool AllReady => room.Members.Count > 1 && room.Members.All(IsReady);
+        /// <summary>Everyone pressed the button, so there's nothing left to wait for. Whoever doesn't have the mod can't say so, and the game itself knows about them.</summary>
+        internal bool AllReady => room.Members.Count > 1 && IsReady(room.Me) && WithMod.All(IsReady);
         /// <summary>Who doesn't have this mod, or has another version of it.</summary>
         internal IEnumerable<ulong> Without => room.Members.Where(m => Of(m) == null);
 

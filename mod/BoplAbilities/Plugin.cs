@@ -21,7 +21,7 @@ namespace BoplAbilities
     {
         public const string Id = "boplabilities";
         public const string Name = "BoplAbilities";
-        public const string Version = "0.5.2";
+        public const string Version = "0.5.3";
 
         internal static ManualLogSource Log = null!;
 

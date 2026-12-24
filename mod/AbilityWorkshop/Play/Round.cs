@@ -30,6 +30,12 @@ namespace AbilityWorkshop.Play
         internal static Build? Of(int player, string ability) =>
             table.TryGetValue(player, out var builds) && builds.TryGetValue(ability, out Build build) ? build : null;
 
+        private static void Show(SlimeController slime)
+        {
+            try { PartRing.Around(slime); }
+            catch (Exception e) { Plugin.Once("rings", e); }
+        }
+
         [HarmonyPatch(typeof(GameSessionHandler), "SpawnPlayers")]
         internal static class Start
         {
@@ -58,6 +64,7 @@ namespace AbilityWorkshop.Play
                 {
                     Player player = PlayerHandler.Get().GetPlayer(slime.playerNumber);
                     for (int i = 0; i < slime.abilities.Count && i < player.Abilities.Count; i++) Fitted.Put(slime.abilities[i], Of(player.Id, player.Abilities[i].name));
+                    Show(slime);
                 }
             }
         }
@@ -71,6 +78,7 @@ namespace AbilityWorkshop.Play
                 if (__result == null) return;
                 for (int i = 0; i < __result.abilities.Count && i < slimeContToRevive.abilities.Count; i++)
                     if (slimeContToRevive.abilities[i] != null && slimeContToRevive.abilities[i].TryGetComponent(out Fitted fitted)) Fitted.Put(__result.abilities[i], fitted.Build);
+                Show(__result);
             }
         }
 

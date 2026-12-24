@@ -24,7 +24,7 @@ namespace GameImprovements.Bots
             switch (name)
             {
                 case "Bow": case "Hawkeye's Bow": return new Reach(7f, 28f, true, 1f);
-                case "Repulsor": return new Reach(7f, 19f, true, 1f);
+                case "Repulsor": return new Reach(6f, 15f, true, 1f);
                 case "Shield": return new Reach(5f, 22f, true, 0.9f);
                 case "Shrink ray": return new Reach(8f, 30f, true, 0.7f);
                 case "Blink gun": return new Reach(10f, 35f, false, 0.5f);
@@ -34,7 +34,7 @@ namespace GameImprovements.Bots
                 case "Missile": return new Reach(18f, 45f, false, 0.9f);
                 case "Beam": return new Reach(12f, 45f, true, 1f);
                 case "Dash": return new Reach(5f, 10f, true, 0.8f);
-                case "Batons": return new Reach(5f, 11f, true, 1f);
+                case "Batons": return new Reach(5f, 10.5f, true, 1f);
                 case "Rock": return new Reach(2f, 9f, false, 0.7f);
                 case "Meteor": return new Reach(0f, 5f, false, 0.9f);
                 case "Roll": return new Reach(3f, 16f, false, 0.7f);

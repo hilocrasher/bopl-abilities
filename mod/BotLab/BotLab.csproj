@@ -47,6 +47,7 @@
     <Reference Include="UnityEngine.AudioModule" HintPath="$(Managed)/UnityEngine.AudioModule.dll" Private="false" />
     <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(Managed)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
     <ProjectReference Include="../GameImprovements/GameImprovements.csproj" Private="false" />
+    <ProjectReference Include="../AbilityWorkshop/AbilityWorkshop.csproj" Private="false" />
   </ItemGroup>
 
   <Target Name="CheckFolders" BeforeTargets="ResolveAssemblyReferences">

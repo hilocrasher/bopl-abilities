@@ -49,6 +49,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="AbilityWorkshop.PartLab" />
+    <InternalsVisibleTo Include="GameImprovements.BotLab" />
   </ItemGroup>
 
   <Target Name="CheckFolders" BeforeTargets="ResolveAssemblyReferences">

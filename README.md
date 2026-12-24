@@ -1,9 +1,10 @@
-# BoplLauncher, BoplAbilities and Game Improvements
+# BoplLauncher, BoplAbilities, Game Improvements and Ability Workshop
 
 Two mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
 
 - **BoplAbilities:** eight Avengers-inspired abilities and six Infinity Stones.
 - **Game Improvements:** bots that play like people, easier mouse aiming, a final kill replay, and nicer graphics.
+- **Ability Workshop:** win coins, buy parts, and build your own abilities.
 
 Everyone needs their own copy of Bopl Battle on Steam.
 
@@ -71,14 +72,20 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 
 It changes nothing about the rules of a match, so everyone can set it up the way they like. Press **Tune** next to it in the launcher to switch any part off.
 
+## Ability Workshop
+
+Every round pays 3 coins if you win and 2 if you don't. On the score screen you can open the workshop, buy parts, and put up to two of them on each ability: make it bigger, faster or ready sooner, fire two at once, let it go off again, and more. Every part has a downside. You can also swap abilities, name and color them, and save builds.
+
+Online, everyone needs the same version of it. If somebody doesn't have it, the parts stay off for everyone. Before each round you see what the others built. [All parts and prices](mod/release/AbilityWorkshop/README.md)
+
 ## For developers
 
-- `mod/`: the BepInEx 5 plugins, and `BotLab`, which plays test matches by itself and never ships. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities` and `mod/GameImprovements`. They need the game's own files, so they can't be built on GitHub.
+- `mod/`: the BepInEx 5 plugins, and `BotLab` and `PartLab`, which play test matches by themselves and never ship. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities`, `mod/GameImprovements` and `mod/AbilityWorkshop`. They need the game's own files, so they can't be built on GitHub.
 - `launcher/`: the Electron app. `npm ci`, `npx install-electron`, then `npm start`. Tests: `npm test` and `npm run test:app`.
 - `art/`: every drawing, as code.
 - [INTERACTIONS.md](INTERACTIONS.md): how the game's systems work and what each ability does with them.
 
-To release: if a mod changed, build both and run `npm run pack:mod` in `launcher/`. Then raise the version in `launcher/package.json`, commit, and push a tag with that version, like `v0.4.1`. Everyone's launcher installs a release by itself, so test it first.
+To release: if a mod changed, build them all and run `npm run pack:mod` in `launcher/`. Then raise the version in `launcher/package.json`, commit, and push a tag with that version, like `v0.4.1`. Everyone's launcher installs a release by itself, so test it first.
 
 Never commit the game's own files.
 

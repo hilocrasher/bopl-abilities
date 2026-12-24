@@ -26,6 +26,7 @@ export type Changes = Record<string, Record<string, Record<string, string>>>;
 const personalSections: Record<string, string[]> = {
   "boplabilities.cfg": ["Mac", "Controls", "Test arena"],
   "gameimprovements.cfg": ["Bots", "Mouse", "Extras", "Graphics"],
+  "abilityworkshop.cfg": ["Workshop"],
 };
 const personalTypes = /KeyCode|KeyboardShortcut|(^|\.)Key$/;
 const looksLikePath = /^(["']?)([a-z]:[\\/]|\\\\|\/|~\/|file:)/i;

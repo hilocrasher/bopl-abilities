@@ -184,7 +184,7 @@ namespace BoplAbilities.SelfTest
             Check(left == 0, $"the next Fire arrow lights the old trail ({left} old clouds left)");
             yield return Stage(OverWater, Away, pin: OverWater);
             yield return Fire(Tip.Fire, At(0.2, 1)); yield return 40;
-            HeldExplosion.Spawn(Object.FindObjectsOfType<FlammableSmoke>().First().GetComponent<FixTransform>().position, (Fix)0.6, Me.Id); yield return 300;
+            HeldExplosion.Spawn(Object.FindObjectsOfType<FlammableSmoke>().First().GetComponent<FixTransform>().position, (Fix)0.6, Me.Id, "Hawkeye's Bow"); yield return 300;
             TrailState();
             Check(Count<FlammableSmoke>() == 0, $"one explosion burns the whole trail ({Count<FlammableSmoke>()} left)");
 

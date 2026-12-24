@@ -30,6 +30,8 @@ if __name__ == "__main__":
     if "release" in want:
         import improvements
         shoot(f"<style>body{{margin:0}}svg{{display:block}}</style>{improvements.improvements()}", HERE.parent / "mod/release/GameImprovements/icon.png", 256, 256)
+        import workshop
+        shoot(f"<style>body{{margin:0}}svg{{display:block}}</style>{workshop.workshop()}", HERE.parent / "mod/release/AbilityWorkshop/icon.png", 256, 256)
     if "icons" in want: import extras, icons; save("icons", {**icons.ICONS, **extras.ICONS})
     if "forms" in want: from forms import FORMS; save("forms", FORMS)
     if "sheet" in want: from sheet import html, W, H; shoot(html(), HERE / "preview.png", W, H, 2)

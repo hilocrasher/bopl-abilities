@@ -53,7 +53,7 @@ namespace BoplAbilities.Core
             var platforms = DetPhysics.Get().roundedRects;
             for (int i = 0; i < platforms.Length; i++)
             {
-                if (!DetPhysics.IsActive(platforms.physicsParents[i])) continue;
+                if (!Colliders.Active(platforms.physicsParents[i])) continue;
                 var platform = platforms.physicsParents[i].fixTrans.GetComponent<StickyRoundedRectangle>();
                 if (platform == null || platform == except) continue;
                 if (platform.ContainsPoint(place) || Vec2.Distance(platform.GetClosestPoint(place), place) < room) return platform;

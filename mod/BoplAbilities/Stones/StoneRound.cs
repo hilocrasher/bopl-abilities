@@ -139,7 +139,7 @@ namespace BoplAbilities.Stones
         /// <summary>Slimes and whatever they have turned into.</summary>
         private void Look(PhysicsParent thing, int players)
         {
-            if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed || thing.fixTrans.gameObject.layer != players) return;
+            if (!Colliders.Active(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed || thing.fixTrans.gameObject.layer != players) return;
             IPlayerIdHolder holder = thing.fixTrans.GetComponent<IPlayerIdHolder>();
             if (holder == null || !(HandOf(holder.GetPlayerId()) is { } hand)) return;
             foreach (var (_, body) in bodies) if (body.instanceId == thing.instanceId) return;
@@ -219,7 +219,7 @@ namespace BoplAbilities.Stones
             var platforms = DetPhysics.Get().roundedRects;
             for (int i = 0; i < platforms.Length; i++)
             {
-                if (!DetPhysics.IsActive(platforms.physicsParents[i])) continue;
+                if (!Colliders.Active(platforms.physicsParents[i])) continue;
                 GameObject thing = platforms.physicsParents[i].fixTrans.gameObject;
                 if (thing.Is(Tag.Platform)) grounds.Add(thing.GetComponent<StickyRoundedRectangle>());
             }
@@ -289,7 +289,7 @@ namespace BoplAbilities.Stones
             var platforms = DetPhysics.Get().roundedRects;
             for (int i = 0; i < platforms.Length; i++)
             {
-                if (!DetPhysics.IsActive(platforms.physicsParents[i]) || !platforms.physicsParents[i].fixTrans.gameObject.Is(Tag.Platform)) continue;
+                if (!Colliders.Active(platforms.physicsParents[i]) || !platforms.physicsParents[i].fixTrans.gameObject.Is(Tag.Platform)) continue;
                 var ground = platforms.physicsParents[i].fixTrans.GetComponent<StickyRoundedRectangle>();
                 Fix distance = Vec2.Distance(ground.GetClosestPoint(at), at);
                 if (distance < closest) { nearest = ground; closest = distance; }

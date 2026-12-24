@@ -59,7 +59,7 @@ namespace BoplAbilities.Stones
             SpriteRenderer like = GameAssets.Prefab<SlimeController>("Player").GetComponentInChildren<SpriteRenderer>(true);
             Color color = Six.Colors[(int)kind], light = Color.Lerp(color, Color.white, 0.6f);
             Puffs puffs = Puffs.Begin("Stone taken", 0.45f);
-            puffs.Add(Artwork.Ring, at, Vector2.zero, color, 0.8f, 4.2f, like, 8);
+            puffs.Add(Artwork.Halo, at, Vector2.zero, color, 0.8f, 4.2f, like, 8);
             puffs.Add(Artwork.Gems[(int)kind], at, new Vector2(0f, 5f), Color.white, Size, Size * 1.5f, like, 10);
             for (int i = 0; i < 10; i++)
             {
@@ -81,7 +81,7 @@ namespace BoplAbilities.Stones
             SpriteRenderer like = GameAssets.Prefab<SlimeController>("Player").GetComponentInChildren<SpriteRenderer>(true);
             var view = new GameObject("Next stone").AddComponent<NextStoneView>();
             view.round = round;
-            view.ring = Parts.Picture(view.gameObject, "Ring", Artwork.Ring, like, 6);
+            view.ring = Parts.Picture(view.gameObject, "Ring", Artwork.Halo, like, 6);
             view.gem = Parts.Picture(view.gameObject, "Gem", Artwork.Gems[0], like, 6);
             view.ring.enabled = view.gem.enabled = false;
         }

@@ -33,7 +33,7 @@ namespace BoplAbilities.SelfTest
             Time.captureDeltaTime = 1f / 60f;
             MyAbility = Repulsor.Name;
             yield return Stage(Left, Right);
-            for (int i = 0; i < 6; i++) Put((Stone)i, At(-9 + i * 3.4, 0.5));
+            for (int i = 0; i < 6; i++) Put((Stone)i, At(-8 + i * 3.0, -1.9));
             yield return 6; yield return Photo("s01-appearing"); yield return 40; yield return Photo("s02-six");
             Walk = 1; yield return 26; yield return Photo("s03-taking"); yield return 12; yield return Photo("s04-took"); yield return 40; Walk = 0; yield return Photo("s05-some");
             TestArena.Do(() => { Round.GiveAll(Me); Theirs.Stones = 0b010110; }); yield return 20; yield return Photo("s06-full");
@@ -99,8 +99,8 @@ namespace BoplAbilities.SelfTest
             Check(Me.IsAlive && !Mine.Full, $"Revival brings me back without them ({Mine.Stones})"); TestArena.ComeBack = true; yield return 60;
             yield return Fresh(); StoneRound.Quiet = true; Check(Mine.Stones == 0 && Theirs.Stones == 0 && Round.Loose.Count == 0, "a new round starts empty");
             yield return Stage(Left, Right); StickyRoundedRectangle ground = Slime(Me)!.GetComponent<PlayerPhysics>().getAttachedGround(); var platform = ground.GetComponent<BoplBody>();
-            Put(Stone.Mind, At(2, 1)); yield return 5; LooseStone rider = Round.Loose[0]; Vec2 apart = rider.Place - platform.position;
-            TestArena.Do(() => platform.velocity = At(10, 6)); yield return 15; Check(Vec2.Distance(rider.Place - platform.position, apart) < (Fix)0.8, "a stone rides along with its platform");
+            Put(Stone.Mind, At(-5, -1.5)); yield return 5; LooseStone rider = Round.Loose[0]; Vec2 apart = rider.Place - platform.position;
+            TestArena.Do(() => platform.velocity = At(10, 6)); yield return 15; Fix off = Vec2.Distance(rider.Place - platform.position, apart); Check(off < (Fix)0.8, $"a stone rides along with its platform ({F(off):0.00} off)");
             TestArena.Do(() => Updater.DestroyFix(ground.gameObject)); yield return 30; Check(Round.Loose.Count == 1, "and stays in the air when the platform is destroyed"); yield return Fresh();
         }
 
@@ -112,7 +112,7 @@ namespace BoplAbilities.SelfTest
             {
                 void Only(Stone s) { if (with == 1) Hold(s); else Hold(); }
                 yield return Stage(Left, Away); Only(Stone.Space); yield return 2; Fix x = Place.x; Walk = 1; yield return 40; run[with] = Place.x - x; Walk = 0;
-                yield return Stage(Left, Away); Only(Stone.Power); yield return 2; Fix y = Place.y, top = y; Jump = true; for (int i = 0; i < 60; i++) { yield return 1; top = Fix.Max(top, Place.y); } Jump = false; jump[with] = top - y;
+                yield return Stage(High, Left); Only(Stone.Power); yield return 2; Fix y = Place.y, top = y; Jump = true; for (int i = 0; i < 60; i++) { yield return 1; top = Fix.Max(top, Place.y); } Jump = false; jump[with] = top - y;
                 yield return Stage(Left, Away); Only(Stone.Reality); yield return 2; TestArena.Do(() => { Slime(Me)!.GetComponent<PlayerPhysics>().UnGround(); Body(Me)!.position = At(-12, 8); Body(Me)!.selfImposedVelocity = Vec2.zero; });
                 yield return 1; while (fall[with] < 300 && !Slime(Me)!.GetComponent<PlayerPhysics>().IsGrounded()) { fall[with]++; yield return 1; }
                 yield return Stage(Left, Away); Only(Stone.Soul); Put(Stone.Mind, At(-12 + 3.6, -2.8)); yield return 5; reach[with] = Mine.Has(Stone.Mind);

@@ -14,9 +14,10 @@ namespace BoplAbilities.Abilities.Extras
 
         internal static void AddTo(GameObject template)
         {
-            // The game's own picture stays, but empty: it says how to sort ours.
+            // The game's own picture is hidden, not empty: it says how to sort ours, and black holes break it into bits.
             var look = template.GetComponent<SpriteRenderer>();
-            look.sprite = null;
+            look.sprite = Artwork.WebBall;
+            look.enabled = false;
             Parts.Picture(template, "Ball", Artwork.WebBall, look, 1);
             template.AddComponent<WebBallView>();
         }

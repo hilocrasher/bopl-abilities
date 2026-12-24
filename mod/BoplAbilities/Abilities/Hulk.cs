@@ -283,7 +283,7 @@ namespace BoplAbilities.Abilities
                 var boxes = DetPhysics.Get().boxes;
                 for (int i = 0; i < boxes.Length; i++)
                 {
-                    if (!DetPhysics.IsActive(boxes.physicsParents[i]) || boxes.physicsParents[i].fixTrans == null) continue;
+                    if (!Colliders.Active(boxes.physicsParents[i]) || boxes.physicsParents[i].fixTrans == null) continue;
                     var hulk = boxes.physicsParents[i].fixTrans.GetComponent<Hulk>();
                     if (hulk != null) Hidden.Add(hulk);
                 }

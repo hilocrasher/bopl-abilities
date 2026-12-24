@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BoplAbilities.Abilities.Extras;
 using BoplAbilities.Core;
 using BoplFixedMath;
 using HarmonyLib;
@@ -42,7 +43,8 @@ namespace BoplAbilities.Arena
                 if (thing.IsDestroyed) continue;
                 GameObject go = thing.gameObject;
                 if (go.GetComponent<Item>() || go.GetComponent<Projectile>() || go.GetComponent<BlackHole>() || go.GetComponent<SimpleSparkNode>()
-                    || go.GetComponent<SpikeAttack>() || go.GetComponent<RocketEngine>() || go.GetComponent<DynamicAbilityPickup>()) Updater.DestroyFix(go);
+                    || go.GetComponent<SpikeAttack>() || go.GetComponent<RocketEngine>() || go.GetComponent<DynamicAbilityPickup>()
+                    || go.GetComponent<WebPatch>()) Updater.DestroyFix(go);
             }
             lastCoil = null;
         }

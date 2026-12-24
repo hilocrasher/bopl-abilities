@@ -53,6 +53,7 @@ def portal():
     return svg(400, 400, b + donut(200, 200, 160, 128, 26, 4, FLAME, .05) + donut(200, 200, 151, 135, 22, 9, AMBER, .03), wobble=False)
 def portal_sparks(): return svg(400, 400, sparks(200, 200, 158, 172, 9, 5, (AMBER, "#FFF3C4", FLAME), 11), wobble=False)
 def dot(): return svg(64, 64, ell(32, 32, 28, 28, WHITE, 0), wobble=False)
+def halo(): return svg(200, 200, ell(100, 100, 84, 84, "none", 14, WHITE), wobble=False)
 
 # ---- web: a wound-up ball, the sticky splat it leaves on a platform, and the wrapping around a slime
 THREAD = "#A9B8C9"
@@ -135,6 +136,6 @@ def icon_ring():
 
 ICONS = {"web_shot": icon_web, "snap": icon_snap, "sling_ring": icon_ring, "infinity_stones": icon_stones}
 hand = lambda draw: lambda: svg(240, 240, group(draw(), "translate(80 160)"))
-FORMS = {"part_web_glove": hand(web_glove), "part_snap_glove": hand(snap_glove), "part_ring_hand": hand(ring_hand), "part_web_ball": lambda: svg(110, 110, group(web_ball(46), "translate(55 55)"), wobble=False), "part_web_patch": patch, "part_cocoon": cocoon, "part_portal": portal, "part_portal_sparks": portal_sparks, "part_dot": dot, **{f"part_gem_{n}": gem_part(n) for n in CUTS}}
+FORMS = {"part_web_glove": hand(web_glove), "part_snap_glove": hand(snap_glove), "part_ring_hand": hand(ring_hand), "part_web_ball": lambda: svg(110, 110, group(web_ball(46), "translate(55 55)"), wobble=False), "part_web_patch": patch, "part_cocoon": cocoon, "part_portal": portal, "part_portal_sparks": portal_sparks, "part_dot": dot, "part_halo": halo, **{f"part_gem_{n}": gem_part(n) for n in CUTS}}
 MOD_ICONS = {n: .86 for n in ICONS if n != "infinity_stones"}  # that one is only for the launcher
-MOD_PARTS = {"web_glove": (240, 240), "snap_glove": (240, 240), "ring_hand": (240, 240), "web_ball": (110, 110), "web_patch": (460, 260), "cocoon": (250, 200), "portal": (400, 400), "portal_sparks": (400, 400), "dot": (64, 64), **{f"gem_{n}": (140, 140) for n in CUTS}}
+MOD_PARTS = {"web_glove": (240, 240), "snap_glove": (240, 240), "ring_hand": (240, 240), "web_ball": (110, 110), "web_patch": (460, 260), "cocoon": (250, 200), "portal": (400, 400), "portal_sparks": (400, 400), "dot": (64, 64), "halo": (200, 200), **{f"gem_{n}": (140, 140) for n in CUTS}}

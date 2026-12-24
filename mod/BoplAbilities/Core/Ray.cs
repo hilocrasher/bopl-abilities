@@ -62,7 +62,7 @@ namespace BoplAbilities.Core
             for (int i = 0; i < circles.Length; i++)
             {
                 PhysicsParent parent = circles.physicsParents[i];
-                if (!DetPhysics.IsActive(parent) || circles.colliders[i].layer != LayerMask.NameToLayer("RigidBodyAffector")) continue;
+                if (!Colliders.Active(parent) || circles.colliders[i].layer != LayerMask.NameToLayer("RigidBodyAffector")) continue;
                 var hole = parent.fixTrans.GetComponent<BlackHole>();
                 if (hole == null || !hole.gameObject.Is(Tag.PushesAway)) continue;
 

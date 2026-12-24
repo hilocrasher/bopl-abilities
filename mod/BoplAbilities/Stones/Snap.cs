@@ -47,7 +47,7 @@ namespace BoplAbilities.Stones
 
             void Consider(PhysicsParent thing)
             {
-                if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed) return;
+                if (!Colliders.Active(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed) return;
                 GameObject it = thing.fixTrans.gameObject;
                 if ((layers.value & 1 << it.layer) == 0 || it == floor || !SceneBounds.IsInSceneBounds(thing.fixTrans.position)) return;
                 if (it.layer == LayerMask.NameToLayer("Player") && it.GetComponent<IPlayerIdHolder>()?.GetPlayerId() == playerId) return;

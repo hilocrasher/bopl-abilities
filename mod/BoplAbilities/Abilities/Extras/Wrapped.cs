@@ -28,9 +28,9 @@ namespace BoplAbilities.Abilities.Extras
             if (slime == null)
             {
                 var form = player.GetComponent<Ability>();
-                if (form == null || !form.isPushable) return; // the Hulk just tears it
-                slime = form.GetSlimeController();
                 var body = player.GetComponent<PlayerBody>();
+                if (form == null || !form.isPushable || body == null) return; // the Hulk just tears it, and it slides off Rock
+                slime = form.GetSlimeController();
                 player.GetComponent<IAbilityComponent>().ExitAbility(new AbilityExitInfo
                 {
                     position = player.position, isFacingRight = true, externalVelocity = body.externalVelocity, selfImposedVelocity = body.selfImposedVelocity,

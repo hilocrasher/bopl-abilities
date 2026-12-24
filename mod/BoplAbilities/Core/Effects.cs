@@ -37,7 +37,7 @@ namespace BoplAbilities.Core
             for (int i = 0; i < circles.Length; i++)
             {
                 PhysicsParent parent = circles.physicsParents[i];
-                if (circles.colliders[i].layer != smoke || !DetPhysics.IsActive(parent)) continue;
+                if (circles.colliders[i].layer != smoke || !Colliders.Active(parent)) continue;
                 if (!parent.fixTrans.gameObject.Is(Tag.Flammable)) continue;
                 if (exceptShot != 0 && parent.fixTrans.TryGetComponent(out TrailMark mark) && mark.Shot == exceptShot) continue;
                 Fix reach = circles.colliders[i].radius + width;

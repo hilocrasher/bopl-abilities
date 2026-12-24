@@ -77,7 +77,7 @@ namespace BoplAbilities.Abilities.Extras
 
         private void Look(PhysicsParent thing)
         {
-            if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed || !Travels(thing.fixTrans.gameObject)) return;
+            if (!Colliders.Active(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed || !Travels(thing.fixTrans.gameObject)) return;
             Fix reach = Size * Depth;
             reach *= reach;
             Vec2 at = thing.fixTrans.position;

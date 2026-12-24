@@ -278,7 +278,7 @@ namespace BoplAbilities.Abilities
             for (int i = 0; i < circles.Length; i++)
             {
                 PhysicsParent parent = circles.physicsParents[i];
-                if (circles.colliders[i].layer != holes || !DetPhysics.IsActive(parent)) continue;
+                if (circles.colliders[i].layer != holes || !Colliders.Active(parent)) continue;
                 var hole = parent.fixTrans.GetComponent<BlackHole>();
                 if (hole == null) continue;
                 Vec2 way = circles.colliders[i].center - path.End;
@@ -352,7 +352,7 @@ namespace BoplAbilities.Abilities
 
         private static SimpleSparkNode? LoneCoil(PhysicsParent parent)
         {
-            if (!DetPhysics.IsActive(parent) || parent.fixTrans == null || parent.fixTrans.gameObject.layer != LayerMask.NameToLayer("NonLethalTerrain")) return null;
+            if (!Colliders.Active(parent) || parent.fixTrans == null || parent.fixTrans.gameObject.layer != LayerMask.NameToLayer("NonLethalTerrain")) return null;
             return parent.fixTrans.GetComponent<SimpleSparkNode>();
         }
 

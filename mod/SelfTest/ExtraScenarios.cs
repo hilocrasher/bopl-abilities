@@ -45,19 +45,26 @@ namespace BoplAbilities.SelfTest
             yield return Press(At(1, 0.05)); yield return WaitFor(() => Count<Wrapped>() > 0, 60); int stuck = 0; while (Count<Wrapped>() > 0 && stuck < 300) { stuck++; yield return 1; }
             Check(stuck is > 85 and < 105 && Me.IsAlive && Foe.IsAlive, $"an enemy is wrapped up for {stuck} ticks, nobody dies");
             Check(Vec2.Distance(Place, me) < (Fix)1L && Vec2.Distance(FoeAt, foe) < (Fix)3L, $"it doesn't pull anybody ({F(Vec2.Distance(Place, me)):0.0}, {F(Vec2.Distance(FoeAt, foe)):0.0})");
-            foreach (double far in new[] { 3.5, 9.0, 16.0, 20.0 })
-            {
-                yield return Stage(Left, At(-12 + far, -3)); yield return Press(FoeAt - Place + At(0, far * 0.09)); yield return WaitFor(() => Count<Wrapped>() > 0, 90); Say($"  from {far:0}: wrapped {Count<Wrapped>() > 0}, webs {Count<WebPatch>()}");
-            }
+            foreach (double lift in new[] { 0.0, 0.09 })
+                foreach (double far in new[] { 3.5, 6.0, 9.0, 12.0, 16.0, 20.0 })
+                {
+                    yield return Stage(Left, At(-12 + far, -3)); yield return Press(At(1, lift)); Vec2 end = Place;
+                    for (int i = 0; i < 90 && Count<Wrapped>() == 0 && Count<WebPatch>() == 0; i++) { if (Object.FindObjectsOfType<WebBall>().FirstOrDefault(b => !b.IsDestroyed) is { } ball) end = ball.GetComponent<FixTransform>().position; yield return 1; }
+                    bool hit = Count<Wrapped>() > 0; string what = $"{(lift == 0.0 ? "level" : "a bit up")} from {far:0}: {(hit ? "wrapped" : "a web on the floor")}, last seen {F(end.x) + 12f:0.0} away";
+                    if (lift == 0.0 && far < 13.0) Check(hit, what); else Say("  " + what);
+                }
             for (int fight = 0; fight < 2; fight++)
             {
-                yield return Stage(Left, Right, WebShot.Name); TestArena.Do(() => Wrapped.Up(Form(Me)!, Fix.One)); Vec2 at = Place; Walk = 1; int left = 0;
+                yield return Stage(Left, Right, WebShot.Name); TestArena.Do(() => Wrapped.Up(Form(Me)!, Fix.One)); yield return 2; Vec2 at = Place; Walk = 1; int left = 0;
                 while (Count<Wrapped>() > 0 && left < 300) { if (fight == 1) Jump = left % 8 < 4; if (Vec2.Distance(Place, at) > (Fix)0.3) break; left++; yield return 1; }
                 Jump = false; Check(fight == 0 ? left > 90 : left is > 30 and < 75, $"wrapped up I can't move for {left} ticks{(fight == 0 ? "" : " when I struggle")}"); Vec2 freed = Place; yield return 25; Check(Place.x - freed.x > (Fix)2L, "and then I walk again"); Walk = 0;
             }
             yield return Stage(Left, Right); TestArena.Do(() => { Wrapped.Up(Form(Me)!, Fix.One); StoneRound.Current!.GiveAll(Me); }); Button = 1; Select = true; yield return 60; Check(IsSlime(Me) && StoneRound.Current!.HandOf(Me.Id)!.Charge == 0L, "no abilities and no snap while wrapped"); Button = 0; Select = false; yield return 90;
+        }
 
-            Say("-- the web on a platform");
+        internal static IEnumerator WebFloor()
+        {
+            MyAbility = WebShot.Name; Say("-- the web on a platform");
             var run = new Fix[3]; var jump = new Fix[3];
             for (int i = 0; i < 3; i++) // none, theirs, mine
             {
@@ -70,7 +77,9 @@ namespace BoplAbilities.SelfTest
             yield return Stage(Left, Right); yield return Press(At(1, -0.15)); yield return WaitFor(() => Count<WebPatch>() > 0, 60); Check(Count<WebPatch>() == 1 && Count<WebBall>() == 0, "a ball on the floor leaves a web");
             WebPatch web = Find<WebPatch>(); FixTransform spot = web.GetComponent<FixTransform>(); var platform = Ground.GetComponent<BoplBody>(); Vec2 apart = spot.position - platform.position;
             TestArena.Do(() => platform.velocity = At(12, 4)); yield return 15; Check(Vec2.Distance(spot.position - platform.position, apart) < (Fix)0.8, "it moves along with the platform"); yield return 360; Check(web.IsDestroyed, "it's gone after 6 seconds"); yield return Fresh();
-            yield return Stage(High, Left); TestArena.Do(() => WebPatch.Stick(At(2, -4.26), Ground, Fix.One, Me.Id)); yield return 5; web = Find<WebPatch>(); Spawner.Place("Grenade", At(2, -2)); yield return 5; Check(!web.IsDestroyed, "a grenade in it does nothing yet"); yield return WaitFor(() => Count<GrenadeExplode>() == 0, 400); yield return 10; Check(web.IsDestroyed, "but its explosion burns the web");
+            yield return Stage(High, Left); TestArena.Do(() => WebPatch.Stick(At(2, -4.26), Ground, Fix.One, Me.Id)); yield return 5; web = Find<WebPatch>(); Spawner.Place("Grenade", At(2, -2)); yield return 5; Check(!web.IsDestroyed, "a grenade in it does nothing yet"); Vec2 webAt = spot.position; webAt = web.GetComponent<FixTransform>().position; Vec2 lay = Find<GrenadeExplode>().GetComponent<FixTransform>().position; string blast = "none";
+            for (int i = 0; i < 300 && !web.IsDestroyed; i++) { if (Object.FindObjectsOfType<GrenadeExplode>().FirstOrDefault(g => !g.IsDestroyed) is { } g) lay = g.GetComponent<FixTransform>().position; if (blast == "none" && Object.FindObjectsOfType<Explosion>().FirstOrDefault(x => !x.IsDestroyed) is { } x) { var c = x.GetComponent<IPhysicsCollider>(); blast = $"tick {i} at {x.GetComponent<FixTransform>().position}, layer {LayerMask.LayerToName(x.gameObject.layer)}, {c.GetType().Name}, on {c.enabled}, scale {c.Scale}"; } yield return 1; }
+            Check(web.IsDestroyed && web.Left > Fix.One, $"but its explosion burns the web (grenade at {lay}, web at {webAt}, explosion {blast}, {F(web.Left):0.0} s left)");
             yield return Stage(High, Left); TestArena.Do(() => WebPatch.Stick(At(2, -4.26), Ground, Fix.One, Me.Id)); yield return 3; web = Find<WebPatch>(); TestArena.Do(() => Updater.DestroyFix(Ground.gameObject)); yield return 5; Check(web.IsDestroyed, "without its platform it's gone too"); yield return Fresh();
             yield return Stage(High, Away); yield return Press(At(0.4, 1)); yield return 400; Check(Count<WebBall>() == 0, "a ball into the sky doesn't stay around"); yield return Stage(OverWater, Away, pin: OverWater); yield return Press(Vec2.down); yield return 90; Pin = null; Check(Count<WebBall>() == 0 && Count<WebPatch>() == 0 && Me.IsAlive, "one into the water is lost"); yield return 60;
             yield return Stage(Middle, Away); yield return Press(Vec2.down); yield return 20; Check(Count<WebPatch>() == 1 && Me.IsAlive, "straight down it sticks under me"); yield return 60;
@@ -97,32 +106,36 @@ namespace BoplAbilities.SelfTest
             {
                 if (SteamManager.instance.abilityIcons.sprites.All(s => s.name != foe)) { Say($"  no ability called {foe}: {string.Join(", ", SteamManager.instance.abilityIcons.sprites.Select(s => s.name))}"); continue; }
                 yield return Stage(Left, Right, foe); int most = 0; Fix size = Fix.One, slow = (Fix)99L, fast = Fix.Zero; Dummy.UseAbility(); yield return foe == "Time stop" ? 200 : foe == "Magnet gun" ? 10 : 22;
-                for (int i = 0; i < 6; i++) { yield return Press(At(1, 0.12), 6); for (int k = 0; k < 14; k++) { yield return 1; foreach (var b in Object.FindObjectsOfType<WebBall>().Where(b => !b.IsDestroyed)) { size = Fix.Abs(b.GetComponent<BoplBody>().Scale - Fix.One) > Fix.Abs(size - Fix.One) ? b.GetComponent<BoplBody>().Scale : size; Fix v = Vec2.Magnitude(b.GetComponent<BoplBody>().velocity); slow = Fix.Min(slow, v); fast = Fix.Max(fast, v); } most = Mathf.Max(most, Count<WebBall>()); } }
+                for (int i = 0; i < 6; i++) { yield return Press(At(1, 0.12), 6); for (int k = 0; k < 14; k++) { yield return 1; foreach (var b in Object.FindObjectsOfType<WebBall>().Where(b => !b.IsDestroyed && b.GetComponent<BoplBody>().HasBeenInitialized)) { size = Fix.Abs(b.GetComponent<BoplBody>().Scale - Fix.One) > Fix.Abs(size - Fix.One) ? b.GetComponent<BoplBody>().Scale : size; Fix v = Vec2.Magnitude(b.GetComponent<BoplBody>().velocity); slow = Fix.Min(slow, v); fast = Fix.Max(fast, v); } most = Mathf.Max(most, Count<WebBall>()); } }
                 Say($"  {foe}: most balls at once {most}, size {F(size):0.00}, speed {F(slow):0}..{F(fast):0}, wrapped {Count<Wrapped>()}, stopped {GameTime.IsTimeStopped()}"); yield return WaitFor(() => !GameTime.IsTimeStopped(), 900); yield return 120;
                 Check((!Foe.IsAlive || Form(Foe) != null) && (!Me.IsAlive || Form(Me) != null), $"{foe} and web balls: everybody is fine afterwards");
             }
         }
 
         /// <summary>Wraps up somebody who is in the middle of every ability in the game.</summary>
-        internal static IEnumerator Webbed()
+        internal static IEnumerator WebbedFirst() => Webbed(0, 20);
+        internal static IEnumerator WebbedRest() => Webbed(20, 99);
+
+        private static IEnumerator Webbed(int from, int count)
         {
             MyAbility = WebShot.Name; Say("-- wrapped up during every ability"); int bad = 0, wrapped = 0; var through = new System.Collections.Generic.List<string>();
-            foreach (NamedSprite other in SteamManager.instance.abilityIcons.sprites.Skip(2).ToArray())
+            foreach (NamedSprite other in SteamManager.instance.abilityIcons.sprites.Skip(2).Skip(from).Take(count).ToArray())
             {
                 yield return Stage(High, At(6, -3), other.name); Dummy.UseAbility(); yield return 14;
-                bool form = !IsSlime(Foe), tried = Foe.IsAlive && Form(Foe) != null; if (tried) TestArena.Do(() => Wrapped.Up(Form(Foe)!, Fix.One)); yield return 2;
-                bool held = Count<Wrapped>() > 0; if (held) wrapped++; else if (tried) through.Add(other.name); yield return 150; yield return WaitFor(() => IsSlime(Foe) || !Foe.IsAlive, 400);
+                bool form = !IsSlime(Foe), tried = Foe.IsAlive && Form(Foe) != null; if (tried) TestArena.Do(() => { HarmonyLib.AccessTools.Field(typeof(Dummy), "pressTicks").SetValue(null, 0); Wrapped.Up(Form(Foe)!, Fix.One); }); yield return 2;
+                bool held = Count<Wrapped>() > 0; if (held) wrapped++; else if (tried) through.Add(other.name); yield return 150; yield return WaitFor(() => IsSlime(Foe) && Slime(Foe)!.HasSpawned, 700);
                 SlimeController? s = Slime(Foe); bool fine = !Foe.IsAlive || s != null && s.gameObject.activeInHierarchy && !s.suppressInput && Fix.Abs(s.GetComponent<PlayerPhysics>().radius - (Fix)0.76 * s.GetComponent<FixTransform>().Scale) < (Fix)0.03 && Count<Wrapped>() == 0;
                 if (!fine) { bad++; Say($"  {other.name}: form {form}, wrapped {held}, afterwards slime {IsSlime(Foe)}, stuck {s?.suppressInput}, webs {Count<Wrapped>()}"); }
             }
             Check(bad == 0, $"wrapped {wrapped} of them, all normal again (not wrapped: {string.Join(", ", through)})");
+            if (from == 0) yield break;
             Say("-- wrapped up and then"); TestArena.ComeBack = false;
             yield return Stage(High, Left); Button = 3; yield return 5; Button = 0; yield return 90; TestArena.Do(() => Wrapped.Up(Form(Me)!, Fix.One)); yield return 10; TestArena.Do(() => Slime(Me)!.GetComponent<PlayerCollision>().killPlayer(Foe.Id, true, true)); yield return 220;
             Check(Me.IsAlive && IsSlime(Me) && !Slime(Me)!.suppressInput && Count<Wrapped>() == 0, "killed: Revival brings me back free"); TestArena.ComeBack = true; yield return 60;
             yield return Stage(High, Left); TestArena.Do(() => { Wrapped.Up(Form(Me)!, Fix.One); Core.Blinks.Vanish(Pp(Slime(Me)!.gameObject), Foe.Id); }); yield return 20; bool away = !IsSlime(Me); yield return 260;
             Check(away && Me.IsAlive && IsSlime(Me) && !Slime(Me)!.suppressInput, "blinked away: I come back free");
-            TestArena.ComeBack = false; yield return Stage(High, Left); TestArena.Do(() => { Wrapped.Up(Form(Me)!, Fix.One); Slime(Foe)!.GetComponent<PlayerCollision>().killPlayer(Me.Id, true, true); }); yield return 200; TestArena.ComeBack = true; yield return Fresh(); yield return 30;
-            Check(Me.IsAlive && IsSlime(Me) && !Slime(Me)!.suppressInput && Count<Wrapped>() == 0, "the round ends: the next one starts normally");
+            TestArena.ComeBack = false; yield return Stage(High, Left); TestArena.Do(() => { Wrapped.Up(Form(Me)!, Fix.One); Slime(Foe)!.GetComponent<PlayerCollision>().killPlayer(Me.Id, true, true); }); yield return 200; TestArena.ComeBack = true; yield return Fresh(); yield return WaitFor(() => Slime(Me)!.HasSpawned, 240); yield return 5;
+            Check(Me.IsAlive && IsSlime(Me) && !Slime(Me)!.suppressInput && Count<Wrapped>() == 0, $"the round ends: the next one starts normally (alive {Me.IsAlive}, form {Form(Me)?.name}, spawned {Slime(Me)?.HasSpawned}, stuck {Slime(Me)?.suppressInput}, wrapped {Count<Wrapped>()}, {F(Updater.SimTimeSinceLevelLoaded):0.0} s in)");
         }
 
         internal static IEnumerator Ring()

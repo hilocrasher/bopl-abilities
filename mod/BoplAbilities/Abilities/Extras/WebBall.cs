@@ -12,7 +12,9 @@ namespace BoplAbilities.Abilities.Extras
     {
         /// <summary>What's left of the speed of a loose thing it hits.</summary>
         private static readonly Fix Slowed = (Fix)0.15;
-        private static readonly Fix Weight = (Fix)0.35;
+        private static readonly Fix Weight = (Fix)0.25;
+        /// <summary>Small enough that a level shot doesn't land right at your own feet.</summary>
+        private static readonly Fix Radius = (Fix)0.55;
         private static WebBall? template;
 
         /// <summary>Public, so copies from the Duplicator have it too.</summary>
@@ -29,6 +31,7 @@ namespace BoplAbilities.Abilities.Extras
             ball.GetComponent<Item>().OwnerId = owner;
             ball.body.StartVelocity = velocity;
             var circle = ball.GetComponent<DPhysicsCircle>();
+            circle.radius = Radius;
             circle.ManualInit();
             circle.Scale = scale;
         }
@@ -41,6 +44,10 @@ namespace BoplAbilities.Abilities.Extras
             DestroyImmediate(thing.GetComponent<GrenadeExplode>());
             DestroyImmediate(thing.GetComponent<Grenade>());
             thing.GetComponent<BoplBody>().gravityScale = Weight;
+            // Grenades come back down from the sky much later. Webs shouldn't rain on anybody.
+            var limits = thing.GetComponent<DestroyIfOutsideSceneBounds>();
+            limits.DoNotDestroyUp = false;
+            limits.UpEffect = null;
             WebBallView.AddTo(thing);
             var ball = thing.AddComponent<WebBall>();
             ball.HierarchyNumber = 1;

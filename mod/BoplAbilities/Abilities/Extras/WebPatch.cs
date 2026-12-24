@@ -15,6 +15,7 @@ namespace BoplAbilities.Abilities.Extras
         private static readonly Fix DragOnThings = (Fix)0.72, DragInAir = (Fix)0.86;
         private static readonly List<WebPatch> All = new List<WebPatch>();
         private static WebPatch? template;
+        private static PhysicsParent[] explosions = new PhysicsParent[1];
 
         private FixTransform place = null!;
         private Anchor anchor;
@@ -54,7 +55,7 @@ namespace BoplAbilities.Abilities.Extras
         internal static bool Holds(int player, Vec2 at)
         {
             foreach (WebPatch patch in All)
-                if (patch != null && !patch.IsDestroyed && !patch.Hidden && patch.owner != player && patch.Reaches(at, Fix.Zero)) return true;
+                if (patch != null && !patch.IsDestroyed && !patch.Hidden && patch.owner != player && patch.Reaches(at)) return true;
             return false;
         }
 
@@ -66,11 +67,7 @@ namespace BoplAbilities.Abilities.Extras
 
         public override void Init() { }
 
-        private bool Reaches(Vec2 at, Fix extra)
-        {
-            Fix reach = Size + extra;
-            return Vec2.SqrMagnitude(at - place.position) < reach * reach;
-        }
+        private bool Reaches(Vec2 at) => Vec2.SqrMagnitude(at - place.position) < Size * Size;
 
         public override void UpdateSim(Fix dt)
         {
@@ -87,12 +84,8 @@ namespace BoplAbilities.Abilities.Extras
         private bool HoldEverything()
         {
             DetPhysics world = DetPhysics.Get();
-            int explosions = LayerMask.NameToLayer("Explosion");
-            for (int i = 0; i < world.circles.Length; i++)
-            {
-                if (world.circles.colliders[i].layer == explosions && DetPhysics.IsActive(world.circles.physicsParents[i]) && Reaches(world.circles.colliders[i].center, world.circles.colliders[i].radius)) return false;
-                Hold(world.circles.physicsParents[i]);
-            }
+            if (world.CircleCastAll(place.position, Size, 1 << LayerMask.NameToLayer("Explosion"), ref explosions) > 0) return false;
+            for (int i = 0; i < world.circles.Length; i++) Hold(world.circles.physicsParents[i]);
             for (int i = 0; i < world.boxes.Length; i++) Hold(world.boxes.physicsParents[i]);
             for (int i = 0; i < world.roundedRects.Length; i++) Hold(world.roundedRects.physicsParents[i]); // boulders
             return true;
@@ -100,7 +93,7 @@ namespace BoplAbilities.Abilities.Extras
 
         private void Hold(PhysicsParent thing)
         {
-            if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed || !Reaches(thing.fixTrans.position, Fix.Zero)) return;
+            if (!Colliders.Active(thing) || thing.fixTrans == null || thing.fixTrans.IsDestroyed || !Reaches(thing.fixTrans.position)) return;
             if (thing.fixTrans.TryGetComponent(out IPlayerIdHolder holder) && holder.GetPlayerId() == owner && thing.fixTrans.gameObject.layer == LayerMask.NameToLayer("Player")) return;
             if (thing.fixTrans.TryGetComponent(out BoplBody loose))
             {

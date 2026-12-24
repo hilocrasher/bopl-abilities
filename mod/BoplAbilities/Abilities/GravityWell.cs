@@ -82,7 +82,7 @@ namespace BoplAbilities.Abilities
             int holes = LayerMask.NameToLayer("RigidBodyAffector");
             for (int i = 0; i < circles.Length; i++)
             {
-                if (circles.colliders[i].layer != holes || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
+                if (circles.colliders[i].layer != holes || !Colliders.Active(circles.physicsParents[i])) continue;
                 Fix reach = circles.colliders[i].radius + circle.radius;
                 if (Vec2.SqrMagnitude(circles.colliders[i].center - place.position) >= reach * reach) continue;
                 if (!circles.physicsParents[i].fixTrans.gameObject.Is(Tag.PushesAway)) return true;
@@ -99,7 +99,7 @@ namespace BoplAbilities.Abilities
 
         private void Pull(PhysicsParent thing, Vec2 centre, Fix dt)
         {
-            if (!DetPhysics.IsActive(thing) || thing.fixTrans == null || anchor.Holds(thing.fixTrans) || thing.fixTrans == place) return;
+            if (!Colliders.Active(thing) || thing.fixTrans == null || anchor.Holds(thing.fixTrans) || thing.fixTrans == place) return;
             Vec2 way = place.position - centre;
             Fix distance = Vec2.Magnitude(way), range = Tuning.Bow.PullRange * circle.Scale;
             if (distance >= range || distance < (Fix)0.05) return;

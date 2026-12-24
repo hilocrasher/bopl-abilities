@@ -43,6 +43,7 @@ namespace BoplAbilities.Core
         internal static Sprite Portal { get; private set; } = null!;
         internal static Sprite PortalSparks { get; private set; } = null!;
         internal static Sprite Dot { get; private set; } = null!;
+        internal static Sprite Halo { get; private set; } = null!;
         /// <summary>In the order of the Stone list.</summary>
         internal static Sprite[] Gems { get; private set; } = null!;
         internal static Sprite SnapBadge { get; private set; } = null!;
@@ -86,6 +87,7 @@ namespace BoplAbilities.Core
             Portal = Picture("portal", middle, 142f); // so the inside of the ring has radius 1
             PortalSparks = Picture("portal_sparks", middle, 142f);
             Dot = Picture("dot", middle, 56f, allWhite: true); // 1 across
+            Halo = Picture("halo", middle, 182f, allWhite: true); // 1 across, a round line
             Gems = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "space", "mind", "reality", "power", "time", "soul" }, n => Picture("gem_" + n, middle, 90f)));
             SnapBadge = Picture("icon_snap", middle, 100f);
             var neck = new Vector2(0.5f, 30f / 140f);

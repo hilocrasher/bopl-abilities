@@ -89,17 +89,20 @@ namespace GameImprovements.Bots
                 {
                     if (!foe || away > 48f) return 0f;
                     bool close = away < 6.5f;
-                    if (close && use.Name != "Bow") return 0f; // those explode
+                    if (use.Name != "Bow" && away < 9f) return 0f; // those explode
                     float speed = close ? 32f : 72f, fall = Fall(1f);
-                    if (!Lob(me, my.At, speed, fall, out Vector2 way)) return 0f;
+                    if (!Lob(me, my.At, speed, fall, out Vector2 way, 0.6f)) return 0f;
                     use.Aim = () => my.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * Mathf.Max(6f, me.FoeAway) + (me.Me.At - my.At);
-                    use.HoldMin = close ? 5 : 26; use.HoldMax = close ? 22 : 75; use.Close = close ? 0.25f : 0.07f;
+                    use.HoldMin = close ? 5 : 20; use.HoldMax = close ? 40 : 150; use.Close = close ? 0.25f : 0.07f;
+                    use.LetGo = () => (close || Drawn(me) >= 4) && me.Hands.Off(use.From, use.Goal) < use.Close;
+                    if (!close && use.Name != "Bow") { use.Shot = () => 15f * (Drawn(me) + 1f); use.ShotFall = fall; }
                     return (close ? 0.85f : 0.72f) * Range(away, 0f, 34f, 14f);
                 }
                 case "Repulsor":
                     if (!sees || away > 25f) return 0f;
                     use.Aim = Target; use.HoldMin = 8; use.HoldMax = 45; use.Close = 0.12f;
                     use.LetGo = () => me.Hands.Off(use.From, me.Ahead(0.04f)) < 0.14f && me.FoeAway < 25f;
+                    use.Shot = () => 120f; use.ShotLasts = 0.2f;
                     return 0.75f * (away < 4f ? 0.5f : 1f);
                 case "Shrink ray":
                     if (!sees || away > 50f) return 0f;
@@ -136,13 +139,14 @@ namespace GameImprovements.Bots
                 case "Smoke":
                 case "Web Shot":
                 {
-                    if (!foe || away > 36f || use.Name == "Grenade" && away < 6.5f) return 0f;
+                    if (!foe || away > 36f || use.Name == "Grenade" && away < 9f) return 0f;
                     bool web = use.Name == "Web Shot", smoke = use.Name == "Smoke";
                     float strong = web ? 1f : Mathf.Clamp01((away - 6f) / 20f);
                     float speed = web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong), fall = Fall(1f);
                     if (!Lob(me, my.At + Vector2.up * 0.7f, speed, fall, out Vector2 way, 0.6f)) return 0f;
                     use.Aim = () => me.Me.At + (Lob(me, me.Me.At + Vector2.up * 0.7f, speed, fall, out Vector2 now, 0.6f) ? now : way) * 12f;
                     use.HoldMin = web ? 8 : Mathf.Max(8, (int)(strong * 40f)); use.HoldMax = use.HoldMin + 14; use.Close = 0.12f;
+                    if (use.Name == "Grenade") { use.Shot = () => Mathf.Lerp(18f, 52f, use.Time / 40f); use.ShotFall = fall; use.ShotLasts = 2.6f; use.ShotBounces = true; }
                     return smoke ? 0.34f + 0.15f * me.Persona.Tricky : web ? 0.6f : 0.68f;
                 }
                 case "Missile":
@@ -244,8 +248,8 @@ namespace GameImprovements.Bots
                     if (index < 0 || me.View.Blocks[index].Boulder) return 0f;
                     Block block = me.View.Blocks[index];
                     bool squash = foe && me.Foe.BlockId != my.BlockId && (me.Ahead(0f) - block.Middle).magnitude < block.Reach + 14f;
-                    if (!squash && !me.View.Sinking) return 0f;
-                    use.HoldMin = 40; use.HoldMax = 110; use.LetGo = () => me.Fear > 0.6f;
+                    if (!squash && !me.View.Sinking || me.Squeeze() < 5f) return 0f;
+                    use.HoldMin = 4; use.HoldMax = 110; use.LetGo = () => me.Fear > 0.6f || me.Squeeze() < 2.4f;
                     use.Drive = t =>
                     {
                         int i = me.View.BlockIndex(me.Me.BlockId);
@@ -374,6 +378,61 @@ namespace GameImprovements.Bots
 
         // ---- helpers
 
+        /// <summary>The direction with the most space, but not straight up, because what goes up comes down.</summary>
+        internal static Vector2 Opening(Brain me, Vector2 from)
+        {
+            Vector2 best = Vector2.up;
+            float most = 0f;
+            for (int i = 0; i < 16; i++)
+            {
+                Vector2 way = new Vector2(Mathf.Cos(i * Mathf.PI / 8f), Mathf.Sin(i * Mathf.PI / 8f));
+                if (Mathf.Abs(way.x) < 0.3f) continue;
+                float room = me.View.Free(from + way * 1.2f, way, 40f, 0.8f);
+                if (room <= most) continue;
+                most = room;
+                best = way;
+            }
+            return best;
+        }
+
+        private static readonly HarmonyLib.AccessTools.FieldRef<BowTransform, int> loadingFrame = HarmonyLib.AccessTools.FieldRefAccess<BowTransform, int>("loadingFrame");
+
+        /// <summary>How far the bow is drawn, from 0 to 4, as anybody can see on screen.</summary>
+        private static int Drawn(Brain me)
+        {
+            foreach (AbilityMonoBehaviour ability in me.Me.Slime.abilities)
+                if (ability != null && ability.gameObject.activeInHierarchy && ability.GetComponent<BowTransform>() is { } bow && bow != null) return loadingFrame(bow);
+            return 0;
+        }
+
+        /// <summary>If it let go now, how far away would it go off?</summary>
+        internal static float Boom(Use use)
+        {
+            Brain me = use.Me;
+            Vector2 way = (me.Hands.Mouse - use.From).normalized, at = use.From + way * 1.3f, speed = way * use.Shot!();
+            float dt = Mathf.Min(1f / 40f, 0.6f / speed.magnitude);
+            for (float t = 0f; t < use.ShotLasts; t += dt)
+            {
+                speed.y -= use.ShotFall * dt;
+                Vector2 next = at + speed * dt;
+                if (next.y < me.View.Water) break;
+                int block = me.View.NearestBlock(next, out float room);
+                if (room < 0.65f)
+                {
+                    if (!use.ShotBounces) break;
+                    Vector2 n = me.View.Blocks[block].Normal(at);
+                    if (Vector2.Dot(speed, n) < 0f) speed = (speed - 1.6f * Vector2.Dot(speed, n) * n) * 0.93f;
+                    next = at;
+                }
+                at = next;
+                bool hit = false;
+                for (int i = 0; i < me.View.Bodies.Count && !hit; i++)
+                    hit = me.View.Bodies[i].Player != me.Player.Id && (me.View.Bodies[i].At - at).sqrMagnitude < 2.6f;
+                if (hit) break;
+            }
+            return (at - me.Me.At).magnitude;
+        }
+
         private static float Range(float away, float near, float far, float fade) => 1f - Mathf.Clamp01((away - far) / fade) - Mathf.Clamp01((near - away) / fade);
 
         private static float Fall(float scale) => -(float)DetPhysics.Get().gravityAccel * scale;
@@ -394,7 +453,7 @@ namespace GameImprovements.Bots
                     time = Mathf.Abs(way.x) > 0.05f ? Mathf.Abs(d.x / (way.x * speed)) : d.magnitude / speed;
                     found = true;
                 }
-                if (found && time < 2.2f && Open(me.View, from, way * speed, fall, time, width)) return true;
+                if (found && time < 1.6f && Mathf.Abs(way.x) > 0.3f && Open(me.View, from, way * speed, fall, time, width)) return true;
                 if (fall <= 0.01f) break;
             }
             return false;
@@ -414,16 +473,15 @@ namespace GameImprovements.Bots
 
         private static bool Open(View view, Vector2 at, Vector2 speed, float fall, float time, float width)
         {
-            float dt = 1f / 40f;
+            float dt = Mathf.Min(1f / 40f, 0.7f / speed.magnitude);
             for (float t = 0f; t < time - 0.05f; t += dt)
             {
                 speed.y -= fall * dt;
                 at += speed * dt;
-                if (t < 0.06f) continue;
                 if (at.y < view.Water) return false;
                 float left = (time - t) * speed.magnitude;
                 view.NearestBlock(at, out float room);
-                if (room < width + t * 0.8f && left > 3f) return false; // room for a shaky hand too
+                if (room < width + Mathf.Min(0.6f, t * 1.5f) && left > 3f) return false; // room for a shaky hand too
             }
             return true;
         }

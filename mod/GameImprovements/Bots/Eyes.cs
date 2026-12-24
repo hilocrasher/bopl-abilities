@@ -90,7 +90,7 @@ namespace GameImprovements.Bots
                 case DynamicAbilityPickup pickup:
                     view.Prizes.Add(new Prize { At = pickup.transform.position, Worth = 0.35f });
                     break;
-                case Hitbox _: case Projectile _: case BoplBody _:
+                case Hitbox _: case Projectile _: case BoplBody _: case SimpleSparkNode _:
                     NoteOther(view, thing); break;
             }
         }
@@ -134,7 +134,7 @@ namespace GameImprovements.Bots
             var block = new Block
             {
                 Rect = rect, Id = rect.GetInstanceID(), Middle = V(box.position), Half = half, Right = V(box.right), Round = (float)box.radius,
-                Speed = Vector2.ClampMagnitude(Moved(rect.GetInstanceID(), V(box.position)), 60f), Ice = rect.isIcePlatform, Boulder = boulder != null,
+                Speed = Drift(rect.GetInstanceID(), V(box.position)), Ice = rect.isIcePlatform, Boulder = boulder != null,
             };
             block.Reach = half.magnitude + block.Round;
             if (block.Middle.y + block.Reach < view.Water) return;
@@ -200,7 +200,8 @@ namespace GameImprovements.Bots
             Vector2 at = V(grenade.body.position), speed = V(grenade.body.velocity);
             float fall = Fall(grenade.body), size = (float)grenade.body.Scale;
             view.Threats.Add(new Threat { Id = grenade.GetInstanceID(), Kind = Danger.Ball, What = "Grenade", At = at, Speed = speed, Size = 1.4f * size, Fall = fall, Bounces = true, Until = fuse, Owner = owner, SparesOwner = !grenade.DetonatesOnOwner, Weight = 0.8f });
-            view.Threats.Add(new Threat { Id = grenade.GetInstanceID() ^ 1, Kind = Danger.Blast, What = "Grenade", At = at, Speed = speed, Size = 5.4f * size, Fall = fall, Bounces = true, From = fuse - 0.12f, Until = fuse + 0.15f, Owner = owner, Weight = 1f });
+            view.Threats.Add(new Threat { Id = grenade.GetInstanceID() ^ 1, Kind = Danger.Blast, What = "Grenade", At = at, Speed = speed, Size = 5.4f * size, Fall = fall, Bounces = true, Until = fuse, Owner = owner, Weight = 0.3f }); // it goes off early when it touches somebody
+            view.Threats.Add(new Threat { Id = grenade.GetInstanceID() ^ 2, Kind = Danger.Blast, What = "Grenade", At = at, Speed = speed, Size = 5.4f * size, Fall = fall, Bounces = true, From = fuse - 0.12f, Until = fuse + 0.15f, Owner = owner, Weight = 1f });
         }
 
         private static void NoteArrow(View view, Arrow arrow)
@@ -239,7 +240,7 @@ namespace GameImprovements.Bots
             switch (body.Doing)
             {
                 case "Rock": case "Shield":
-                    threat.Size = 2.3f * body.Size; threat.Fall = body.Doing == "Rock" ? 9.8f * 1f : 0f; threat.Bounces = true; break;
+                    threat.Size = 2.3f * body.Size; threat.Fall = body.Doing == "Rock" ? 30f : 0f; threat.Bounces = true; break;
                 case "Drill":
                     threat.Size = 1.7f * body.Size; threat.At += body.Speed.normalized * 2f; break;
                 case "Roll":
@@ -273,6 +274,16 @@ namespace GameImprovements.Bots
         {
             if (!doing.TryGetValue(key, out var first)) doing[key] = first = ("", now);
             return (now - first.since) / 60f;
+        }
+
+        /// <summary>A platform's speed without the shaking: what it covered over the last few ticks.</summary>
+        private static Vector2 Drift(int id, Vector2 at)
+        {
+            const int span = 8;
+            if (now < span) return Vector2.zero;
+            View old = views[(now - span) % Remember];
+            int index = old.BlockIndex(id);
+            return index < 0 ? Vector2.zero : Vector2.ClampMagnitude((at - old.Blocks[index].Middle) * 60f / span, 50f);
         }
 
         private static Vector2 Moved(int key, Vector2 at)

@@ -78,7 +78,7 @@ namespace GameImprovements.BotLab
 
         private static void Prefix(Player __instance, int idOfKiller, CauseOfDeath causeOfDeath)
         {
-            if (!__instance.WonThisRound) Now.Add((__instance.Id, idOfKiller, causeOfDeath, causeOfDeath == CauseOfDeath.Accident ? "" : Touches.Last));
+            if (!__instance.WonThisRound) Now.Add((__instance.Id, idOfKiller, causeOfDeath, causeOfDeath == CauseOfDeath.Accident && idOfKiller != __instance.Id ? "" : Touches.Last));
         }
     }
 
@@ -214,13 +214,15 @@ namespace GameImprovements.BotLab
         {
             loadedAt = Time.frameCount;
             Deaths.Now.Clear(); lastDoing.Clear(); lastAt.Clear(); story.Clear();
-            ticks = 0; begun = false; past.Clear(); trail.Clear();
+            ticks = 0; begun = false; past.Clear(); trail.Clear(); flying.Clear();
             GameSessionHandler.LoadNextLevelScene();
             Updater.InitSeed((uint)Environment.TickCount);
         }
 
         private readonly Dictionary<int, List<string>> trail = new Dictionary<int, List<string>>();
-        private static int trails;
+        private static int trails, owns;
+        private readonly Dictionary<int, int> still = new Dictionary<int, int>();
+        private static readonly List<float> stands = new List<float>();
 
         private struct Past { internal Body Me; internal View View; internal int Way; internal bool Jump; internal int Tick; }
         private readonly Dictionary<int, List<Past>> past = new Dictionary<int, List<Past>>();
@@ -258,10 +260,38 @@ namespace GameImprovements.BotLab
             if (list.Count > 45) list.RemoveAt(0);
         }
 
+        private readonly Dictionary<int, (string what, Vector2[] path, int tick, Vector2 from, Vector2 speed, float fall)> flying = new Dictionary<int, (string, Vector2[], int, Vector2, Vector2, float)>();
+        private static readonly Dictionary<string, (float sum, int n)> flights = new Dictionary<string, (float, int)>();
+        private static readonly List<string> flightLog = new List<string>();
+
+        /// <summary>Does the bots' idea of where a flying thing goes match where it went?</summary>
+        private void CheckFlights()
+        {
+            View view = Eyes.Now;
+            for (int i = 0; i < view.Threats.Count; i++)
+            {
+                Threat t = view.Threats[i];
+                if (t.Kind != Danger.Ball || t.Speed.magnitude < 6f) continue;
+                if (!flying.TryGetValue(t.Id, out var known))
+                {
+                    flying[t.Id] = (t.What, new[] { view.Guess.At(i, 9), view.Guess.At(i, 24), view.Guess.At(i, 48) }, ticks, t.At, t.Speed, t.Fall);
+                    continue;
+                }
+                int slot = Array.IndexOf(new[] { 9, 24, 48 }, ticks - known.tick);
+                if (slot < 0) continue;
+                float off = (known.path[slot] - t.At).magnitude;
+                string key = $"{t.What} {ticks - known.tick}";
+                flights.TryGetValue(key, out var sum);
+                flights[key] = (sum.sum + off, sum.n + 1);
+                if (slot == 1 && off > 1.5f && flightLog.Count < 14) flightLog.Add($"{t.What} from {known.from} v {known.speed} fall {known.fall:0.0}: after 24 at {t.At} v {t.Speed}, guessed {known.path[slot]}");
+            }
+        }
+
         private void Watch()
         {
             if (GameSession.inMenus) return;
             ticks++;
+            if (Eyes.Now != null && BotMatch.Any && !GameTime.IsTimeStopped()) CheckFlights();
             foreach (Brain brain in BotMatch.Brains)
             {
                 if (!brain.Player.IsAlive || brain.View == null) continue;
@@ -280,8 +310,11 @@ namespace GameImprovements.BotLab
                 lastDoing.TryGetValue(id, out string before);
                 if (doing != "" && doing != before) { Add(used, doing); story.Add($"{ticks / 60f:0.0} P{id} {doing} (away {brain.FoeAway:0}, fear {brain.Fear:0.0})"); }
                 lastDoing[id] = doing;
-                if (doing != "") continue;
+                if (doing != "") { still.Remove(id); continue; }
                 total++;
+                still.TryGetValue(id, out int for_);
+                if (brain.Me.Ground && brain.Me.Speed.magnitude < 3f) still[id] = for_ + 1;
+                else { if (for_ > 6) stands.Add(for_ / 60f); still[id] = 0; }
                 if (!brain.Me.Ground) air++;
                 else if (brain.Me.Speed.magnitude > 3f) moving++;
                 else standing++;
@@ -298,9 +331,31 @@ namespace GameImprovements.BotLab
                 if (killer == null) falls++;
                 story.Add($"{ticks / 60f:0.0} P{death.victim} DIED {cause} by {(killer == null ? "nobody" : "P" + death.killer)} while '{victim?.Me.Doing}' at {victim?.Me.At} doomed {victim?.Doomed} fear {victim?.Fear:0.0} near: {Near(victim)}");
                 if (killer != null && killer != victim) Add(kills, cause);
+                if (killer == victim && victim != null) story.Add("          last shot: " + victim.LastShot);
+                if (killer == victim && victim != null && owns++ < 9)
+                    for (int ago = 12; ago >= 0; ago--)
+                    {
+                        View then = Eyes.Ago(ago);
+                        string line = $"          -{ago}:";
+                        for (int b = 0; b < then.Bodies.Count; b++) if (then.Bodies[b].Player == victim.Player.Id) line += $" me {then.Bodies[b].At} aim {then.Bodies[b].Aim} own room {OwnRoom(then, then.Bodies[b])} {then.Bodies[b].Doing}{(then.Bodies[b].Ground ? " ground" : "")}, mouse {victim.Hands.Mouse}";
+                        for (int i = 0; i < then.Threats.Count; i++)
+                            if (then.Threats[i].Owner == victim.Player.Id && then.Threats[i].Kind == Danger.Ball)
+                            {
+                                then.NearestBlock(then.Threats[i].At, out float room);
+                                line += $" | {then.Threats[i].What} {then.Threats[i].At} v {then.Threats[i].Speed} room {room:0.0}";
+                            }
+                        story.Add(line);
+                    }
                 if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 6 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
             }
             Deaths.Now.Clear();
+        }
+
+        private static string OwnRoom(View view, Body body)
+        {
+            var near = new List<string>();
+            for (int i = 0; i < view.Blocks.Count; i++) if (view.Blocks[i].Distance(body.At) is var d && d < 6f) near.Add($"{d:0.0}@{view.Blocks[i].Normal(body.At)}{(view.Blocks[i].Id == body.BlockId ? "*" : "")}");
+            return string.Join(",", near);
         }
 
         private static string Near(Brain? victim)
@@ -340,11 +395,15 @@ namespace GameImprovements.BotLab
             BotLab.Say($"rounds {played}, average {seconds / Mathf.Max(1, played):0} s, draws {draws}");
             BotLab.Say($"deaths {killed} in {lives} lives, own fault {suicides}, nobody's kill {falls}");
             BotLab.Say($"time as a slime: standing {standing / total:P0}, walking {moving / total:P0}, in the air {air / total:P0}");
+            stands.Sort();
+            if (stands.Count > 4) BotLab.Say($"stood still {stands.Count} times: half under {stands[stands.Count / 2]:0.0} s, nine in ten under {stands[stands.Count * 9 / 10]:0.0} s, longest {stands[stands.Count - 1]:0.0} s");
             BotLab.Say("causes: " + Table(causes));
             BotLab.Say("used: " + Table(used));
             BotLab.Say("held: " + Table(held));
             BotLab.Say("wins: " + Table(wins));
             for (int k = 0; k < 6; k++) if (missCount[k] > 0) BotLab.Say($"legs {lengths[k / 2]} ticks from {(k % 2 == 0 ? "ground" : "air")}: average miss {missSum[k] / missCount[k]:0.000}, worst {missWorst[k]:0.0}, {missCount[k]} times");
+            BotLab.Say("flight miss: " + string.Join(", ", flights.OrderBy(f => f.Key).Select(f => $"{f.Key}: {f.Value.sum / f.Value.n:0.0} ({f.Value.n})")));
+            foreach (string line in flightLog) BotLab.Say("  F " + line);
             foreach (string line in bad) BotLab.Say("  " + line);
             BotLab.Say($"bots alone {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms per tick, worst {BotMatch.Worst:0.0}");
             BotLab.Say($"tick cost {thinking.Elapsed.TotalMilliseconds / Mathf.Max(1, pushed):0.00} ms per tick (game and bots)");

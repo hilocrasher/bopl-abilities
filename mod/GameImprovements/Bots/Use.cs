@@ -23,6 +23,10 @@ namespace GameImprovements.Bots
         /// <summary>For things that leave the slime its legs, like the Hulk.</summary>
         internal bool Walks;
         internal float Score;
+        /// <summary>For things that explode: how fast the shot would leave right now. It is never let go if it would go off too close.</summary>
+        internal Func<float>? Shot;
+        internal float ShotFall, ShotLasts = 2f;
+        internal bool ShotBounces;
 
         private Stage stage;
         private int time;
@@ -39,6 +43,7 @@ namespace GameImprovements.Bots
         }
 
         internal int Time => time;
+        internal Vector2 Goal => target;
         internal Vector2 From => Me.Player.InSparkShot || Me.Player.InMachoThrow || Me.Player.InPlatformTransform ? Eyes.V(Me.Player.CustomAimAbilityPosition) : Me.Me.At;
 
         private bool Lined => Aim == null || Me.Hands.Off(From, target) < Close;
@@ -82,8 +87,16 @@ namespace GameImprovements.Bots
                     PointAt();
                     Drive?.Invoke(time);
                     bool done = time >= HoldMin && (LetGo != null ? LetGo() : Lined);
-                    if (!done && time < HoldMax) return true;
+                    if (Shot != null && done | time >= HoldMax && Skills.Boom(this) < 7.5f)
+                    {
+                        if (time < HoldMax && time < 240) return true;
+                        Vector2 open = Skills.Opening(Me, From); // can't be helped: get rid of it somewhere harmless
+                        Aim = () => From + open * 20f;
+                        if (time < HoldMax + 30) return true;
+                    }
+                    else if (!done && time < HoldMax) return true;
                     Me.Hands.Ability(Slot, false);
+                    if (Shot != null) Me.LastShot = $"{Name} held {time} boom {Skills.Boom(this):0.0} speed {Shot():0} mouse {Me.Hands.Mouse} from {From} goal {target}";
                     To(Stage.Wait);
                     return true;
                 default:

@@ -47,7 +47,7 @@ namespace GameImprovements.Bots
                     if (View.Blocks[b].Distance(next) > 0.5f || View.Blocks[b].Distance(at) < 0.3f) continue;
                     if (!threat.Bounces) { speed = Vector2.zero; threat.Fall = 0f; next = at; break; }
                     Vector2 n = View.Blocks[b].Normal(at);
-                    speed = (speed - 2f * Vector2.Dot(speed, n) * n) * 0.55f;
+                    speed = (speed - 1.6f * Vector2.Dot(speed, n) * n) * 0.93f;
                     next = at;
                     break;
                 }

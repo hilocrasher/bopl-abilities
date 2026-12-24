@@ -56,6 +56,7 @@ namespace GameImprovements.Bots
             Hands = new Hands(player, level);
         }
 
+        internal string LastShot = "";
         internal string Plan => $"walk {plan.Walk} until {plan.StopAt} jump {plan.JumpAt} steer {plan.Steer}/{plan.TurnAt}/{plan.Steer2} age {planAge} best {best:0.00} risk {planRisk:0.0}{(Doomed ? " doomed" : "")}";
         internal string Doing => Using == null ? "" : Using.Name;
         internal float Now => alive / 60f;
@@ -226,6 +227,15 @@ namespace GameImprovements.Bots
         }
 
         private Vector2 lookOff;
+
+        /// <summary>How close the nearest platform is that this bot isn't standing on.</summary>
+        internal float Squeeze()
+        {
+            float room = 99f;
+            for (int i = 0; i < View.Blocks.Count; i++)
+                if (View.Blocks[i].Id != Me.BlockId) room = Mathf.Min(room, View.Blocks[i].Distance(Me.At, 0.1f));
+            return room;
+        }
 
         /// <summary>Busy with something in the air: which way to lean so there is ground below afterwards.</summary>
         private int Home()
@@ -424,7 +434,7 @@ namespace GameImprovements.Bots
                 float edge = block.Around(legs.Radius);
                 if (edge < 14f) value -= 0.1f;
                 if (block.Boulder) value -= 0.08f;
-                if (strolling && Me.Ground && block.Id == Me.BlockId) value -= Mathf.Min(0.12f, (at - spot).magnitude * 0.012f);
+                if (strolling && Me.Ground && block.Id == Me.BlockId) value -= Mathf.Min(0.2f, (at - spot).magnitude * 0.022f);
             }
             if (HasFoe)
             {
@@ -445,10 +455,12 @@ namespace GameImprovements.Bots
         /// <summary>Nobody stands still forever: now and then it picks a spot nearby and wanders over.</summary>
         private void Stroll()
         {
-            if (alive < nextSpot || !Me.Ground) return;
-            strolling = Random.value < 0.25f + 0.5f * Persona.Roam;
-            nextSpot = alive + (strolling ? Random.Range(30, 80) : Random.Range(20, 90));
-            if (!strolling) return;
+            bool there = strolling && (Me.At - spot).sqrMagnitude < 1.5f;
+            if (alive < nextSpot && !there || !Me.Ground) return;
+            // Walk a bit, stand a bit. Nervous ones hardly stand.
+            strolling = !strolling && Random.value < 0.55f + 0.45f * Persona.Roam;
+            nextSpot = alive + (strolling ? Random.Range(25, 70) : (int)(Random.Range(12, 75) * (1.35f - 0.7f * Persona.Roam)));
+            if (!strolling) { if (Random.value < Persona.Hops * 0.2f) Hands.Jump(); return; }
             int index = View.BlockIndex(Me.BlockId);
             if (index < 0) return;
             Block block = View.Blocks[index];

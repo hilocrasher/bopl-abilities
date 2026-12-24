@@ -20,6 +20,32 @@ namespace GameImprovements.BotLab
         private Player me = null!;
         private int photo;
 
+        /// <summary>Only watches: somebody else moves the computer's mouse meanwhile.</summary>
+        private IEnumerator Real()
+        {
+            foreach (Core.AimStyle style in new[] { Core.AimStyle.Cursor, Core.AimStyle.Stick })
+            {
+                Core.Options.Style.Value = style;
+                Vector2 moved = default, least = default, most = default;
+                var ways = new HashSet<byte>();
+                int events = 0;
+                for (float t = 0f, next = 0f; t < 11f; t += Time.unscaledDeltaTime)
+                {
+                    Vector2 d = UnityEngine.InputSystem.Mouse.current.delta.ReadValue(), at = Pointer.At - Eyes.V(me.Position);
+                    if (d != Vector2.zero) events++;
+                    moved += new Vector2(Mathf.Abs(d.x), Mathf.Abs(d.y));
+                    least = Vector2.Min(least, at); most = Vector2.Max(most, at);
+                    ways.Add(keys(input).joystickAngleByte);
+                    if (t >= next) { next += 1f; BotLab.Say($"{style} {t:0.0} s: cursor {UnityEngine.InputSystem.Mouse.current.position.ReadValue()} aim {at} lock {Cursor.lockState} visible {Cursor.visible} focus {Application.isFocused} screen {Screen.width}x{Screen.height}"); }
+                    yield return null;
+                }
+                BotLab.Say($"REAL {style}: {events} moves, {moved} pixels in all, aim went from {least} to {most}, {ways.Count} directions");
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(BotLab.Folder, $"real-{style}.png"));
+                yield return new WaitForSecondsRealtime(0.3f);
+            }
+        }
+
         private IEnumerator Start()
         {
             Application.runInBackground = true;
@@ -51,6 +77,7 @@ namespace GameImprovements.BotLab
             while (FindObjectOfType<GameSessionHandler>() == null || GameSessionHandler.HasGameEnded()) yield return null;
             yield return Run(150);
             input = FindObjectsOfType<InputUpdater>().First(u => u.GetClaimerId() == me.Id);
+            if (BotLab.Order("mouse", "") == "real") { yield return Real(); BotLab.Finish(); yield break; }
             if (BotLab.Order("photos", "") != "") Time.captureDeltaTime = 1f / 60f;
 
             var misses = new Dictionary<string, List<float>>();

@@ -361,11 +361,11 @@ namespace GameImprovements.BotLab
                     }
                 }
                 if (!trail.TryGetValue(id, out var steps)) trail[id] = steps = new List<string>();
-                if (ticks % 6 == 0)
+                if (ticks % int.Parse(BotLab.Order("every", "6")) == 0)
                 {
                     string around = "";
                     for (int b = 0; b < brain.View.Blocks.Count; b++)
-                        if (brain.View.Blocks[b].Distance(brain.Me.At) is var room && room < 1.6f) around += $" [{room:0.0} v {brain.View.Blocks[b].Speed.x:0},{brain.View.Blocks[b].Speed.y:0}]";
+                        if (brain.View.Blocks[b].Distance(brain.Me.At) is var room && room < 1.6f) around += $" [{room:0.0} v {brain.View.Blocks[b].Speed.x:0},{brain.View.Blocks[b].Speed.y:0} id {brain.View.Blocks[b].Id % 1000} at {brain.View.Blocks[b].Middle} half {brain.View.Blocks[b].Half} round {brain.View.Blocks[b].Round:0.0}]";
                     steps.Add($"{ticks} {brain.Me.Doing} {(brain.Me.Ground ? "ground" : "air")} {brain.Me.At} v {brain.Me.Speed} push {brain.Me.Push} {brain.Plan} way {brain.Hands.Way}{around}");
                     if (steps.Count > 40) steps.RemoveAt(0);
                 }

@@ -66,7 +66,7 @@ namespace GameImprovements.Bots
                 var use = new Use(me, slot);
                 use.Score = Think(me, use);
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
-                if (use.Score > 0f && use.Score < 0.85f && !Stays(me, use.Name)) continue;
+                if (use.Score > 0f && use.Score < 0.9f && !Stays(me, use.Name)) continue;
                 if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
                 float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f);
                 if (use.Score < needed || use.Score + Random.value * 0.12f <= most) continue;
@@ -77,14 +77,21 @@ namespace GameImprovements.Bots
         }
 
         /// <summary>
-        /// Gust and Time stop take all the speed away, so in the middle of a jump there has to be ground right below.
+        /// Gust, Time stop and Revival let go of the ground and take all the speed away, so there has to be ground right below.
         /// A gust also blows a small platform away from under its own feet.
         /// </summary>
         private static bool Stays(Brain me, string name)
         {
-            if (name != "Gust" && name != "Time stop") return true;
+            if (name != "Gust" && name != "Time stop" && name != "Revival") return true;
             Body my = me.Me;
-            if (!my.Ground) return Landing(me, my.At, Vector2.zero);
+            bool lands = false;
+            for (int steer = -1; steer <= 1 && !lands; steer++)
+            {
+                Legs legs = Legs.Flying(my, my.At + (my.Ground ? my.Up * 0.05f : Vector2.zero), Vector2.zero);
+                for (int t = 0; t < 110 && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, Mathf.Min(t, 40) / 60f);
+                lands = legs.Ground;
+            }
+            if (!lands) return false;
             int index = name == "Gust" ? me.View.BlockIndex(my.BlockId) : -1;
             if (index < 0 || me.View.Blocks[index].Half.magnitude + me.View.Blocks[index].Round > 4.5f) return true;
             foreach (int way in new[] { -1, 1 })

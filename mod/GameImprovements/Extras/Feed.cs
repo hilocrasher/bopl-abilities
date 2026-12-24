@@ -24,7 +24,7 @@ namespace GameImprovements.Extras
         private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; }
 
         private static readonly List<Line> lines = new List<Line>();
-        private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2)>();
+        private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2, string)>();
         private static readonly Dictionary<int, (string name, float at)> busy = new Dictionary<int, (string, float)>();
         private static GameObject? hitBy;
         /// <summary>Mines and missiles leave the same nameless explosion, so this keeps where they were and whose they are.</summary>
@@ -42,6 +42,7 @@ namespace GameImprovements.Extras
             harmony.PatchAll(typeof(Death));
             harmony.PatchAll(typeof(Thrown));
             harmony.PatchAll(typeof(Dropped));
+            harmony.PatchAll(typeof(Blinked));
             Stage.Every("feed", Tick);
         }
 
@@ -60,7 +61,9 @@ namespace GameImprovements.Extras
                 if (__instance.WonThisRound || GameSession.inMenus) return;
                 if (PlayerHandler.Get().GetPlayer(idOfKiller) == null)
                     try { idOfKiller = Behind(hitBy); } catch (Exception e) { Plugin.Once("feed owner", e); }
-                news.Add((__instance.Id, idOfKiller, causeOfDeath, hitBy, Eyes.V(__instance.Position)));
+                string tool = "";
+                if (hitBy == null && PlayerHandler.Get().GetPlayer(idOfKiller) == null && Pulled(__instance.Id) is var who && who != 0) { idOfKiller = who; tool = "Blink gun"; }
+                news.Add((__instance.Id, idOfKiller, causeOfDeath, hitBy, Eyes.V(__instance.Position), tool));
             }
         }
 
@@ -80,6 +83,20 @@ namespace GameImprovements.Extras
         {
             private static void Postfix(Boulder __instance) { if (thrower != 0) threw[__instance.gameObject.GetInstanceID()] = (thrower, Time.time); }
         }
+
+        // Somebody whose platform was blinked away and who fell into the water: that is the Blink gun's work.
+        private static readonly Dictionary<int, (int player, float at)> gone = new Dictionary<int, (int, float)>();
+        private static readonly Dictionary<int, (int ground, float at)> stood = new Dictionary<int, (int, float)>();
+
+        [HarmonyPatch(typeof(ShootQuantum), nameof(ShootQuantum.BlinkObject))]
+        private static class Blinked
+        {
+            private static void Prefix(RaycastInformation hit, int playerId) { if (hit.pp.fixTrans != null) gone[hit.pp.fixTrans.gameObject.GetInstanceID()] = (playerId, Time.time); }
+        }
+
+        /// <summary>Who took the platform away from under this player's feet just before the fall, or 0.</summary>
+        private static int Pulled(int victim) =>
+            stood.TryGetValue(victim, out var last) && Time.time - last.at < 5f && gone.TryGetValue(last.ground, out var by) && Mathf.Abs(by.at - last.at) < 0.8f ? by.player : 0;
 
         /// <summary>The mine or missile that was last seen where this went off.</summary>
         private static (string name, int player) Bomb(GameObject blast)
@@ -117,7 +134,7 @@ namespace GameImprovements.Extras
 
         private static void Tick()
         {
-            if (GameSession.inMenus) { news.Clear(); threw.Clear(); bombs.Clear(); Clear(); return; }
+            if (GameSession.inMenus) { news.Clear(); threw.Clear(); bombs.Clear(); gone.Clear(); stood.Clear(); Clear(); return; }
             List<MonoUpdatable> all = Updater.updatables;
             for (int i = 0; i < all.Count; i++)
             {
@@ -126,11 +143,17 @@ namespace GameImprovements.Extras
                     Item item = all[i].GetComponent<Item>();
                     bombs[all[i].GetInstanceID()] = (all[i] is Mine ? "Mine" : "Missile", item == null ? 0 : item.OwnerId, all[i].transform.position, Time.time);
                 }
-                if (!(all[i] is SlimeController slime) || slime == null || slime.gameObject.activeInHierarchy) continue;
+                if (!(all[i] is SlimeController slime) || slime == null) continue;
+                if (slime.gameObject.activeInHierarchy)
+                {
+                    if (slime.GetComponent<PlayerPhysics>() is { } legs && legs != null && legs.IsGrounded() && legs.getAttachedGround() is { } ground && ground != null)
+                        stood[slime.playerNumber] = (ground.gameObject.GetInstanceID(), Time.time);
+                    continue;
+                }
                 for (int k = 0; k < slime.abilities.Count; k++)
                     if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
             }
-            foreach (var (victim, killer, cause, thing, at) in news) Tell(victim, killer, cause, thing, at);
+            foreach (var (victim, killer, cause, thing, at, tool) in news) Tell(victim, killer, cause, thing, at, tool);
             news.Clear();
 
             float now = Time.unscaledTime;
@@ -157,7 +180,7 @@ namespace GameImprovements.Extras
         private static NamedSprite? Weapon(Player? killer, CauseOfDeath cause, GameObject? thing, Vector2 at)
         {
             List<NamedSprite> icons = SteamManager.instance.abilityIcons.sprites;
-            NamedSprite? Named(string name) { int i = icons.FindIndex(s => s.name == name); return i < 0 ? null : (NamedSprite?)icons[i]; }
+            NamedSprite? Named(string name) => Icon(name);
             if (cause == CauseOfDeath.Squished && (thing == null || !thing.name.StartsWith("Boulder", StringComparison.Ordinal))) return Named("Platform");
             if (thing != null)
             {
@@ -176,15 +199,22 @@ namespace GameImprovements.Extras
             return null;
         }
 
+        private static NamedSprite? Icon(string name)
+        {
+            List<NamedSprite> icons = SteamManager.instance.abilityIcons.sprites;
+            int i = icons.FindIndex(s => s.name == name);
+            return i < 0 ? null : (NamedSprite?)icons[i];
+        }
+
         private static string Letters(string s) => new string(s.ToLowerInvariant().Where(char.IsLetter).ToArray());
 
-        private static void Tell(int victimId, int killerId, CauseOfDeath cause, GameObject? thing, Vector2 at)
+        private static void Tell(int victimId, int killerId, CauseOfDeath cause, GameObject? thing, Vector2 at, string tool)
         {
             Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
             if (victim == null) return;
             if (killer == victim) killer = null!;
-            bool water = thing == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f);
-            NamedSprite? weapon = water ? null : Weapon(killer ?? victim, cause, thing, at);
+            bool water = tool == "" && thing == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f);
+            NamedSprite? weapon = water ? null : tool != "" ? Icon(tool) : Weapon(killer ?? victim, cause, thing, at);
             Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {(thing == null ? "-" : Eyes.Plain(thing.name))})");
 
             if (home == null) Build();

@@ -67,6 +67,7 @@ namespace GameImprovements.Bots
                 use.Score = Think(me, use);
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
                 if (use.Score > 0f && use.Score < 0.9f && !Stays(me, use.Name)) continue;
+                if (use.Name == "Gust" || use.Name == "Time stop" || use.Name == "Revival") use.StillGood ??= () => Stays(me, use.Name); // it has moved on a bit by the time the button goes down
                 if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
                 float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f);
                 if (use.Score < needed || use.Score + Random.value * 0.12f <= most) continue;
@@ -84,6 +85,7 @@ namespace GameImprovements.Bots
         {
             if (name != "Gust" && name != "Time stop" && name != "Revival") return true;
             Body my = me.Me;
+            if (my.Ground && my.Up.y < 0.6f) return false; // hanging on the side: the gust pushes the platform away, and down it goes
             bool lands = false;
             for (int steer = -1; steer <= 1 && !lands; steer++)
             {
@@ -534,7 +536,7 @@ namespace GameImprovements.Bots
             for (int steer = -1; steer <= 1; steer++)
             {
                 Legs legs = Legs.Flying(me.Me, at, speed);
-                for (int t = 0; t < 110 && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, 0f);
+                for (int t = 0; t < (me.View.Pull < 0.9f ? 200 : 110) && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, 0f);
                 if (legs.Ground) return true;
             }
             return false;

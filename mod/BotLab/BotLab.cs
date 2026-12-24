@@ -52,6 +52,7 @@ namespace GameImprovements.BotLab
             var harmony = new Harmony("gameimprovements.botlab");
             harmony.PatchAll(typeof(Deaths));
             harmony.PatchAll(typeof(Touches));
+            harmony.PatchAll(typeof(LetsGo));
             Rounds.Hook(harmony);
             SceneManager.sceneLoaded += Begin;
         }
@@ -73,6 +74,23 @@ namespace GameImprovements.BotLab
             Rounds.Report();
             Say($"DONE game errors {errors}");
             Application.Quit();
+        }
+    }
+
+    /// <summary>Who made a slime let go of its platform the last time.</summary>
+    [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.UnGround))]
+    internal static class LetsGo
+    {
+        internal static readonly Dictionary<int, string> Why = new Dictionary<int, string>();
+        internal static readonly Dictionary<int, StickyRoundedRectangle> Last = new Dictionary<int, StickyRoundedRectangle>();
+        private static void Prefix(PlayerPhysics __instance)
+        {
+            if (!__instance.IsGrounded() || __instance.GetComponent<IPlayerIdHolder>() is not { } holder) return;
+            var ground = __instance.getAttachedGround();
+            string calls = string.Join("<", new System.Diagnostics.StackTrace().GetFrames().Skip(2).Take(4).Select(f => f.GetMethod()?.DeclaringType?.Name + "." + f.GetMethod()?.Name));
+            Last[holder.GetPlayerId()] = ground;
+            string where = ground == null || ground.IsDestroyed ? "" : $" [{ground.name} half {Eyes.V(ground.rr.CalcExtents())} round {(float)ground.rr.radius:0.0} at {Eyes.V(ground.rr.position)} v {Eyes.V(ground.rr.velocity)}, slime at {Eyes.V(__instance.GetComponent<PlayerBody>().position)}, normal {Eyes.V(ground.currentNormal(__instance.GetComponent<PlayerBody>()))}]";
+            Why[holder.GetPlayerId()] = where + $"{(ground == null ? "platform is null" : ground.IsDestroyed ? "platform destroyed" : !ground.gameObject.activeSelf ? "platform inactive" : "platform there")} {calls}";
         }
     }
 
@@ -246,6 +264,49 @@ namespace GameImprovements.BotLab
             Updater.InitSeed((uint)Environment.TickCount);
         }
 
+        // Every jump of its own: did it count on landing, and what came in between?
+        private sealed class Leap { internal int Since, LandsAfter, Block; internal bool Lands; internal Vector2 From, Where, Middle, Speed; internal string Used = ""; internal float Push, Off; internal int Seen; internal string Trail = ""; }
+        private readonly Dictionary<int, Leap> leaps = new Dictionary<int, Leap>();
+        private readonly Dictionary<int, bool> stoodBefore = new Dictionary<int, bool>();
+        private static int leapsAll, leapsKnown;
+
+        private void CheckLeap(Brain brain)
+        {
+            int id = brain.Player.Id;
+            stoodBefore.TryGetValue(id, out bool stood);
+            stoodBefore[id] = brain.Me.Ground && !brain.Me.Transformed;
+            if (brain.Me.Ground) { leaps.Remove(id); return; }
+            if (stood && brain.Hands.Jumping && !brain.Me.Transformed)
+            {
+                Legs legs = Legs.From(brain.View, brain.Me);
+                var leap = new Leap { Since = ticks, From = brain.Me.At };
+                int t = 0;
+                for (; t < 260 && !legs.Ground && !legs.Dead; t++) legs.Step(brain.View, t < brain.Move.TurnAt ? brain.Move.Steer : brain.Move.Steer2, false, Mathf.Min(t, 40) / 60f);
+                leap.Lands = legs.Ground; leap.LandsAfter = t; leap.Where = legs.At;
+                if (legs.Ground) { ref Block block = ref brain.View.Blocks[legs.Block]; leap.Block = block.Id; leap.Middle = block.Middle; leap.Speed = block.Speed; }
+                leaps[id] = leap; leapsAll++; if (leap.Lands) leapsKnown++;
+                leap.Trail = $"{brain.Plan}";
+            }
+            if (!leaps.TryGetValue(id, out var now)) return;
+            if (!string.IsNullOrEmpty(brain.Me.Doing) && !now.Used.Contains(brain.Me.Doing)) now.Used += brain.Me.Doing + $"@{(ticks - now.Since) / 60f:0.0} ";
+            now.Push = Mathf.Max(now.Push, brain.Me.Push.magnitude);
+            if ((ticks - now.Since) % 12 == 0 && now.Trail.Length < 1500) now.Trail += $" | {(ticks - now.Since) / 60f:0.0} {brain.Me.At} best {brain.Best:0.0}{(brain.Doomed ? " doomed" : "")}";
+        }
+
+        private static string What(Block block)
+        {
+            GameObject thing = block.Rect.gameObject;
+            return $"{thing.name} layer {LayerMask.LayerToName(thing.layer)} active {thing.activeInHierarchy} half {block.Half} round {block.Round:0.0} boulder {block.Boulder} collider {block.Rect.rr.enabled} on {DetPhysics.IsActive(block.Rect.rr.pp)}";
+        }
+
+        private string LeapOf(int id, View view)
+        {
+            if (!leaps.TryGetValue(id, out var leap)) return "";
+            int index = leap.Lands ? view.BlockIndex(leap.Block) : -1;
+            string target = !leap.Lands ? "expected NO landing" : index < 0 ? $"wanted to land after {leap.LandsAfter / 60f:0.0} s, that platform is GONE" : $"wanted to land after {leap.LandsAfter / 60f:0.0} s at {leap.Where}, that platform moved {view.Blocks[index].Middle - leap.Middle} (was going {leap.Speed}), {What(view.Blocks[index])}";
+            return $"LEAP {(ticks - leap.Since) / 60f:0.0} s ago from {leap.From}, {target}, push {leap.Push:0}, used {leap.Used} :: {leap.Trail}";
+        }
+
         // What the fingers do: people hold a key for a while, a machine flickers.
         private static readonly List<int> holds = new List<int>();
         private readonly Dictionary<int, (int way, int since, bool ground, List<int> swaps)> fingers = new Dictionary<int, (int, int, bool, List<int>)>();
@@ -374,6 +435,7 @@ namespace GameImprovements.BotLab
                 int id = brain.Player.Id;
                 CheckLegs(brain);
                 CheckFingers(brain);
+                CheckLeap(brain);
                 if (brain.Me.Doing == "Rock" && !rocks.ContainsKey(id) && Skills.LastRoll.TryGetValue(id, out var way)) rocks[id] = (ticks, way, new List<string>());
                 else if (brain.Me.Doing != "Rock") rocks.Remove(id);
                 if (rocks.TryGetValue(id, out var rock))
@@ -428,7 +490,8 @@ namespace GameImprovements.BotLab
                 Add(causes, cause + (death.killer == death.victim ? " (own)" : killer == null ? " (nobody)" : ""));
                 if (death.killer == death.victim) suicides++;
                 if (killer == null) falls++;
-                story.Add($"{ticks / 60f:0.0} P{death.victim} DIED {cause} by {(killer == null ? "nobody" : "P" + death.killer)} while '{victim?.Me.Doing}' at {victim?.Me.At} doomed {victim?.Doomed} fear {victim?.Fear:0.0} near: {Near(victim)}");
+                story.Add($"{ticks / 60f:0.0} P{death.victim} DIED {cause} by {(killer == null ? "nobody" : "P" + death.killer)} while '{victim?.Me.Doing}' at {victim?.Me.At} doomed {victim?.Doomed} fear {victim?.Fear:0.0} near: {Near(victim)} LEFT {(LetsGo.Why.TryGetValue(death.victim, out string why) ? why : "")}{(LetsGo.Last.TryGetValue(death.victim, out var left) && left != null && !left.IsDestroyed ? " NOW at " + Eyes.V(left.rr.position) : "")}");
+                if (cause.Contains("Accident") && killer == null && victim != null && LeapOf(death.victim, Eyes.Now) is { Length: > 0 } leap) story.Add("   " + leap);
                 if (killer != null && killer != victim) Add(kills, lastUsed.TryGetValue(killer.Player.Id, out string with) ? with : "nothing");
                 if (killer == victim && victim != null) story.Add("          last shot: " + victim.LastShot);
                 if (killer == victim && victim != null && owns++ < 9)
@@ -502,6 +565,7 @@ namespace GameImprovements.BotLab
             if (stands.Count > 4) BotLab.Say($"stood still {stands.Count} times: half under {stands[stands.Count / 2]:0.0} s, nine in ten under {stands[stands.Count * 9 / 10]:0.0} s, longest {stands[stands.Count - 1]:0.0} s");
             BotLab.Say("causes: " + Table(causes));
             BotLab.Say("used: " + Table(used));
+            BotLab.Say($"jumps {leapsAll}, sure of landing {leapsKnown}");
             float minutes = fingerTicks / 3600f;
             BotLab.Say($"fingers per bot and second: direction keys {holds.Count / 60f / minutes:0.00}, left-right swaps {swaps / 60f / minutes:0.00}, jumps {hops / 60f / minutes:0.00}; standing still {100f * stood / Mathf.Max(1, fingerTicks):0}%");
             holds.Sort();

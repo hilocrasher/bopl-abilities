@@ -57,6 +57,8 @@ namespace GameImprovements.Bots
         }
 
         internal string LastShot = "";
+        internal Step Move => plan; // for tests
+        internal float Best => best;
         internal string Plan => $"walk {plan.Walk} until {plan.StopAt} jump {plan.JumpAt} steer {plan.Steer}/{plan.TurnAt}/{plan.Steer2} age {planAge} best {best:0.00} risk {planRisk:0.0}{(Doomed ? " doomed" : "")}";
         internal string Road => $"me {Me.At} up {Me.Up} foe {Foe.At} want {Want:0}+-{Give:0} sight {Sight:0.0} eager {Eager:0.0} " + roads?.Say(View, View.BlockIndex(Me.BlockId), foeBlock);
         internal string Doing => Using == null ? "" : Using.Name;
@@ -464,11 +466,12 @@ namespace GameImprovements.Bots
         private float Judge(Legs legs, Step step, out float risk)
         {
             int horizon = Level.Foresight, airborne = 0;
+            int flight = View.Pull < 0.9f ? 160 : 60; // in space a jump takes twice as long
             float safe = 1f, place = 0f, weight = 0f;
             bool jumped = !legs.Ground;
-            for (int t = 0; t < 150; t++)
+            for (int t = 0; t < horizon + flight; t++)
             {
-                if (t >= horizon && (legs.Ground || t >= horizon + 60)) break;
+                if (t >= horizon && legs.Ground) break;
                 int move = legs.Ground ? (jumped ? 0 : t < step.StopAt ? step.Walk : 0) : airborne < step.TurnAt ? step.Steer : step.Steer2;
                 bool jump = legs.Ground && !jumped && t == step.JumpAt;
                 if (jump) jumped = true;
@@ -485,7 +488,7 @@ namespace GameImprovements.Bots
             risk = 1f - safe;
             float score = place / Mathf.Max(0.4f, weight) - risk * 2.2f;
             if (step.JumpAt < 900) score -= Mathf.Lerp(0.1f, 0.01f, Persona.Hops);
-            if (!legs.Ground) score -= 0.3f;
+            if (!legs.Ground) score -= flight > 100 ? 1.2f : 0.3f; // no idea where that ends
             return score;
         }
 

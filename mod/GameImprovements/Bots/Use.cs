@@ -20,6 +20,8 @@ namespace GameImprovements.Bots
         internal int HoldMin = 6, HoldMax = 60;
         internal Func<bool>? LetGo, StillGood;
         internal Action<int>? Drive;
+        /// <summary>It counts on the speed it has now, so nothing changes between the decision and the press.</summary>
+        internal bool Steady;
         /// <summary>For things that leave the slime its legs, like the Hulk.</summary>
         internal bool Walks;
         internal float Score;

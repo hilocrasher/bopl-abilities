@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace GameImprovements.Bots
@@ -185,6 +187,8 @@ namespace GameImprovements.Bots
                 }
                 case "Rock":
                 {
+                    use.Steady = true; use.StillGood = () => !me.Hands.Jumping && Rolls(me, out _);
+                    if (me.Hands.Jumping) return 0f;
                     use.HoldMin = 2; use.HoldMax = 4; use.LetGo = () => true;
                     if (me.Fear > 0.55f && Rolls(me, out _)) return 0.55f + 0.35f * me.Fear;
                     if (!foe || away > 22f || !Rolls(me, out float near)) return 0f;
@@ -522,29 +526,75 @@ namespace GameImprovements.Bots
             return found;
         }
 
-        /// <summary>Turning into a rock now: does it stay out of the water, and how near does it get to the enemy?</summary>
+        internal static readonly Dictionary<int, List<Vector2>> LastRoll = new Dictionary<int, List<Vector2>>(); // for tests
+        private static Vector2 rollEnd;
+
+        /// <summary>
+        /// The way a rock takes from here, tick by tick, until it is a slime again. Same rules as the game (PhysTools):
+        /// it starts spinning, every bounce turns some of the spin into speed, and light platforms swallow part of the bounce.
+        /// </summary>
+        private static List<Vector2> Roll(Brain me, float shove = 0f)
+        {
+            const float mass = 1f / 8f, twist = 1f / 25f, bouncy = 0.9f, rough = 0.3f;
+            const int lasts = 162;
+            var path = new List<Vector2>(lasts);
+            float size = me.Me.Size, small = 0.95f, fall = Fall(1f); // it starts out about as big as the slime and grows
+            Vector2 at = me.Me.Ground ? me.Me.At + me.Me.Up * (0.39f * size) : me.Me.At, speed = (me.Me.Speed + me.Me.Push) * (me.Me.Ground ? 0.667f : 1f);
+            speed.x += shove;
+            float spin = (me.Me.Speed + me.Me.Push).magnitude * (speed.x > 0f ? -0.42f : 0.42f) / size;
+            Pile<Block> blocks = me.View.Blocks;
+            for (int t = 0; t < lasts; t++)
+            {
+                speed.y -= fall / 60f;
+                at += speed / 60f;
+                spin *= 0.997f;
+                float later = Mathf.Min(t, 40) / 60f, radius = (2.1f - small) * size;
+                small *= 0.7f;
+                Vector2 held = Vector2.zero;
+                for (int i = 0; i < blocks.Count; i++)
+                {
+                    ref Block block = ref blocks[i];
+                    if ((block.Middle + block.Speed * later - at).sqrMagnitude > (block.Reach + radius) * (block.Reach + radius)) continue;
+                    float room = block.Distance(at, later);
+                    if (room >= radius) continue;
+                    Vector2 n = block.Normal(at, later), side = new Vector2(-n.y, n.x), arm = (at - n * room - block.Middle - block.Speed * later).normalized;
+                    PhysicsBody body = block.Rect.rr.GetBody();
+                    float across = arm.x * n.y - arm.y * n.x, give = 1f / (mass + (float)body.inverseMass + across * across * (float)body.inverseMomentOfInertia);
+                    Vector2 slip = speed + spin * side * -1f - block.Speed; // at the point where they touch
+                    float into = -Vector2.Dot(speed - block.Speed, n);
+                    at += n * Mathf.Max(0f, radius - room - 0.01f);
+                    // Between two platforms it pushes them apart and drops through.
+                    if (held.x * n.x < 0f && held.y < 0.9f && n.y < 0.9f) { path.Add(new Vector2(at.x, me.View.Water - 9f)); return path; }
+                    held = n;
+                    if (into <= 0f) continue;
+                    float hit = (1f + Mathf.Max(bouncy, (float)body.bounciness)) * into * give, slide = Vector2.Dot(slip, side);
+                    float grip = Mathf.Min(Mathf.Abs(slide) * give, hit * Mathf.Max(rough, (float)body.dynamicFriction)) * -Mathf.Sign(slide);
+                    speed += (n * hit + side * grip) * mass;
+                    spin -= grip * twist;
+                }
+                path.Add(at);
+                if (me.View.Dead(at)) break;
+            }
+            rollEnd = speed;
+            return path;
+        }
+
+        /// <summary>Turning into a rock now: does it stay out of the water, also afterwards, and how near does it get to the enemy?</summary>
         private static bool Rolls(Brain me, out float near)
         {
             near = 99f;
-            Vector2 at = me.Me.Ground ? me.Me.At + me.Me.Up * 1.5f : me.Me.At, speed = me.Me.Speed * (me.Me.Ground ? 0.667f : 1f);
-            float fall = Fall(1f);
-            for (float t = 0f; t < 2.5f; t += 1f / 30f)
-            {
-                speed.y -= fall / 30f;
-                Vector2 next = at + speed / 30f;
-                int block = me.View.NearestBlock(next, out float room);
-                if (block >= 0 && room < 2.1f)
-                {
-                    Vector2 n = me.View.Blocks[block].Normal(next);
-                    float into = Vector2.Dot(speed, n);
-                    if (into < 0f) speed -= n * into * 1.8f;
-                    next = at + speed / 30f;
-                }
-                at = next;
-                if (me.View.Dead(at)) return false;
-                if (t < 1.3f && me.HasFoe) near = Mathf.Min(near, (me.Ahead(t) - at).magnitude - 0.8f);
-            }
-            return true;
+            List<Vector2> path = LastRoll[me.Player.Id] = Roll(me);
+            for (int t = 0; t < 78 && t < path.Count; t += 2)
+                if (me.HasFoe) near = Mathf.Min(near, (me.Ahead(t / 60f) - path[t]).magnitude - 0.8f);
+            if (!me.View.Dead(path[path.Count - 1]) && near > 6f && me.Fear < 0.5f || !Dry(me, path)) return false;
+            // Nobody can work this out exactly, so it also has to end well when it goes a bit differently.
+            return Dry(me, Roll(me, 5f)) && Dry(me, Roll(me, -5f));
+        }
+
+        private static bool Dry(Brain me, List<Vector2> path)
+        {
+            foreach (Vector2 at in path) if (at.y < me.View.Water + 1.5f) return false;
+            return !me.View.Dead(path[path.Count - 1]) && Landing(me, path[path.Count - 1], rollEnd);
         }
 
         /// <summary>A missile leaves straight off the ground and turns slowly. Does it get clear of everything near before it hits?</summary>

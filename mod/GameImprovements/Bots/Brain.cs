@@ -109,7 +109,8 @@ namespace GameImprovements.Bots
             }
 
             bool moves = !Me.Transformed || Using == null || Using.Walks;
-            if (moves)
+            if (Using is { Steady: true } && !Me.Transformed) { } // the fingers stay where they are
+            else if (moves)
             {
                 if (Me.Ground != wasGround || planRisk < 0.3f && slices > 1 && Sudden()) Think(1);
                 else if (alive >= nextThink && tried >= options.Count) Think(4);

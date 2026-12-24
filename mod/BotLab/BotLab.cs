@@ -241,7 +241,7 @@ namespace GameImprovements.BotLab
         {
             loadedAt = Time.frameCount;
             Deaths.Now.Clear(); lastDoing.Clear(); lastAt.Clear(); story.Clear();
-            ticks = 0; begun = false; past.Clear(); trail.Clear(); flying.Clear();
+            ticks = 0; begun = false; roundsSeen++; rocks.Clear(); past.Clear(); trail.Clear(); flying.Clear();
             GameSessionHandler.LoadNextLevelScene();
             Updater.InitSeed((uint)Environment.TickCount);
         }
@@ -324,6 +324,8 @@ namespace GameImprovements.BotLab
             story.Add($"{ticks / 60f:0.0} P1 was given all six stones");
         }
 
+        private int roundsSeen;
+        private readonly Dictionary<int, (int since, List<Vector2> way, List<string> _)> rocks = new Dictionary<int, (int, List<Vector2>, List<string>)>();
         private readonly Dictionary<int, int> stonesHeld = new Dictionary<int, int>();
 
         private void Watch()
@@ -344,6 +346,20 @@ namespace GameImprovements.BotLab
                 if (!brain.Player.IsAlive || brain.View == null) continue;
                 int id = brain.Player.Id;
                 CheckLegs(brain);
+                if (brain.Me.Doing == "Rock" && !rocks.ContainsKey(id) && Skills.LastRoll.TryGetValue(id, out var way)) rocks[id] = (ticks, way, new List<string>());
+                else if (brain.Me.Doing != "Rock") rocks.Remove(id);
+                if (rocks.TryGetValue(id, out var rock))
+                {
+                    int n = ticks - rock.since;
+                    if (n is 20 or 40 or 60 or 80 or 110 or 145) story.Add($"ROCK {n}: off {(brain.Me.At - rock.way[Mathf.Min(n, rock.way.Count - 1)]).magnitude:0.0} moved {(brain.Me.At - rock.way[0]).magnitude:0.0} real {brain.Me.At} v {brain.Me.Speed} guess {rock.way[Mathf.Min(n, rock.way.Count - 1)]} from {rock.way[0]}");
+                    if (BotLab.Order("rocks", "") != "" && n < 150)
+                    {
+                        brain.View.NearestBlock(brain.Me.At, out float room);
+                        int nb = brain.View.NearestBlock(brain.Me.At, out _);
+                        Vector2 nn = nb < 0 ? Vector2.zero : brain.View.Blocks[nb].Normal(brain.Me.At);
+                        story.Add($"RT {roundsSeen} {id} {rock.since} {n} {brain.Me.At.x:0.00} {brain.Me.At.y:0.00} {brain.Me.Speed.x:0.00} {brain.Me.Speed.y:0.00} {room:0.00} {nn.x:0.00} {nn.y:0.00} {(nb < 0 ? Vector2.zero : brain.View.Blocks[nb].Speed).magnitude:0.0} {rock.way[Mathf.Min(n, rock.way.Count - 1)].x:0.00} {rock.way[Mathf.Min(n, rock.way.Count - 1)].y:0.00}");
+                    }
+                }
                 if (!trail.TryGetValue(id, out var steps)) trail[id] = steps = new List<string>();
                 if (ticks % 6 == 0)
                 {
@@ -401,7 +417,7 @@ namespace GameImprovements.BotLab
                             }
                         story.Add(line);
                     }
-                if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 14 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
+                if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 60 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
             }
             Deaths.Now.Clear();
         }

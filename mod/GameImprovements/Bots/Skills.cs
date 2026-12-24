@@ -162,7 +162,7 @@ namespace GameImprovements.Bots
                 case "Smoke":
                 case "Web Shot":
                 {
-                    if (!foe || away > 36f || use.Name == "Grenade" && away < 9f) return 0f;
+                    if (!foe || away > 36f || use.Name == "Grenade" && (away < 9f || Meeting(me) < 9f)) return 0f;
                     bool web = use.Name == "Web Shot", smoke = use.Name == "Smoke";
                     float strong = web ? 1f : Mathf.Clamp01((away - 6f) / 20f);
                     float speed = web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong), fall = Fall(1f);
@@ -428,6 +428,16 @@ namespace GameImprovements.Bots
             foreach (AbilityMonoBehaviour ability in me.Me.Slime.abilities)
                 if (ability != null && ability.gameObject.activeInHierarchy && ability.GetComponent<BowTransform>() is { } bow && bow != null) return loadingFrame(bow);
             return 0;
+        }
+
+        /// <summary>How close the nearest enemy gets within the next half second if both keep moving like this.</summary>
+        private static float Meeting(Brain me)
+        {
+            float least = 99f;
+            foreach (Body body in me.View.Bodies)
+                if (body.Player != me.Player.Id)
+                    for (float t = 0f; t <= 0.5f; t += 0.1f) least = Mathf.Min(least, (body.At + body.Speed * t - me.Me.At - me.Me.Speed * t).magnitude);
+            return least;
         }
 
         /// <summary>If it let go now, how far away would it go off?</summary>

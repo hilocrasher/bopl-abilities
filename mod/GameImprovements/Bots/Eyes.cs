@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using BoplFixedMath;
+using HarmonyLib;
+using UnityEngine;
+
+namespace GameImprovements.Bots
+{
+    /// <summary>
+    /// Looks at the match once per tick and remembers the last second of it. Only things that are on everybody's
+    /// screen go in here: no peeking at buttons, only at what a slime is visibly doing.
+    /// </summary>
+    internal static class Eyes
+    {
+        private const int Remember = 64;
+        private static readonly View[] views = new View[Remember];
+        private static int now = -1;
+        private static readonly Dictionary<int, (string doing, int since)> doing = new Dictionary<int, (string, int)>();
+        private static readonly Dictionary<int, (Vector2 at, int tick)> before = new Dictionary<int, (Vector2, int)>();
+
+        private static readonly AccessTools.FieldRef<BlackHole, Fix> holeMass = AccessTools.FieldRefAccess<BlackHole, Fix>("mass");
+        private static readonly AccessTools.FieldRef<Mine, Fix> mineAge = AccessTools.FieldRefAccess<Mine, Fix>("timeSinceSpawned");
+        private static readonly AccessTools.FieldRef<Mine, Item> mineItem = AccessTools.FieldRefAccess<Mine, Item>("item");
+        private static readonly AccessTools.FieldRef<Grenade, Item> grenadeItem = AccessTools.FieldRefAccess<Grenade, Item>("item");
+
+        internal static View Now => views[now % Remember];
+
+        internal static View Ago(int ticks)
+        {
+            int at = Mathf.Max(0, now - Mathf.Clamp(ticks, 0, Remember - 1));
+            return views[at % Remember];
+        }
+
+        internal static void Forget()
+        {
+            now = -1;
+            doing.Clear();
+            before.Clear();
+        }
+
+        internal static void Look()
+        {
+            now++;
+            others.Clear();
+            if (now == 0) { projectiles = LayerMask.NameToLayer("Projectile"); explosions = LayerMask.NameToLayer("Explosion"); lethal = LayerMask.NameToLayer("LethalTerrain"); }
+            View view = views[now % Remember] ??= new View();
+            view.Clear();
+            view.Tick = now;
+            view.Space = Constants.isSpaceLevel;
+            view.Water = (float)SceneBounds.WaterHeight;
+            view.Pull = view.Space ? 0.5f : 1f;
+            view.Sinking = GameSessionHandler.SuddenDeathInProgress;
+            List<MonoUpdatable> all = Updater.updatables;
+            for (int i = 0; i < all.Count; i++)
+            {
+                MonoUpdatable thing = all[i];
+                if (thing == null || thing.IsDestroyed || !thing.gameObject.activeInHierarchy && !(thing is SlimeController)) continue;
+                try { Note(view, thing); }
+                catch (Exception e) { Plugin.Once("look " + thing.GetType().Name, e); }
+            }
+            for (int i = 0; i < view.Bodies.Count; i++) Warn(view, view.Bodies[i]);
+        }
+
+        private static void Note(View view, MonoUpdatable thing)
+        {
+            switch (thing)
+            {
+                case StickyRoundedRectangle rect: NoteBlock(view, rect); break;
+                case SlimeController slime: NoteSlime(view, slime); break;
+                case Grenade grenade: NoteGrenade(view, grenade); break;
+                case Arrow arrow: NoteArrow(view, arrow); break;
+                case Missile missile:
+                    BoplBody flying = missile.GetComponent<BoplBody>();
+                    view.Threats.Add(new Threat { Id = missile.GetInstanceID(), Kind = Danger.Ball, What = "Missile", At = V(flying.position), Speed = V(flying.velocity), Size = 2.6f, Until = 9f, Owner = Owner(missile.GetComponent<Item>()), Weight = 1f });
+                    break;
+                case Mine mine:
+                    BoplBody lying = mine.GetComponent<BoplBody>();
+                    bool armed = (float)mineAge(mine) > 1.7f;
+                    view.Threats.Add(new Threat { Id = mine.GetInstanceID(), Kind = Danger.Blast, What = "Mine", At = V(lying.position), Speed = V(lying.velocity), Size = armed ? 6.6f : 5f, Until = 9f, From = armed ? 0f : 0.4f, Owner = Owner(mineItem(mine)), Weight = armed ? 0.8f : 0.3f });
+                    break;
+                case BlackHole hole:
+                    float mass = (float)holeMass(hole);
+                    if (mass <= 0f || hole.dCircle == null) break;
+                    float radius = (float)hole.dCircle.radius;
+                    Vector2 middle = V(hole.dCircle.position);
+                    view.Threats.Add(new Threat { Id = hole.GetInstanceID(), Kind = Danger.Ball, What = "Black hole", At = middle, Speed = Moved(hole.GetInstanceID(), middle), Size = radius + 1f, Until = 9f, Owner = -1, Weight = 1f });
+                    view.Threats.Add(new Threat { Id = hole.GetInstanceID() ^ 1, Kind = Danger.Blast, What = "Black hole pull", At = middle, Size = radius * 3.2f + 2f, Until = 9f, Owner = -1, Weight = 0.22f });
+                    break;
+                case Explosion blast: NoteBlast(view, blast); break;
+                case DynamicAbilityPickup pickup:
+                    view.Prizes.Add(new Prize { At = pickup.transform.position, Worth = 0.35f });
+                    break;
+                case Hitbox _: case Projectile _: case BoplBody _:
+                    NoteOther(view, thing); break;
+            }
+        }
+
+        /// <summary>Anything else that sits on one of the game's deadly layers, from whatever mod it comes.</summary>
+        private static void NoteOther(View view, MonoUpdatable thing)
+        {
+            int layer = thing.gameObject.layer;
+            if (layer != projectiles && layer != explosions && layer != lethal || !others.Add(thing.gameObject.GetInstanceID())) return;
+            if (thing.GetComponent<Grenade>() != null || thing.GetComponent<Arrow>() != null || thing.GetComponent<Missile>() != null || thing.GetComponent<Mine>() != null || thing.GetComponent<Explosion>() != null || thing.GetComponent<BlackHole>() != null) return;
+            BoplBody body = thing.GetComponent<BoplBody>();
+            bool moves = body != null && body.HasBeenInitialized;
+            int id = thing.GetInstanceID();
+            var threat = new Threat { Id = id, What = Plain(thing.name), Owner = Owner(thing.GetComponent<IPlayerIdHolder>()), Until = 9f, Weight = 1f, SparesOwner = layer == projectiles, Fall = moves ? Fall(body!) : 0f, Bounces = true };
+            if (thing.GetComponent<DPhysicsCircle>() is { } circle && circle != null && circle.enabled)
+            {
+                threat.Kind = Danger.Ball; threat.At = V(circle.position); threat.Size = (float)circle.radius;
+                threat.Speed = moves ? V(body!.velocity) : Moved(id, threat.At);
+            }
+            else if (thing.GetComponent<DPhysicsBox>() is { } box && box != null && box.enabled && box.initHasBeenCalled)
+            {
+                Vector2 half = V(box.CalcExtents()), right = V(box.right), way = half.x >= half.y ? right * half.x : new Vector2(-right.y, right.x) * half.y;
+                threat.At = V(box.position); threat.Size = Mathf.Min(half.x, half.y);
+                if (half.magnitude < 3f) { threat.Kind = Danger.Ball; threat.Size = half.magnitude; threat.Speed = moves ? V(body!.velocity) : Moved(id, threat.At); }
+                else { threat.Kind = Danger.Line; threat.To = threat.At + way; threat.At -= way; }
+            }
+            else return;
+            view.Threats.Add(threat);
+        }
+
+        private static readonly HashSet<int> others = new HashSet<int>();
+        private static int projectiles, explosions, lethal;
+
+        private static void NoteBlock(View view, StickyRoundedRectangle rect)
+        {
+            DPhysicsRoundedRect box = rect.rr;
+            if (box == null || !box.initHasBeenCalled) return;
+            Vector2 half = V(box.CalcExtents());
+            Boulder boulder = rect.GetComponent<Boulder>();
+            if (boulder != null && !boulder.HasBeenDropped()) return;
+            var block = new Block
+            {
+                Rect = rect, Id = rect.GetInstanceID(), Middle = V(box.position), Half = half, Right = V(box.right), Round = (float)box.radius,
+                Speed = Vector2.ClampMagnitude(Moved(rect.GetInstanceID(), V(box.position)), 60f), Ice = rect.isIcePlatform, Boulder = boulder != null,
+            };
+            block.Reach = half.magnitude + block.Round;
+            if (block.Middle.y + block.Reach < view.Water) return;
+            view.Blocks.Add(block);
+        }
+
+        private static void NoteSlime(View view, SlimeController slime)
+        {
+            Player player = PlayerHandler.Get().GetPlayer(slime.playerNumber);
+            if (player == null || !player.IsAlive || !slime.HasSpawned) return;
+            GameObject form = slime.gameObject;
+            string name = "";
+            if (!form.activeInHierarchy)
+            {
+                form = null!;
+                for (int i = 0; i < slime.abilities.Count; i++)
+                {
+                    AbilityMonoBehaviour ability = slime.abilities[i];
+                    if (ability == null || ability.IsDestroyed || !ability.gameObject.activeInHierarchy) continue;
+                    form = ability.gameObject;
+                    name = Plain(form.name);
+                }
+                if (form == null) return; // blinked away
+            }
+            var body = new Body
+            {
+                Player = player.Id, Team = player.Team, Slime = slime, Doing = name, Size = (float)player.Scale, Hidden = player.isInvisible,
+                Aim = V(player.AimVector()), Up = Vector2.up, Clone = slime.abilities.Count == 0,
+            };
+            FixTransform where = form.GetComponent<FixTransform>();
+            body.At = where != null ? V(where.position) : (Vector2)form.transform.position;
+            PlayerBody moving = form.GetComponent<PlayerBody>();
+            PlayerPhysics legs = form.GetComponent<PlayerPhysics>();
+            body.Can = Physique.Slime;
+            if (legs != null)
+                body.Can = new Physique
+                {
+                    Run = (float)legs.Speed, Gain = (float)legs.accel / 60f, Jump = (float)legs.jumpStrength, Sideways = (float)legs.jumpExtraXStrength, Kept = (float)legs.jumpKeptMomentum,
+                    Hop = (float)legs.extraJumpTeleportMultiplier, Steer = (float)legs.airAccel, Fall = (float)(legs.gravity_accel * legs.gravity_modifier), FallSpeed = (float)legs.gravity_maxFallSpeed,
+                };
+            if (moving != null) { body.Speed = V(moving.selfImposedVelocity); body.Push = V(moving.externalVelocity); body.Up = V(moving.up); }
+            else if (form.GetComponent<BoplBody>() is { } rolling && rolling.HasBeenInitialized) body.Speed = V(rolling.velocity);
+            if (legs != null && legs.IsGrounded() && legs.getAttachedGround() is { } ground && ground != null)
+            {
+                body.Ground = true;
+                body.BlockId = ground.GetInstanceID();
+                Vector2 up = V(ground.currentNormal(moving));
+                body.Up = up;
+                body.Speed = new Vector2(up.y, -up.x) * (float)legs.groundedSpeed + (ground.GetGroundBody() is { } g && g != null ? V(g.velocity) : Vector2.zero);
+            }
+            int key = slime.GetInstanceID();
+            if (!doing.TryGetValue(key, out var last) || last.doing != name) doing[key] = last = (name, now);
+            body.DoingFor = (now - last.since) / 60f;
+            view.Bodies.Add(body);
+        }
+
+        private static void NoteGrenade(View view, Grenade grenade)
+        {
+            if (!grenade.hasBeenThrown || grenade.body == null) return;
+            if (grenade.GetComponent<GrenadeExplode>() == null) return; // smoke and webs don't kill
+            float fuse = Mathf.Max(0.05f, (float)grenade.selfDestructDelay);
+            int owner = Owner(grenadeItem(grenade));
+            Vector2 at = V(grenade.body.position), speed = V(grenade.body.velocity);
+            float fall = Fall(grenade.body), size = (float)grenade.body.Scale;
+            view.Threats.Add(new Threat { Id = grenade.GetInstanceID(), Kind = Danger.Ball, What = "Grenade", At = at, Speed = speed, Size = 1.4f * size, Fall = fall, Bounces = true, Until = fuse, Owner = owner, SparesOwner = !grenade.DetonatesOnOwner, Weight = 0.8f });
+            view.Threats.Add(new Threat { Id = grenade.GetInstanceID() ^ 1, Kind = Danger.Blast, What = "Grenade", At = at, Speed = speed, Size = 5.4f * size, Fall = fall, Bounces = true, From = fuse - 0.12f, Until = fuse + 0.15f, Owner = owner, Weight = 1f });
+        }
+
+        private static void NoteArrow(View view, Arrow arrow)
+        {
+            BoplBody body = arrow.GetComponent<BoplBody>();
+            if (body == null || !body.HasBeenInitialized) return;
+            Vector2 speed = V(body.velocity);
+            if (speed.sqrMagnitude < 4f) return;
+            view.Threats.Add(new Threat { Id = arrow.GetInstanceID(), Kind = Danger.Ball, What = "Bow", At = V(body.position), Speed = speed, Size = 0.75f * (float)body.Scale, Fall = Fall(body), Until = 9f, Owner = Owner(arrow.GetComponent<IPlayerIdHolder>()), SparesOwner = Age(arrow.GetInstanceID()) < 0.25f, Weight = 1f });
+        }
+
+        /// <summary>Beams, lightning, spikes: the ones whose hit box stays.</summary>
+        private static void NoteBlast(View view, Explosion blast)
+        {
+            if (blast.hitBoxActiveOnlyFirstFrame) return;
+            if (!(blast.GetComponent<DPhysicsBox>() is { } box) || box == null || !box.enabled || !box.initHasBeenCalled) return;
+            Vector2 half = V(box.CalcExtents()), middle = V(box.position), right = V(box.right);
+            Vector2 up = new Vector2(-right.y, right.x);
+            bool wide = half.x >= half.y;
+            Vector2 way = wide ? right * half.x : up * half.y;
+            string what = blast.GetComponent<SpikeAttack>() != null ? "Spike" : blast.GetComponent<StretchableLightning>() != null ? "Tesla coil" : blast.GetComponent<BeamObject>() != null ? "Beam" : "Blast";
+            view.Threats.Add(new Threat
+            {
+                Id = blast.GetInstanceID(), Kind = Danger.Line, What = what, At = middle - way, To = middle + way, Size = Mathf.Min(half.x, half.y) + 0.25f,
+                Until = what == "Beam" ? 0.9f : 9f, Owner = blast.PlayerOwnerId, SparesOwner = what == "Beam", Weight = 1f,
+            });
+        }
+
+        /// <summary>What a slime turned into can hurt too, and some forms show clearly what is about to happen.</summary>
+        private static void Warn(View view, Body body)
+        {
+            // A slime that is much smaller gets eaten by touching this one.
+            if (!body.Transformed && body.Size > 1.3f)
+                view.Threats.Add(new Threat { Id = body.Slime.GetInstanceID() ^ 2, Owner = body.Player, What = "Mouth", At = body.At, Speed = body.Ground ? body.Speed : Vector2.zero, Until = 0.7f, Weight = 0.9f, SparesOwner = true, Kind = Danger.Ball, Size = 0.9f * body.Size, Scale = body.Size });
+            Threat threat = new Threat { Id = body.Slime.GetInstanceID(), Owner = body.Player, What = body.Doing, At = body.At, Speed = body.Speed, Until = 1.2f, Weight = 1f, SparesOwner = true, Kind = Danger.Ball };
+            switch (body.Doing)
+            {
+                case "Rock": case "Shield":
+                    threat.Size = 2.3f * body.Size; threat.Fall = body.Doing == "Rock" ? 9.8f * 1f : 0f; threat.Bounces = true; break;
+                case "Drill":
+                    threat.Size = 1.7f * body.Size; threat.At += body.Speed.normalized * 2f; break;
+                case "Roll":
+                    if (body.DoingFor < 0.6f) return;
+                    threat.Size = 2f * body.Size; threat.Until = 2.5f; break;
+                case "Hulk Smash":
+                    threat.Size = 3.2f * body.Size; break;
+                case "Batons":
+                    threat.Size = 3f * body.Size; threat.Until = 0.5f; break;
+                case "Meteor": case "Mjolnir":
+                    threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + Vector2.down * 45f; threat.Size = 1.5f * body.Size; threat.Until = 2f; threat.From = 0.05f; threat.Weight = 0.8f; break;
+                case "Beam":
+                    if (body.Aim == Vector2.zero || body.DoingFor > 6f) return;
+                    threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * view.Free(body.At + body.Aim * 3f, body.Aim, 120f); threat.Size = 0.9f; threat.From = 0.1f; threat.Until = 2f; threat.Weight = 0.7f; break;
+                case "Bow": case "Hawkeye's Bow": case "Repulsor": case "Shrink ray":
+                    // An aimed weapon: get off that line before it goes off.
+                    if (body.Aim == Vector2.zero) return;
+                    threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * view.Free(body.At + body.Aim * 2f, body.Aim, 45f); threat.Size = 1f; threat.From = 0.15f; threat.Until = 1f; threat.Weight = 0.3f; break;
+                default: return;
+            }
+            view.Threats.Add(threat);
+        }
+
+        internal static float Fall(BoplBody body) => -(float)(DetPhysics.Get().gravityAccel * body.gravityScale);
+        internal static Vector2 V(Vec2 v) => new Vector2((float)v.x, (float)v.y);
+        internal static string Plain(string name) { int at = name.IndexOf("(Clone)", StringComparison.Ordinal); return at < 0 ? name : name.Substring(0, at); }
+        private static int Owner(Item item) => item == null ? -1 : item.OwnerId;
+        private static int Owner(IPlayerIdHolder? holder) => holder == null ? -1 : holder.GetPlayerId();
+
+        private static float Age(int key)
+        {
+            if (!doing.TryGetValue(key, out var first)) doing[key] = first = ("", now);
+            return (now - first.since) / 60f;
+        }
+
+        private static Vector2 Moved(int key, Vector2 at)
+        {
+            Vector2 speed = Vector2.zero;
+            if (before.TryGetValue(key, out var last) && now > last.tick) speed = (at - last.at) * 60f / (now - last.tick);
+            before[key] = (at, now);
+            return speed;
+        }
+    }
+}

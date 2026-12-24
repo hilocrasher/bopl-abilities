@@ -1,0 +1,355 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using BepInEx;
+using BoplFixedMath;
+using GameImprovements.Bots;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace GameImprovements.BotLab
+{
+    /// <summary>
+    /// Lets bots play each other in the real game, fast and silent, and writes down how every round went.
+    /// plugins/BotLab/orders.txt says what to run, as key=value lines.
+    /// </summary>
+    [BepInPlugin("gameimprovements.botlab", "Bot lab", "0.0.1")]
+    [BepInDependency(Plugin.Id)]
+    public sealed class BotLab : BaseUnityPlugin
+    {
+        internal static string Folder = "";
+        private static StreamWriter log = null!;
+        private static readonly Dictionary<string, string> orders = new Dictionary<string, string>();
+        private static readonly HashSet<string> seen = new HashSet<string>();
+        private static int errors;
+
+        internal static string Order(string key, string otherwise) => orders.TryGetValue(key, out string value) ? value : otherwise;
+        internal static void Say(string text) => log.WriteLine(text);
+
+        private void Awake()
+        {
+            AudioListener.volume = 0f; // silent, and not saved anywhere
+            string run = Environment.GetEnvironmentVariable("BOTLAB_RUN") ?? ""; // several games can play at once
+            Application.runInBackground = true;
+            Folder = Path.Combine(Paths.BepInExRootPath, "botlab" + run);
+            if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
+            Directory.CreateDirectory(Folder);
+            log = new StreamWriter(Path.Combine(Folder, "results.txt")) { AutoFlush = true };
+            string file = Path.Combine(Paths.PluginPath, "BotLab", "orders" + run + ".txt");
+            if (File.Exists(file))
+                foreach (string line in File.ReadAllLines(file))
+                    if (line.IndexOf('=') is var at && at > 0) orders[line.Substring(0, at).Trim()] = line.Substring(at + 1).Trim();
+            Application.logMessageReceived += (text, stack, type) =>
+            {
+                if (type != LogType.Exception && type != LogType.Error) return;
+                errors++;
+                if (seen.Count < 12 && seen.Add(text + stack)) Say($"GAME {type}: {text}\n{string.Join("\n", stack.Split('\n').Take(6))}");
+            };
+            var harmony = new Harmony("gameimprovements.botlab");
+            harmony.PatchAll(typeof(Deaths));
+            harmony.PatchAll(typeof(Touches));
+            Rounds.Hook(harmony);
+            SceneManager.sceneLoaded += Begin;
+        }
+
+        private static void Begin(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != "MainMenu") return;
+            SceneManager.sceneLoaded -= Begin;
+            var runner = new GameObject("bot lab").AddComponent<Rounds>();
+            DontDestroyOnLoad(runner.gameObject);
+        }
+
+        internal static void Finish()
+        {
+            Rounds.Report();
+            Say($"DONE game errors {errors}");
+            Application.Quit();
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), nameof(Player.Kill))]
+    internal static class Deaths
+    {
+        internal static readonly List<(int victim, int killer, CauseOfDeath cause, string by)> Now = new List<(int, int, CauseOfDeath, string)>();
+
+        private static void Prefix(Player __instance, int idOfKiller, CauseOfDeath causeOfDeath)
+        {
+            if (!__instance.WonThisRound) Now.Add((__instance.Id, idOfKiller, causeOfDeath, causeOfDeath == CauseOfDeath.Accident ? "" : Touches.Last));
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerCollision), nameof(PlayerCollision.KillPlayerOnCollision))]
+    internal static class Touches
+    {
+        internal static string Last = "";
+
+        private static void Prefix(CollisionInformation collision, out string __state)
+        {
+            GameObject thing = collision.colliderPP.fixTrans == null ? null! : collision.colliderPP.fixTrans.gameObject;
+            __state = thing == null ? "?" : Eyes.Plain(thing.name) + "/" + LayerMask.LayerToName(thing.layer);
+            Last = __state;
+        }
+    }
+
+    internal sealed class Rounds : MonoBehaviour
+    {
+        private static readonly Dictionary<string, int> causes = new Dictionary<string, int>(), used = new Dictionary<string, int>(), kills = new Dictionary<string, int>(), held = new Dictionary<string, int>(), wins = new Dictionary<string, int>();
+        private static readonly Dictionary<string, float> time = new Dictionary<string, float>();
+        private static int played, draws, suicides, falls, killed, lives;
+        private static float seconds, moving, standing, air, total;
+        private static readonly System.Diagnostics.Stopwatch thinking = new System.Diagnostics.Stopwatch();
+
+        private readonly Dictionary<int, string> lastDoing = new Dictionary<int, string>();
+        private readonly Dictionary<int, Vector2> lastAt = new Dictionary<int, Vector2>();
+        private int wanted, speed, bots, ticks;
+        private float waited, limit;
+        private bool running, shooting, begun;
+        private static int pushed;
+        private readonly System.Diagnostics.Stopwatch frameTime = new System.Diagnostics.Stopwatch();
+        private static Rounds self = null!;
+
+        [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
+        private static class AfterTick
+        {
+            private static void Postfix() { if (self != null && self.begun && self.running) self.Watch(); }
+        }
+
+        internal static void Hook(Harmony harmony) => harmony.PatchAll(typeof(AfterTick));
+
+        private readonly List<string> story = new List<string>();
+        private int shots, shotEvery, shotRound;
+
+        private void Start()
+        {
+            self = this;
+            Application.runInBackground = true;
+            wanted = int.Parse(BotLab.Order("rounds", "10"));
+            speed = int.Parse(BotLab.Order("speed", "8"));
+            bots = int.Parse(BotLab.Order("bots", "4"));
+            limit = float.Parse(BotLab.Order("limit", "50"));
+            shotEvery = int.Parse(BotLab.Order("shotevery", "0"));
+            shotRound = int.Parse(BotLab.Order("shotround", "1"));
+            shooting = shotEvery > 0;
+        }
+
+        private void Update()
+        {
+            AudioListener.volume = 0f;
+            Host.recordReplay = false; // these rounds aren't worth keeping
+            waited += Time.unscaledDeltaTime;
+            if (!running)
+            {
+                if (waited > 1.5f) { running = true; NewMatch(); }
+                return;
+            }
+            if (waited > limit) { running = false; enabled = false; BotLab.Say("(time is up)"); BotLab.Finish(); return; }
+            if (!begun)
+            {
+                // The next level arrives a frame after it was asked for.
+                begun = !GameSessionHandler.HasGameEnded() && !GameSession.inMenus && FindObjectOfType<GameSessionHandler>() != null && Time.frameCount > loadedAt + 1;
+                if (!begun) return;
+            }
+            bool photo = shooting && played + 1 == shotRound;
+            if (!photo)
+            {
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
+                if (Camera.main != null) Camera.main.cullingMask = 0; // nobody is watching these
+                frameTime.Restart();
+                while (frameTime.ElapsedMilliseconds < speed && !GameSessionHandler.HasGameEnded())
+                {
+                    thinking.Start();
+                    Updater.TickSimulation(GameTime.FixedTimeStep);
+                    thinking.Stop();
+                    pushed++;
+                }
+            }
+            if (photo) Time.captureDeltaTime = 1f / 60f;
+            if (photo && ticks > 60 && ticks % shotEvery == 0 && shots < int.Parse(BotLab.Order("shots", "24")))
+                ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:00}.png"));
+            if (GameSessionHandler.HasGameEnded() || ticks > 60 * 100) RoundOver();
+        }
+
+        private void NewMatch()
+        {
+            GameLobby.isOnlineGame = false;
+            List<Player> players = PlayerHandler.Get().PlayerList();
+            players.Clear();
+            BotMatch.Clear();
+            NamedSpriteList icons = SteamManager.instance.abilityIcons;
+            string[] fixedKit = BotLab.Order("kit", "").Split(',').Where(s => s != "").ToArray();
+            string[] pool = BotLab.Order("pool", "").Split(',').Where(s => s != "").ToArray();
+            var usable = icons.sprites.Where(a => a.associatedGameObject != null && a.name != "NullAbility" && a.name != "Random" && (pool.Length == 0 || pool.Contains(a.name))).ToList();
+            var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
+            string[] levels = BotLab.Order("levels", "Normal").Split(',');
+            for (int i = 0; i < bots; i++)
+            {
+                var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true };
+                var bag = usable.OrderBy(_ => UnityEngine.Random.value).Take(3).ToList();
+                for (int k = 0; k < 3; k++)
+                {
+                    NamedSprite pick = k < fixedKit.Length ? icons.sprites.First(a => a.name == fixedKit[k]) : bag[k % bag.Count];
+                    player.Abilities.Add(pick.associatedGameObject);
+                    player.AbilityIcons.Add(pick.sprite);
+                    Add(held, pick.name);
+                }
+                players.Add(player);
+                string level = levels[i % levels.Length];
+                BotMatch.Add(player, Level.All.First(l => l.Name == level), Persona.All[UnityEngine.Random.Range(0, Persona.All.Length)]);
+            }
+            GameSession.Init();
+            string levelNumber = BotLab.Order("level", "");
+            GameSession.SetCurrentLevel((byte)(levelNumber != "" ? int.Parse(levelNumber) : UnityEngine.Random.Range(0, SceneManager.sceneCountInBuildSettings - 6)));
+            Load();
+            if (!WinnerTriangleCanvas.HasBeenSpawned) SceneManager.LoadScene("winnerTriangle", LoadSceneMode.Additive);
+        }
+
+        private int loadedAt;
+
+        private void Load()
+        {
+            loadedAt = Time.frameCount;
+            Deaths.Now.Clear(); lastDoing.Clear(); lastAt.Clear(); story.Clear();
+            ticks = 0; begun = false; past.Clear(); trail.Clear();
+            GameSessionHandler.LoadNextLevelScene();
+            Updater.InitSeed((uint)Environment.TickCount);
+        }
+
+        private readonly Dictionary<int, List<string>> trail = new Dictionary<int, List<string>>();
+        private static int trails;
+
+        private struct Past { internal Body Me; internal View View; internal int Way; internal bool Jump; internal int Tick; }
+        private readonly Dictionary<int, List<Past>> past = new Dictionary<int, List<Past>>();
+        private static readonly float[] missSum = new float[6], missWorst = new float[6];
+        private static readonly int[] missCount = new int[6];
+        private static readonly List<string> bad = new List<string>();
+        private static readonly int[] lengths = { 1, 12, 40 };
+
+        /// <summary>Replays what the bot did with its own idea of the physics and compares that with what really happened.</summary>
+        private void CheckLegs(Brain brain)
+        {
+            int id = brain.Player.Id;
+            if (!past.TryGetValue(id, out var list)) past[id] = list = new List<Past>();
+            if (brain.Me.Doing != "" || brain.Me.Slime.body.ropeBody != null || GameTime.IsTimeStopped()) { list.Clear(); return; }
+            for (int k = 0; k < lengths.Length; k++)
+            {
+                int n = lengths[k];
+                if (list.Count < n) continue;
+                Past start = list[list.Count - n];
+                Legs legs = Legs.From(start.View, start.Me);
+                bool ground = legs.Ground;
+                for (int i = 0; i < n; i++)
+                {
+                    Past p = list[list.Count - n + i];
+                    bool jump = p.Jump && (list.Count - n + i == 0 || !list[list.Count - n + i - 1].Jump);
+                    legs.Step(start.View, p.Way, jump, (i + 1) / 60f);
+                }
+                float off = (legs.At - brain.Me.At).magnitude;
+                int slot = k * 2 + (ground ? 0 : 1);
+                missSum[slot] += off; missCount[slot]++;
+                missWorst[slot] = Mathf.Max(missWorst[slot], off);
+                if (k == 0 && off > 0.25f && bad.Count < 25) bad.Add($"{ticks} P{id} ground {start.Me.Ground}->{brain.Me.Ground} way {start.Way} jump {start.Jump} from {start.Me.At} v {start.Me.Speed} up {start.Me.Up} real {brain.Me.At} v {brain.Me.Speed} guess {legs.At} v {legs.Speed}");
+            }
+            list.Add(new Past { Me = brain.Me, View = brain.View, Way = brain.Hands.Way, Jump = brain.Hands.Jumping, Tick = ticks });
+            if (list.Count > 45) list.RemoveAt(0);
+        }
+
+        private void Watch()
+        {
+            if (GameSession.inMenus) return;
+            ticks++;
+            foreach (Brain brain in BotMatch.Brains)
+            {
+                if (!brain.Player.IsAlive || brain.View == null) continue;
+                int id = brain.Player.Id;
+                CheckLegs(brain);
+                if (!trail.TryGetValue(id, out var steps)) trail[id] = steps = new List<string>();
+                if (ticks % 6 == 0)
+                {
+                    string around = "";
+                    for (int b = 0; b < brain.View.Blocks.Count; b++)
+                        if (brain.View.Blocks[b].Distance(brain.Me.At) is var room && room < 1.6f) around += $" [{room:0.0} v {brain.View.Blocks[b].Speed.x:0},{brain.View.Blocks[b].Speed.y:0}]";
+                    steps.Add($"{ticks} {brain.Me.Doing} {(brain.Me.Ground ? "ground" : "air")} {brain.Me.At} v {brain.Me.Speed} push {brain.Me.Push} {brain.Plan} way {brain.Hands.Way}{around}");
+                    if (steps.Count > 16) steps.RemoveAt(0);
+                }
+                string doing = brain.Me.Doing;
+                lastDoing.TryGetValue(id, out string before);
+                if (doing != "" && doing != before) { Add(used, doing); story.Add($"{ticks / 60f:0.0} P{id} {doing} (away {brain.FoeAway:0}, fear {brain.Fear:0.0})"); }
+                lastDoing[id] = doing;
+                if (doing != "") continue;
+                total++;
+                if (!brain.Me.Ground) air++;
+                else if (brain.Me.Speed.magnitude > 3f) moving++;
+                else standing++;
+            }
+            foreach (var death in Deaths.Now)
+            {
+                killed++;
+                Brain? killer = BotMatch.Brains.FirstOrDefault(b => b.Player.Id == death.killer);
+                Brain? victim = BotMatch.Brains.FirstOrDefault(b => b.Player.Id == death.victim);
+                string cause = death.cause.ToString();
+                if (death.by != "") cause += " " + death.by;
+                Add(causes, cause + (death.killer == death.victim ? " (own)" : killer == null ? " (nobody)" : ""));
+                if (death.killer == death.victim) suicides++;
+                if (killer == null) falls++;
+                story.Add($"{ticks / 60f:0.0} P{death.victim} DIED {cause} by {(killer == null ? "nobody" : "P" + death.killer)} while '{victim?.Me.Doing}' at {victim?.Me.At} doomed {victim?.Doomed} fear {victim?.Fear:0.0} near: {Near(victim)}");
+                if (killer != null && killer != victim) Add(kills, cause);
+                if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 6 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
+            }
+            Deaths.Now.Clear();
+        }
+
+        private static string Near(Brain? victim)
+        {
+            if (victim == null) return "";
+            var close = new List<string>();
+            for (int ago = 0; ago < 12 && close.Count == 0; ago += 3)
+                foreach (Threat t in Eyes.Ago(ago).Threats)
+                {
+                    float away = (t.Kind == Danger.Line ? Guess.ToLine(victim.Me.At, t.At, t.To) : (t.At - victim.Me.At).magnitude) - t.Size;
+                    if (away < 4f) close.Add($"{t.What}({t.Owner}) {away:0.0}");
+                }
+            return close.Count == 0 ? "nothing seen" : string.Join(" ", close);
+        }
+
+        private void RoundOver()
+        {
+            played++;
+            lives += bots;
+            seconds += ticks / 60f;
+            Brain? winner = BotMatch.Brains.FirstOrDefault(b => b.Player.IsAlive);
+            if (winner == null || ticks > 6000) draws++;
+            else { Add(wins, winner.Persona.Name); Add(wins, winner.Level.Name); }
+            if (BotLab.Order("story", "") != "")
+            {
+                BotLab.Say($"-- round {played}, level {GameSession.CurrentLevel()}, {ticks / 60f:0} s, " + string.Join("; ", BotMatch.Brains.Select(b => $"P{b.Player.Id} {b.Persona.Name}: {string.Join("/", b.Player.Abilities.Select(a => a.name))}")));
+                foreach (string line in story) BotLab.Say("   " + line);
+            }
+            Time.captureDeltaTime = 0f;
+            if (played >= wanted) { running = false; enabled = false; BotLab.Finish(); return; }
+            NewMatch();
+        }
+
+        internal static void Report()
+        {
+            string Table(Dictionary<string, int> d) => string.Join(", ", d.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value}"));
+            BotLab.Say($"rounds {played}, average {seconds / Mathf.Max(1, played):0} s, draws {draws}");
+            BotLab.Say($"deaths {killed} in {lives} lives, own fault {suicides}, nobody's kill {falls}");
+            BotLab.Say($"time as a slime: standing {standing / total:P0}, walking {moving / total:P0}, in the air {air / total:P0}");
+            BotLab.Say("causes: " + Table(causes));
+            BotLab.Say("used: " + Table(used));
+            BotLab.Say("held: " + Table(held));
+            BotLab.Say("wins: " + Table(wins));
+            for (int k = 0; k < 6; k++) if (missCount[k] > 0) BotLab.Say($"legs {lengths[k / 2]} ticks from {(k % 2 == 0 ? "ground" : "air")}: average miss {missSum[k] / missCount[k]:0.000}, worst {missWorst[k]:0.0}, {missCount[k]} times");
+            foreach (string line in bad) BotLab.Say("  " + line);
+            BotLab.Say($"bots alone {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms per tick, worst {BotMatch.Worst:0.0}");
+            BotLab.Say($"tick cost {thinking.Elapsed.TotalMilliseconds / Mathf.Max(1, pushed):0.00} ms per tick (game and bots)");
+        }
+
+        private static void Add(Dictionary<string, int> d, string key) { d.TryGetValue(key, out int n); d[key] = n + 1; }
+    }
+}

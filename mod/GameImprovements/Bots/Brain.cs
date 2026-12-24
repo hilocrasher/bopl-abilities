@@ -1,0 +1,472 @@
+using System.Collections.Generic;
+using BoplFixedMath;
+using HarmonyLib;
+using UnityEngine;
+
+namespace GameImprovements.Bots
+{
+    /// <summary>
+    /// One bot. Every fraction of a second it imagines a few dozen things it could do (stand, walk, jump now or later,
+    /// steer), plays each one forward in its head, and does the one that keeps it alive and gets it where it wants to be.
+    /// On top of that it has a mood, a favorite distance, a target, and an ability it is itching to use.
+    /// </summary>
+    internal sealed class Brain
+    {
+        internal struct Step
+        {
+            internal int Walk, StopAt, JumpAt, Steer, TurnAt, Steer2;
+        }
+
+        private static readonly AccessTools.FieldRef<SlimeController, Fix[]> timers = AccessTools.FieldRefAccess<SlimeController, Fix[]>("abilityCooldownTimers");
+
+        internal readonly Player Player;
+        internal readonly Level Level;
+        internal readonly Persona Persona;
+        internal readonly Hands Hands;
+
+        internal View View = null!, Old = null!;
+        internal Body Me, Foe;
+        internal bool HasFoe;
+        internal float FoeAway;
+        private Guess guess = null!;
+
+        private Step plan;
+        private int planAge, nextThink, nextLook, nextTarget, nextMood, nextSpot;
+        private bool wasGround;
+        private float planRisk;
+        private readonly Dictionary<int, float> noticed = new Dictionary<int, float>();
+        private readonly float[] readySince = new float[3];
+        internal readonly int[] Used = new int[3];
+        private readonly string[] names = { "", "", "" };
+
+        // The mood: what it is trying to do for the next few seconds.
+        internal float Want = 14f, Give = 6f, Sight = 0.1f, Eager;
+        private int weapon = -1;
+        private Vector2 spot;
+        private bool strolling;
+
+        internal Use? Using;
+        private int alive;
+
+        internal Brain(Player player, Level level, Persona persona)
+        {
+            Player = player;
+            Level = level;
+            Persona = persona;
+            Hands = new Hands(player, level);
+        }
+
+        internal string Plan => $"walk {plan.Walk} until {plan.StopAt} jump {plan.JumpAt} steer {plan.Steer}/{plan.TurnAt}/{plan.Steer2} age {planAge} best {best:0.00} risk {planRisk:0.0}{(Doomed ? " doomed" : "")}";
+        internal string Doing => Using == null ? "" : Using.Name;
+        internal float Now => alive / 60f;
+        internal string Has(int slot) => names[slot];
+
+        internal void NewRound()
+        {
+            Using = null;
+            noticed.Clear();
+            Used[0] = Used[1] = Used[2] = 0;
+            options.Clear();
+            tried = 0;
+            plan = default;
+            alive = planAge = nextThink = nextLook = nextTarget = nextMood = nextSpot = 0;
+            HasFoe = false;
+            weapon = -1;
+            Hands.LetGo();
+        }
+
+        internal void Tick()
+        {
+            View = Eyes.Now;
+            if (!FindMe()) { Hands.LetGo(); Hands.Apply(); Using = null; return; }
+            if (alive++ == 0) Hands.Rest(Me.At + Random.insideUnitCircle * 6f);
+            Old = Eyes.Ago(Level.React);
+            guess = Old.Guess;
+            Worry();
+            FindFoe();
+            Ready();
+            Mood();
+
+            if (Using != null && !Using.Go()) { Using = null; nextLook = alive + Random.Range(6, 16); }
+            if (Using == null && !Me.Transformed && alive >= nextLook && alive > 40 + Level.React)
+            {
+                nextLook = alive + 4;
+                Using = Skills.Choose(this);
+            }
+
+            bool moves = !Me.Transformed || Using == null || Using.Walks;
+            if (moves)
+            {
+                if (Me.Ground != wasGround || planRisk < 0.3f && slices > 1 && Sudden()) Think(1);
+                else if (alive >= nextThink && tried >= options.Count) Think(4);
+                Weigh();
+                Follow();
+            }
+            else if (Using!.Drive == null) Hands.Walk(Me.Ground ? 0 : Home(), Vector2.up, Me.Ground);
+            wasGround = Me.Ground;
+            if (Using == null) Gaze();
+            Hands.Apply();
+        }
+
+        private bool FindMe()
+        {
+            bool found = false;
+            for (int i = 0; i < View.Bodies.Count; i++)
+            {
+                if (View.Bodies[i].Player != Player.Id || found && View.Bodies[i].Clone) continue;
+                Me = View.Bodies[i];
+                found = true;
+                if (!Me.Clone) break;
+            }
+            return found;
+        }
+
+        // ---- the enemy
+
+        private void FindFoe()
+        {
+            float best = float.MaxValue;
+            int keep = HasFoe && alive < nextTarget ? Foe.Player : -1;
+            bool found = false;
+            foreach (Body other in Old.Bodies)
+            {
+                if (other.Team == Me.Team || other.Player == Player.Id) continue;
+                if (other.Hidden && (other.At - Me.At).sqrMagnitude > 25f) continue;
+                float away = (other.At - Me.At).magnitude;
+                float cost = away + (other.Player == keep ? -30f : 0f) + (View.Clear(Me.At, other.At) ? -8f : 0f) + (other.Clone ? 6f : 0f);
+                if (cost >= best) continue;
+                best = cost;
+                Foe = other;
+                found = true;
+            }
+            HasFoe = found;
+            if (alive >= nextTarget) nextTarget = alive + Random.Range(80, 200);
+            FoeAway = found ? (Ahead(0f) - Me.At).magnitude : 99f;
+        }
+
+        /// <summary>Where the enemy will probably be in this many seconds, as far as a person could tell.</summary>
+        internal Vector2 Ahead(float seconds)
+        {
+            float time = seconds * Level.Lead + Level.React / 60f;
+            Vector2 at = Foe.At, speed = Foe.Speed;
+            if (Foe.Ground || Foe.Transformed && Foe.Doing != "Rock") return at + speed * Mathf.Min(time, 0.45f);
+            float pull = Foe.Can.Fall * Old.Pull;
+            for (float t = 0f; t < time && t < 1.2f; t += 1f / 30f)
+            {
+                speed.y -= 2f * (pull + pull / Foe.Can.FallSpeed * speed.y);
+                Vector2 next = at + speed / 30f;
+                if (Old.NearestBlock(next, out float room) >= 0 && room < 0.76f * Foe.Size) break;
+                at = next;
+            }
+            return at;
+        }
+
+        internal bool Sees(float width = 0.35f) => HasFoe && View.Clear(Me.At, Ahead(0f), width);
+
+        // ---- mood
+
+        private void Ready()
+        {
+            Fix[] times = timers(Me.Slime);
+            for (int i = 0; i < 3; i++)
+            {
+                bool ready = false;
+                names[i] = "";
+                if (i < Me.Slime.abilities.Count && Me.Slime.abilities[i] is { } ability && ability != null && !ability.IsDestroyed)
+                {
+                    names[i] = Eyes.Plain(ability.gameObject.name);
+                    ready = times[i] > ability.GetCooldown() && Player.CanUseAbilities && ability.IsCastable(Player);
+                }
+                if (!ready) readySince[i] = -1f;
+                else if (readySince[i] < 0f) readySince[i] = Now;
+            }
+        }
+
+        internal bool IsReady(int slot) => readySince[slot] >= 0f;
+        internal float Waiting(int slot) => IsReady(slot) ? Now - readySince[slot] : 0f;
+        internal bool CanUse(int slot) => IsReady(slot) && (Me.Ground || !Me.Slime.abilities[slot].OnlyCastableOnGround);
+
+        private void Mood()
+        {
+            if (alive < nextMood && (weapon < 0 || IsReady(weapon))) return;
+            nextMood = alive + Random.Range(90, 260);
+            float best = 0f;
+            weapon = -1;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!IsReady(i)) continue;
+                float likes = Skills.Reach(names[i]).Hunger * Random.Range(0.6f, 1.4f);
+                if (likes <= best) continue;
+                best = likes;
+                weapon = i;
+            }
+            if (Me.Doing == "Hulk Smash" || HasFoe && Me.Size - Foe.Size > 0.7f) { Want = 0f; Give = 1f; Sight = 0.1f; Eager = 1f; return; }
+            if (weapon < 0)
+            {
+                // Nothing to shoot with: hang back, and out of sight if it's that kind of bot.
+                Want = Mathf.Lerp(26f, 12f, Persona.Bold);
+                Give = 9f;
+                Sight = Mathf.Lerp(-0.14f, 0f, Persona.Bold) * Level.Wisdom;
+                Eager = 0.25f;
+                return;
+            }
+            Reach reach = Skills.Reach(names[weapon]);
+            Want = Mathf.Lerp(reach.Far, reach.Near, Mathf.Clamp01(Persona.Bold * 0.7f + Random.value * 0.3f));
+            Give = Mathf.Max(1.5f, (reach.Far - reach.Near) * 0.35f);
+            Sight = reach.NeedsSight ? 0.16f : 0f;
+            Eager = Mathf.Lerp(0.55f, 1.1f, Persona.Bold);
+        }
+
+        /// <summary>With no target in the hands, the mouse drifts around the enemy like it does for a person.</summary>
+        private void Gaze()
+        {
+            if (!HasFoe) return;
+            if (alive % 24 == Player.Id * 5 % 24) lookOff = Random.insideUnitCircle * 3.5f;
+            Hands.Point(Ahead(0f) + lookOff);
+        }
+
+        private Vector2 lookOff;
+
+        /// <summary>Busy with something in the air: which way to lean so there is ground below afterwards.</summary>
+        private int Home()
+        {
+            if (alive % 5 != 0) return home;
+            float closest = 999f;
+            home = 0;
+            Body slime = Me;
+            slime.Can = Physique.Slime;
+            for (int way = 0; way <= 2; way++)
+            {
+                int lean = way == 2 ? -1 : way;
+                Legs legs = Legs.Flying(slime, Me.At, Me.Speed);
+                for (int t = 0; t < 130 && !legs.Dead && !legs.Ground; t++) legs.Step(View, lean, false, t / 60f);
+                if (legs.Ground) { home = lean; return home; }
+            }
+            for (int i = 0; i < View.Blocks.Count; i++)
+            {
+                float side = View.Blocks[i].Middle.x - Me.At.x;
+                if (View.Blocks[i].Middle.y > Me.At.y + 3f || Mathf.Abs(side) >= closest) continue;
+                closest = Mathf.Abs(side);
+                home = side > 0f ? 1 : -1;
+            }
+            return home;
+        }
+
+        private int home;
+
+        // ---- moving
+
+        private bool Notices(int threat)
+        {
+            int id = guess[threat].Id;
+            if (!noticed.TryGetValue(id, out float roll)) noticed[id] = roll = Random.value;
+            return roll >= Level.Overlook;
+        }
+
+        private float RiskAt(Vector2 at, float radius, int ticks)
+        {
+            float safe = 1f;
+            for (int i = 0; i < worries.Count; i++)
+            {
+                float risk = guess.Risk(worries[i], at, radius, ticks + Level.React, 1.6f);
+                if (risk > 0f && guess[worries[i]].What == "Mine" && SameTeam(guess[worries[i]].Owner)) risk *= 0.3f; // it only goes off for others, but it does go off
+                if (risk > 0f) safe *= 1f - risk;
+            }
+            return 1f - safe;
+        }
+
+        private readonly List<int> worries = new List<int>();
+
+        /// <summary>Which of the dangerous things on screen this bot has noticed and has to care about.</summary>
+        private void Worry()
+        {
+            worries.Clear();
+            for (int i = 0; i < guess.Count; i++)
+            {
+                ref Threat threat = ref guess[i];
+                if (threat.Owner == Player.Id && (threat.SparesOwner || Me.Transformed)) continue;
+                if (threat.What == "Mouth" && (SameTeam(threat.Owner) || threat.Scale - Me.Size < 0.6f)) continue;
+                if (Notices(i)) worries.Add(i);
+            }
+        }
+
+        private bool SameTeam(int id)
+        {
+            Player other = PlayerHandler.Get().GetPlayer(id);
+            return other != null && other.Team == Me.Team;
+        }
+
+        private bool Sudden() => alive % 3 == 0 && RiskAt(Me.At, 0.76f * Me.Size, 14) > 0.5f;
+
+        private const int Never = 9999;
+        private readonly List<Step> options = new List<Step>();
+        private Legs from;
+        private int tried, commitAt, slices;
+        private float best, bestRisk;
+        private Step pick;
+
+        /// <summary>
+        /// Starts weighing up what to do next. That takes a few ticks, like for anybody, so it judges from where it
+        /// will be by then.
+        /// </summary>
+        private void Think(int ticks)
+        {
+            nextThink = alive + Level.ThinkEvery + Random.Range(-2, 3);
+            if (tried >= options.Count) Stroll();
+            slices = ticks;
+            commitAt = alive + ticks;
+            tried = 0;
+            best = float.MinValue;
+            options.Clear();
+            from = Legs.From(View, Me);
+            for (int t = 0; t < ticks && !from.Dead; t++)
+            {
+                int at = planAge + t;
+                from.Step(View, Me.Ground ? at < plan.StopAt ? plan.Walk : 0 : Steering(at), Me.Ground && at == plan.JumpAt, t / 60f);
+            }
+            if (from.Ground)
+            {
+                options.Add(new Step { JumpAt = Never });
+                for (int way = -1; way <= 1; way += 2)
+                {
+                    options.Add(new Step { Walk = way, StopAt = 12, JumpAt = Never });
+                    options.Add(new Step { Walk = way, StopAt = 30, JumpAt = Never });
+                    options.Add(new Step { Walk = way, StopAt = 70, JumpAt = Never });
+                }
+                for (int way = -1; way <= 1; way++)
+                    for (int wait = 0; wait <= 36; wait += way == 0 ? 40 : 9)
+                        for (int steer = -1; steer <= 1; steer++)
+                            options.Add(new Step { Walk = way, StopAt = Never, JumpAt = wait, Steer = steer, TurnAt = Never });
+            }
+            else
+            {
+                for (int first = -1; first <= 1; first++)
+                {
+                    options.Add(new Step { JumpAt = Never, Steer = first, TurnAt = Never });
+                    for (int turn = 10; turn <= 34; turn += 12)
+                        for (int second = -1; second <= 1; second++)
+                            if (second != first) options.Add(new Step { JumpAt = Never, Steer = first, TurnAt = turn, Steer2 = second });
+                }
+            }
+        }
+
+        private int Steering(int at)
+        {
+            int air = plan.JumpAt < 900 ? at - plan.JumpAt : at;
+            return air < plan.TurnAt ? plan.Steer : plan.Steer2;
+        }
+
+        private void Weigh()
+        {
+            if (tried >= options.Count) return;
+            int left = Mathf.Max(1, commitAt - alive), some = alive >= commitAt ? options.Count : (options.Count - tried + left - 1) / left;
+            for (; some > 0 && tried < options.Count; some--, tried++)
+            {
+                Step step = options[tried];
+                float score = Judge(from, step, out float risk);
+                bool same = step.Walk == plan.Walk && step.Steer == plan.Steer && step.JumpAt < 900 == plan.JumpAt < 900;
+                score += (same ? 0.05f : 0f) + Random.Range(-0.03f, 0.03f) * (2f - Level.Wisdom);
+                if (score <= best) continue;
+                best = score; bestRisk = risk; pick = step;
+            }
+            if (tried < options.Count) return;
+            plan = pick;
+            planAge = 0;
+            planRisk = bestRisk;
+            Doomed = best < -2.5f;
+        }
+
+        /// <summary>Every way it can think of ends in the water. Time for an emergency.</summary>
+        internal bool Doomed { get; private set; }
+        internal float Fear => planRisk;
+
+        private float Judge(Legs legs, Step step, out float risk)
+        {
+            int horizon = Level.Foresight, airborne = 0;
+            float safe = 1f, place = 0f, weight = 0f;
+            bool jumped = !legs.Ground;
+            for (int t = 0; t < 150; t++)
+            {
+                if (t >= horizon && (legs.Ground || t >= horizon + 60)) break;
+                int move = legs.Ground ? (jumped ? 0 : t < step.StopAt ? step.Walk : 0) : airborne < step.TurnAt ? step.Steer : step.Steer2;
+                bool jump = legs.Ground && !jumped && t == step.JumpAt;
+                if (jump) jumped = true;
+                if (!legs.Ground) airborne++;
+                legs.Step(View, move, jump, Mathf.Min(t, 40) / 60f);
+                if (legs.Dead) { risk = 1f; return -4f + t * 0.004f; }
+                if (t % 3 == 0 && t < 84)
+                {
+                    float r = RiskAt(legs.At, legs.Radius, t);
+                    if (r > 0.01f) safe *= 1f - r * (1f - t / 120f);
+                }
+                if (t == 30 || t == horizon - 1) { float w = t == 30 ? 0.4f : 0.6f; place += Place(legs, t) * w; weight += w; }
+            }
+            risk = 1f - safe;
+            float score = place / Mathf.Max(0.4f, weight) - risk * 2.2f;
+            if (step.JumpAt < 900) score -= Mathf.Lerp(0.1f, 0.01f, Persona.Hops);
+            if (!legs.Ground) score -= 0.3f;
+            return score;
+        }
+
+        /// <summary>How much it would like to be here.</summary>
+        private float Place(Legs legs, int ticks)
+        {
+            Vector2 at = legs.At;
+            float value = 0f, high = at.y - View.Water;
+            value -= 0.45f * Mathf.Clamp01(1f - high / 5f);
+            value -= Mathf.Clamp01((Mathf.Abs(at.x) - 84f) / 14f);
+            if (View.Sinking) value += Mathf.Clamp(high, 0f, 40f) * 0.012f;
+            if (legs.Ground)
+            {
+                Block block = View.Blocks[legs.Block];
+                Vector2 up = block.Normal(at, ticks / 60f);
+                value += 0.12f * up.y;
+                float edge = block.Around(legs.Radius);
+                if (edge < 14f) value -= 0.1f;
+                if (block.Boulder) value -= 0.08f;
+                if (strolling && Me.Ground && block.Id == Me.BlockId) value -= Mathf.Min(0.12f, (at - spot).magnitude * 0.012f);
+            }
+            if (HasFoe)
+            {
+                Vector2 foe = Ahead(Mathf.Min(0.5f, ticks / 60f));
+                float away = (at - foe).magnitude, off = Mathf.Abs(away - Want) - Give;
+                if (off > 0f) value -= Mathf.Min(off * 0.016f, 0.55f) * (0.35f + Eager);
+                if (away < 5f && Want > 6f) value -= 0.18f * (1.3f - Persona.Bold);
+                if (Sight != 0f && View.Clear(at, foe, 0.4f)) value += Sight;
+            }
+            foreach (Prize prize in Old.Prizes)
+            {
+                float away = (prize.At - at).magnitude;
+                if (away < 32f) value += prize.Worth * (1f - away / 32f);
+            }
+            return value;
+        }
+
+        /// <summary>Nobody stands still forever: now and then it picks a spot nearby and wanders over.</summary>
+        private void Stroll()
+        {
+            if (alive < nextSpot || !Me.Ground) return;
+            strolling = Random.value < 0.25f + 0.5f * Persona.Roam;
+            nextSpot = alive + (strolling ? Random.Range(30, 80) : Random.Range(20, 90));
+            if (!strolling) return;
+            int index = View.BlockIndex(Me.BlockId);
+            if (index < 0) return;
+            Block block = View.Blocks[index];
+            float radius = 0.76f * Me.Size;
+            spot = block.PointAt(block.Along(Me.At, radius) + Random.Range(3f, 9f) * (Random.value < 0.5f ? -1f : 1f), radius);
+            if (Random.value < Persona.Hops * 0.35f) Hands.Jump();
+        }
+
+        private void Follow()
+        {
+            int t = planAge++;
+            if (Me.Ground)
+            {
+                if (t == plan.JumpAt || t > plan.JumpAt && t < plan.JumpAt + 2) Hands.Jump();
+                Hands.Walk(t < plan.StopAt ? plan.Walk : 0, Me.Up, true);
+                return;
+            }
+            Hands.Walk(Steering(t), Vector2.up, false);
+        }
+    }
+}

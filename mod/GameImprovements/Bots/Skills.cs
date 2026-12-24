@@ -1,0 +1,551 @@
+using UnityEngine;
+
+namespace GameImprovements.Bots
+{
+    /// <summary>The distance a weapon works at, and how much a bot likes to go and use it.</summary>
+    internal struct Reach
+    {
+        internal float Near, Far, Hunger;
+        internal bool NeedsSight;
+
+        internal Reach(float near, float far, bool sight, float hunger) { Near = near; Far = far; NeedsSight = sight; Hunger = hunger; }
+    }
+
+    /// <summary>
+    /// What a bot knows about every ability: when it's worth it, where to aim, how long to hold.
+    /// The tricks come from watching people play and from the game's own numbers.
+    /// </summary>
+    internal static class Skills
+    {
+        internal static Reach Reach(string name)
+        {
+            switch (name)
+            {
+                case "Bow": case "Hawkeye's Bow": return new Reach(7f, 28f, true, 1f);
+                case "Repulsor": return new Reach(7f, 19f, true, 1f);
+                case "Shield": return new Reach(5f, 22f, true, 0.9f);
+                case "Shrink ray": return new Reach(8f, 30f, true, 0.7f);
+                case "Blink gun": return new Reach(10f, 35f, false, 0.5f);
+                case "Grenade": return new Reach(9f, 24f, false, 0.9f);
+                case "Web Shot": return new Reach(6f, 22f, false, 0.8f);
+                case "Smoke": return new Reach(8f, 20f, false, 0.2f);
+                case "Missile": return new Reach(18f, 45f, false, 0.9f);
+                case "Beam": return new Reach(12f, 45f, true, 1f);
+                case "Dash": return new Reach(5f, 10f, true, 0.8f);
+                case "Batons": return new Reach(5f, 11f, true, 1f);
+                case "Rock": return new Reach(2f, 9f, false, 0.7f);
+                case "Meteor": return new Reach(0f, 5f, false, 0.9f);
+                case "Roll": return new Reach(3f, 16f, false, 0.7f);
+                case "Spike": return new Reach(4f, 12f, false, 0.5f);
+                case "Throw": return new Reach(8f, 28f, true, 0.7f);
+                case "Push": return new Reach(6f, 18f, false, 0.3f);
+                case "Drill": return new Reach(6f, 18f, false, 1f);
+                case "Black hole": return new Reach(8f, 18f, false, 0.8f);
+                case "Mine": return new Reach(6f, 16f, false, 0.5f);
+                case "Tesla coil": return new Reach(8f, 20f, false, 0.5f);
+                case "Magnet gun": return new Reach(5f, 13f, true, 0.6f);
+                case "Gust": return new Reach(4f, 11f, false, 0.5f);
+                case "Mjolnir": return new Reach(8f, 24f, true, 1f);
+                case "Hulk Smash": return new Reach(3f, 14f, false, 1f);
+                case "Sling Ring": return new Reach(14f, 24f, true, 0.3f);
+                default: return new Reach(12f, 24f, false, 0.05f);
+            }
+        }
+
+        /// <summary>Goes through what is ready and picks the best, if anything is good enough right now.</summary>
+        internal static Use? Choose(Brain me)
+        {
+            Use? best = null;
+            float most = 0f;
+            bool footing = me.Me.Ground || Landing(me, me.Me.At, me.Me.Speed * 0.5f);
+            for (int slot = 0; slot < 3; slot++)
+            {
+                if (!me.CanUse(slot)) continue;
+                var use = new Use(me, slot);
+                use.Score = Think(me, use);
+                if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
+                if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
+                float needed = Mathf.Lerp(0.66f, 0.4f, me.Persona.Trigger) - Mathf.Min(0.24f, me.Waiting(slot) * 0.03f);
+                if (use.Score < needed || use.Score + Random.value * 0.12f <= most) continue;
+                most = use.Score;
+                best = use;
+            }
+            return best;
+        }
+
+        private static float Think(Brain me, Use use)
+        {
+            Body my = me.Me;
+            float away = me.FoeAway;
+            bool foe = me.HasFoe, sees = foe && away < 70f && me.Sees();
+            bool lost = me.Doomed && !my.Ground;
+            float calm = 1f - me.Fear;
+            Vector2 Target() => me.Ahead(0.04f);
+
+            switch (use.Name)
+            {
+                case "Bow":
+                case "Hawkeye's Bow":
+                {
+                    if (!foe || away > 48f) return 0f;
+                    bool close = away < 6.5f;
+                    if (close && use.Name != "Bow") return 0f; // those explode
+                    float speed = close ? 32f : 72f, fall = Fall(1f);
+                    if (!Lob(me, my.At, speed, fall, out Vector2 way)) return 0f;
+                    use.Aim = () => my.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * Mathf.Max(6f, me.FoeAway) + (me.Me.At - my.At);
+                    use.HoldMin = close ? 5 : 26; use.HoldMax = close ? 22 : 75; use.Close = close ? 0.25f : 0.07f;
+                    return (close ? 0.85f : 0.72f) * Range(away, 0f, 34f, 14f);
+                }
+                case "Repulsor":
+                    if (!sees || away > 25f) return 0f;
+                    use.Aim = Target; use.HoldMin = 8; use.HoldMax = 45; use.Close = 0.12f;
+                    use.LetGo = () => me.Hands.Off(use.From, me.Ahead(0.04f)) < 0.14f && me.FoeAway < 25f;
+                    return 0.75f * (away < 4f ? 0.5f : 1f);
+                case "Shrink ray":
+                    if (!sees || away > 50f) return 0f;
+                    use.Aim = Target; use.HoldMin = 12; use.HoldMax = 60; use.Close = 0.05f;
+                    return me.Foe.Size < 0.65f ? 0.3f : 0.62f;
+                case "Growth ray":
+                    // A bigger platform under your own feet.
+                    if (!my.Ground || calm < 0.8f || away < 12f) return 0f;
+                    use.Aim = () => me.Me.At - me.Me.Up * 3f + new Vector2(me.Me.Up.y, -me.Me.Up.x) * 1.5f; use.HoldMin = 12; use.Close = 0.3f;
+                    return 0.3f + me.Persona.Tricky * 0.15f;
+                case "Duplicator":
+                    if (!my.Ground || calm < 0.8f || away < 10f) return 0f;
+                    use.Aim = () => me.Me.At - me.Me.Up * 3f + new Vector2(me.Me.Up.y, -me.Me.Up.x) * 1.5f; use.HoldMin = 14; use.Close = 0.3f;
+                    return 0.26f + me.Persona.Tricky * 0.2f;
+                case "Blink gun":
+                {
+                    if (!foe || away > 55f) return 0f;
+                    // Take the ground away under an enemy, or remove the enemy itself.
+                    int under = me.Foe.Ground ? me.View.BlockIndex(me.Foe.BlockId) : -1;
+                    if (under >= 0 && me.Foe.BlockId != my.BlockId)
+                    {
+                        int id = me.Foe.BlockId;
+                        Vector2 spot = me.View.Blocks[under].Middle;
+                        if (!me.View.Clear(my.At, spot + (my.At - spot).normalized * me.View.Blocks[under].Reach)) return 0f;
+                        use.Aim = () => { int i = me.View.BlockIndex(id); return i < 0 ? spot : me.View.Blocks[i].Middle; };
+                        use.HoldMin = 12; use.Close = 0.12f;
+                        return 0.62f;
+                    }
+                    if (!sees) return 0f;
+                    use.Aim = Target; use.HoldMin = 12; use.Close = 0.06f;
+                    return 0.35f;
+                }
+                case "Grenade":
+                case "Smoke":
+                case "Web Shot":
+                {
+                    if (!foe || away > 36f || use.Name == "Grenade" && away < 6.5f) return 0f;
+                    bool web = use.Name == "Web Shot", smoke = use.Name == "Smoke";
+                    float strong = web ? 1f : Mathf.Clamp01((away - 6f) / 20f);
+                    float speed = web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong), fall = Fall(1f);
+                    if (!Lob(me, my.At + Vector2.up * 0.7f, speed, fall, out Vector2 way, 0.6f)) return 0f;
+                    use.Aim = () => me.Me.At + (Lob(me, me.Me.At + Vector2.up * 0.7f, speed, fall, out Vector2 now, 0.6f) ? now : way) * 12f;
+                    use.HoldMin = web ? 8 : Mathf.Max(8, (int)(strong * 40f)); use.HoldMax = use.HoldMin + 14; use.Close = 0.12f;
+                    return smoke ? 0.34f + 0.15f * me.Persona.Tricky : web ? 0.6f : 0.68f;
+                }
+                case "Missile":
+                    if (!foe || away < 13f || calm < 0.75f || !my.Ground && lost) return 0f;
+                    use.Aim = () => Fly(me, use.From);
+                    use.HoldMin = 40; use.HoldMax = 230;
+                    use.LetGo = () => (me.Ahead(0.1f) - use.From).magnitude < 14f && me.Hands.Off(use.From, me.Ahead(0.1f)) < 0.15f && use.Time > 70 || me.Fear > 0.6f;
+                    return my.Ground ? 0.62f : 0.3f;
+                case "Beam":
+                    if (!foe || away < 5f || away > 90f || !me.View.Clear(my.At, me.Ahead(0.3f), 0.8f)) return 0f;
+                    use.Aim = () => me.Ahead(0.15f); use.AimFirst = true; use.Close = 0.12f; use.HoldMin = 60; use.HoldMax = 240;
+                    use.LetGo = () => use.Time > 95 && (Guess.ToLine(me.Ahead(0f), me.Me.At, me.Hands.Mouse) > 7f || !me.HasFoe) || me.Fear > 0.75f;
+                    return my.Ground ? 0.7f : 0.5f;
+                case "Dash":
+                case "Batons":
+                {
+                    float reach = use.Name == "Dash" ? 12.6f : 14f;
+                    if (lost)
+                    {
+                        if (!Refuge(me, reach, out Vector2 safe)) return 0f;
+                        use.Aim = () => safe; use.AimFirst = true; use.Close = 0.35f;
+                        return 1f;
+                    }
+                    if (sees && away < reach && away > 1.5f)
+                    {
+                        Vector2 end = my.At + (me.Ahead(0f) - my.At).normalized * reach;
+                        if (!Landing(me, end, (end - my.At).normalized * 19f)) return 0f;
+                        use.Aim = () => me.Ahead(0.03f); use.AimFirst = true; use.Close = 0.12f;
+                        use.StillGood = () => me.FoeAway < reach + 1f;
+                        return 0.82f;
+                    }
+                    if (me.Fear < 0.5f) return 0f;
+                    if (!Refuge(me, reach, out Vector2 away2)) return 0f;
+                    use.Aim = () => away2; use.AimFirst = true; use.Close = 0.4f;
+                    return 0.5f + 0.4f * me.Fear;
+                }
+                case "Rock":
+                {
+                    use.HoldMin = 2; use.HoldMax = 4; use.LetGo = () => true;
+                    if (me.Fear > 0.55f && Rolls(me, out _)) return 0.55f + 0.35f * me.Fear;
+                    if (!foe || away > 22f || !Rolls(me, out float near)) return 0f;
+                    return near < 2.6f ? 0.85f : near < 5f ? 0.45f : 0f;
+                }
+                case "Shield":
+                    if (!sees || away > 32f) return 0f;
+                    use.Aim = () => me.Ahead(away / 50f); use.HoldMin = 8; use.HoldMax = 50; use.Close = 0.08f;
+                    return 0.72f;
+                case "Meteor":
+                {
+                    if (!foe) return 0f;
+                    Vector2 at = me.Ahead(0.15f);
+                    bool floor = me.View.Free(my.At, Vector2.down, 60f, 0.6f, -1) < 58f;
+                    if (!my.Ground)
+                    {
+                        if (!floor || my.At.y - at.y < 2f) return 0f;
+                        use.HoldMin = 3; use.HoldMax = 40;
+                        use.LetGo = () => Mathf.Abs(me.Ahead(0f).x - me.Me.At.x) < 1.6f || use.Time > 26;
+                        float side = Mathf.Abs(at.x + me.Foe.Speed.x * 0.1f - my.At.x);
+                        return side < 1.8f && me.View.Clear(my.At, at) ? 0.95f : 0f;
+                    }
+                    if (my.Up.y < 0.8f || away > 13f || me.Foe.BlockId != my.BlockId || !me.Foe.Ground) return 0f;
+                    use.HoldMin = 42; use.HoldMax = 50; use.LetGo = () => true; // held long enough, it throws everybody off
+                    return 0.42f + 0.2f * me.Persona.Tricky;
+                }
+                case "Roll":
+                {
+                    if (!my.Ground || !foe || !me.Foe.Ground || me.Foe.BlockId != my.BlockId) return 0f;
+                    int index = me.View.BlockIndex(my.BlockId);
+                    if (index < 0) return 0f;
+                    Block block = me.View.Blocks[index];
+                    float around = block.Around(0.76f), gap = Mathf.Repeat(block.Along(me.Foe.At, 0.76f) - block.Along(my.At, 0.76f), around);
+                    bool clockwise = gap < around * 0.5f;
+                    if (my.Slime.isFacingRight() != clockwise) return 0f;
+                    use.HoldMin = 63; use.HoldMax = 80; use.LetGo = () => true;
+                    return 0.62f;
+                }
+                case "Spike":
+                {
+                    if (!my.Ground || !foe) return 0f;
+                    int index = me.View.BlockIndex(my.BlockId);
+                    if (index < 0) return 0f;
+                    Vector2 inward = -my.Up;
+                    float deep = 1f;
+                    while (deep < 60f && me.View.Blocks[index].Distance(my.At + inward * deep) < 0.2f) deep += 0.5f;
+                    Vector2 tip = my.At + inward * (deep + 2.5f);
+                    use.HoldMin = 2; use.HoldMax = 4; use.LetGo = () => true;
+                    float gap = (me.Ahead(0.25f) - tip).magnitude;
+                    return gap < 3.6f ? 0.9f : gap < 8f ? 0.25f : 0f;
+                }
+                case "Throw":
+                    if (!foe || away < 6f || away > 45f || calm < 0.6f) return 0f;
+                    use.Aim = () => me.Ahead((me.Ahead(0f) - use.From).magnitude / 60f); use.HoldMin = 45; use.HoldMax = 150; use.Close = 0.1f;
+                    use.LetGo = () => me.Hands.Off(use.From, me.Ahead(0.2f)) < 0.14f && me.View.Clear(use.From, me.Ahead(0.2f), 1.2f) || me.Fear > 0.7f;
+                    return sees ? 0.6f : 0.3f;
+                case "Push":
+                {
+                    if (!my.Ground) return 0f;
+                    int index = me.View.BlockIndex(my.BlockId);
+                    if (index < 0 || me.View.Blocks[index].Boulder) return 0f;
+                    Block block = me.View.Blocks[index];
+                    bool squash = foe && me.Foe.BlockId != my.BlockId && (me.Ahead(0f) - block.Middle).magnitude < block.Reach + 14f;
+                    if (!squash && !me.View.Sinking) return 0f;
+                    use.HoldMin = 40; use.HoldMax = 110; use.LetGo = () => me.Fear > 0.6f;
+                    use.Drive = t =>
+                    {
+                        int i = me.View.BlockIndex(me.Me.BlockId);
+                        Vector2 way = i < 0 || me.View.Sinking || !squash ? Vector2.up : me.Ahead(0.2f) - me.View.Blocks[i].Middle;
+                        me.Hands.Press(way.normalized);
+                    };
+                    return squash ? 0.5f : 0.55f;
+                }
+                case "Engine":
+                    if (!my.Ground || !foe || calm < 0.7f) return 0f;
+                    use.HoldMin = 2; use.HoldMax = 5; use.LetGo = () => true;
+                    return me.Foe.BlockId == my.BlockId ? 0.45f : 0.2f + me.Persona.Tricky * 0.2f;
+                case "Platform":
+                    if (!lost && !(calm > 0.9f && me.Persona.Tricky > 0.7f && away > 14f && !my.Ground)) return 0f;
+                    use.Aim = () => use.From + new Vector2(6f, 0.4f); use.HoldMin = 35; use.HoldMax = 70; use.LetGo = () => use.Time > 45;
+                    return lost ? 1f : 0.45f;
+                case "Teleport":
+                {
+                    TeleportIndicator? portal = Portal(me.Player.Id);
+                    use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
+                    if (portal == null) return my.Ground && calm > 0.8f && my.Up.y > 0.6f && my.At.y > me.View.Water + 7f ? 0.55f : 0f;
+                    Vector2 there = portal.transform.position;
+                    bool kept = me.View.NearestBlock(there, out float room) >= 0 && room < 5f && there.y > me.View.Water + 3f;
+                    if (!kept) return lost ? 0.86f : 0f;
+                    return lost ? 1f : me.Fear > 0.6f && (there - my.At).magnitude > 8f ? 0.8f : 0f;
+                }
+                case "Grappling hook":
+                {
+                    if (my.Slime.body.ropeBody != null) return 0f;
+                    if (lost || !my.Ground && me.Persona.Tricky > 0.6f && away > 20f)
+                    {
+                        if (!Refuge(me, 55f, out Vector2 hold)) return 0f;
+                        use.Aim = () => hold; use.AimFirst = true; use.Close = 0.2f; use.Drive = t => { };
+                        return lost ? 1f : 0.42f;
+                    }
+                    if (!sees || away > 40f || away < 8f || !my.Ground) return 0f;
+                    use.Aim = () => me.Ahead(away / 100f); use.AimFirst = true; use.Close = 0.07f; use.Drive = t => { };
+                    return 0.3f + 0.15f * me.Persona.Tricky;
+                }
+                case "Black hole":
+                {
+                    if (!foe || away < 6f || away > 24f || calm < 0.6f) return 0f;
+                    bool right = me.Ahead(0f).x > my.At.x;
+                    if (my.Slime.isFacingRight() != right) return 0f;
+                    use.HoldMin = 3; use.HoldMax = 6; use.LetGo = () => true;
+                    return 0.62f;
+                }
+                case "Time stop":
+                    if (!my.Ground || calm < 0.9f || foe && (away < 26f || sees && away < 45f)) return 0f;
+                    use.HoldMin = 560; use.HoldMax = 580; use.LetGo = () => true;
+                    use.Drive = t => { if (me.Fear > 0.6f || me.FoeAway < 9f) use.HoldMin = 0; };
+                    return 0.5f + 0.15f * me.Persona.Patient;
+                case "Invisibility":
+                    use.HoldMin = 1; use.HoldMax = 3;
+                    return foe ? 0.55f : 0f;
+                case "Revival":
+                    if (!my.Ground || calm < 0.85f || away < 7f || my.At.y < me.View.Water + 4f) return 0f;
+                    use.HoldMin = 2; use.HoldMax = 5; use.LetGo = () => true;
+                    return 0.85f;
+                case "Tesla coil":
+                    if (!my.Ground || calm < 0.6f || !foe || away > 45f) return 0f;
+                    use.HoldMin = 2; use.HoldMax = 5; use.LetGo = () => true;
+                    return 0.42f + (me.Foe.BlockId == my.BlockId ? 0.15f : 0f);
+                case "Mine":
+                    if (!foe || away > 26f || calm < 0.5f) return 0f;
+                    use.HoldMin = 12; use.HoldMax = 20; use.LetGo = () => true;
+                    use.Drive = t => { if (t < 1000) me.Hands.Press(new Vector2(Mathf.Sign(me.Ahead(0f).x - me.Me.At.x), 0f)); };
+                    return away < 7f ? 0f : 0.52f;
+                case "Magnet gun":
+                {
+                    Threat? grab = Grab(me);
+                    if (grab == null && !(sees && away < 13f)) return 0f;
+                    Vector2 at = grab?.At ?? me.Ahead(0.05f);
+                    int id = grab?.Id ?? 0;
+                    use.Aim = () => use.Time < 45 && grab != null ? Follow(me, id, at) : me.Ahead(0.1f);
+                    use.HoldMin = 50; use.HoldMax = 110; use.Close = 0.12f;
+                    return grab != null ? 0.7f : 0.5f;
+                }
+                case "Gust":
+                {
+                    use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
+                    if (me.Fear > 0.5f && Coming(me)) return 0.75f;
+                    if (!foe || away > 12f) return 0f;
+                    Vector2 thrown = me.Ahead(0f) + (me.Ahead(0f) - my.At).normalized * 14f;
+                    bool over = me.View.Free(thrown, Vector2.down, 60f) > 55f || thrown.y < me.View.Water;
+                    return over ? 0.68f : 0.4f;
+                }
+                case "Drill":
+                    if (!foe || away > 30f && !lost) return 0f;
+                    if (lost)
+                    {
+                        if (!Refuge(me, 24f, out Vector2 into)) return 0f;
+                        use.Aim = () => into; use.HoldMin = 20; use.HoldMax = 90; use.LetGo = () => use.Time > 25 && me.View.NearestBlock(me.Me.At, out float deep) >= 0 && deep < -0.4f;
+                        return 0.95f;
+                    }
+                    use.Aim = () => Dive(me);
+                    use.HoldMin = 24; use.HoldMax = 160;
+                    use.LetGo = () =>
+                    {
+                        me.View.NearestBlock(me.Me.At, out float deep);
+                        bool inside = deep < -0.5f, low = me.Me.At.y < me.View.Water + 6f && me.Me.Speed.y < 0f;
+                        return use.Time > 70 && inside && me.FoeAway > 7f || low && inside || use.Time > 130 && inside;
+                    };
+                    return Mathf.Lerp(0.78f, 0.5f, away / 30f);
+                case "Mjolnir":
+                    if (!sees || away > 28f) return 0f;
+                    use.Aim = Target; use.HoldMin = 45; use.HoldMax = 150; use.Close = 0.16f;
+                    use.LetGo = () => me.Hands.Off(use.From, me.Ahead(0.04f)) < 0.2f && me.Sees();
+                    return 0.7f;
+                case "Hulk Smash":
+                    if (!foe || away > 32f || !my.Ground) return 0f;
+                    use.HoldMin = 2; use.HoldMax = 5; use.LetGo = () => true; use.Walks = true;
+                    return 0.72f;
+                case "Sling Ring":
+                    if (!sees || away < 12f || away > 27f) return 0f;
+                    use.Aim = Target; use.HoldMin = 12; use.Close = 0.12f;
+                    return 0.25f + 0.25f * me.Persona.Tricky;
+                default:
+                    if (use.Name == "") return 0f;
+                    // Something from another mod: point at the enemy and press.
+                    if (!sees || away > 25f) return 0f;
+                    use.Aim = Target; use.HoldMin = 10; use.HoldMax = 40;
+                    return 0.5f;
+            }
+        }
+
+        // ---- helpers
+
+        private static float Range(float away, float near, float far, float fade) => 1f - Mathf.Clamp01((away - far) / fade) - Mathf.Clamp01((near - away) / fade);
+
+        private static float Fall(float scale) => -(float)DetPhysics.Get().gravityAccel * scale;
+
+        /// <summary>The direction to throw something so it comes down on the enemy, if nothing is in the way.</summary>
+        private static bool Lob(Brain me, Vector2 from, float speed, float fall, out Vector2 way, float width = 0.45f)
+        {
+            way = Vector2.up;
+            Vector2 to = me.Ahead(0f);
+            for (int high = 0; high < 2; high++)
+            {
+                float time = (to - from).magnitude / speed;
+                bool found = false;
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector2 d = me.Ahead(time) - from;
+                    if (!Angle(d, speed, fall, high == 1, out way)) { found = false; break; }
+                    time = Mathf.Abs(way.x) > 0.05f ? Mathf.Abs(d.x / (way.x * speed)) : d.magnitude / speed;
+                    found = true;
+                }
+                if (found && time < 2.2f && Open(me.View, from, way * speed, fall, time, width)) return true;
+                if (fall <= 0.01f) break;
+            }
+            return false;
+        }
+
+        private static bool Angle(Vector2 d, float speed, float fall, bool high, out Vector2 way)
+        {
+            way = d.normalized;
+            if (fall < 0.01f) return true;
+            float x = Mathf.Abs(d.x), v = speed * speed, under = v * v - fall * (fall * x * x + 2f * d.y * v);
+            if (under < 0f) return false;
+            if (x < 0.3f) return true;
+            float tan = (v + (high ? 1f : -1f) * Mathf.Sqrt(under)) / (fall * x);
+            way = new Vector2(Mathf.Sign(d.x), tan).normalized;
+            return true;
+        }
+
+        private static bool Open(View view, Vector2 at, Vector2 speed, float fall, float time, float width)
+        {
+            float dt = 1f / 40f;
+            for (float t = 0f; t < time - 0.05f; t += dt)
+            {
+                speed.y -= fall * dt;
+                at += speed * dt;
+                if (t < 0.06f) continue;
+                if (at.y < view.Water) return false;
+                float left = (time - t) * speed.magnitude;
+                view.NearestBlock(at, out float room);
+                if (room < width + t * 0.8f && left > 3f) return false; // room for a shaky hand too
+            }
+            return true;
+        }
+
+        /// <summary>After being thrown off at this speed, is there ground to land on?</summary>
+        private static bool Landing(Brain me, Vector2 at, Vector2 speed)
+        {
+            for (int steer = -1; steer <= 1; steer++)
+            {
+                Legs legs = Legs.Flying(me.Me, at, speed);
+                for (int t = 0; t < 110 && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, 0f);
+                if (legs.Ground) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The nearest bit of platform in reach that isn't in danger.</summary>
+        private static bool Refuge(Brain me, float reach, out Vector2 at)
+        {
+            float best = reach;
+            at = default;
+            bool found = false;
+            foreach (Block block in me.View.Blocks)
+            {
+                float around = block.Around(0f);
+                for (float along = 0f; along < around; along += 2.5f)
+                {
+                    Vector2 p = block.PointAt(along, 0f);
+                    float away = (p - me.Me.At).magnitude;
+                    if (p.y < me.View.Water + 2f || away >= best || me.Me.Ground && block.Id == me.Me.BlockId && away < 5f) continue;
+                    if (block.Normal(p).y < -0.3f && away > 6f) away += 6f;
+                    if (away >= best || !me.View.Clear(me.Me.At, p)) continue;
+                    best = away;
+                    at = p;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>Turning into a rock now: does it stay out of the water, and how near does it get to the enemy?</summary>
+        private static bool Rolls(Brain me, out float near)
+        {
+            near = 99f;
+            Vector2 at = me.Me.Ground ? me.Me.At + me.Me.Up * 1.5f : me.Me.At, speed = me.Me.Speed * (me.Me.Ground ? 0.667f : 1f);
+            float fall = Fall(1f);
+            for (float t = 0f; t < 2.5f; t += 1f / 30f)
+            {
+                speed.y -= fall / 30f;
+                Vector2 next = at + speed / 30f;
+                int block = me.View.NearestBlock(next, out float room);
+                if (block >= 0 && room < 2.1f)
+                {
+                    Vector2 n = me.View.Blocks[block].Normal(next);
+                    float into = Vector2.Dot(speed, n);
+                    if (into < 0f) speed -= n * into * 1.8f;
+                    next = at + speed / 30f;
+                }
+                at = next;
+                if (me.View.Dead(at)) return false;
+                if (t < 1.3f && me.HasFoe) near = Mathf.Min(near, (me.Ahead(t) - at).magnitude - 0.8f);
+            }
+            return true;
+        }
+
+        /// <summary>Flying a missile: straight at the enemy when the way is free, else round the corner that's in the way.</summary>
+        private static Vector2 Fly(Brain me, Vector2 from)
+        {
+            Vector2 to = me.Ahead(0.25f), way = (to - from).normalized;
+            float far = (to - from).magnitude;
+            if (me.View.Free(from, way, Mathf.Min(far, 22f), 1.2f) >= Mathf.Min(far, 22f) - 1f) return to;
+            for (float turn = 0.35f; turn < 2.2f; turn += 0.35f)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2 bent = Quaternion.Euler(0f, 0f, turn * side * Mathf.Rad2Deg) * way;
+                    if (me.View.Free(from, bent, 14f, 1.2f) >= 13f && from.y + bent.y * 10f > me.View.Water + 2f) return from + bent * 12f;
+                }
+            return from + Vector2.up * 12f;
+        }
+
+        /// <summary>Drilling: at the enemy, but up again before it gets wet.</summary>
+        private static Vector2 Dive(Brain me)
+        {
+            Vector2 to = me.Ahead(0.15f), at = me.Me.At;
+            me.View.NearestBlock(at, out float deep);
+            if (at.y < me.View.Water + 5f) return at + new Vector2(Mathf.Sign(to.x - at.x) * 3f, 8f);
+            if (deep > 1f && me.View.Free(at, Vector2.down, 40f, 0.8f) > 38f && me.FoeAway > 6f)
+            {
+                int near = me.View.NearestBlock(at, out _);
+                if (near >= 0) return me.View.Blocks[near].Middle;
+            }
+            return to;
+        }
+
+        private static Threat? Grab(Brain me)
+        {
+            foreach (Threat threat in me.Old.Threats)
+            {
+                if (threat.What != "Grenade" && threat.What != "Bow" && threat.What != "Missile" && threat.What != "Mine" && threat.What != "Black hole") continue;
+                if ((threat.At - me.Me.At).magnitude < 15f && me.View.Clear(me.Me.At, threat.At)) return threat;
+            }
+            return null;
+        }
+
+        private static Vector2 Follow(Brain me, int id, Vector2 otherwise)
+        {
+            foreach (Threat threat in me.Old.Threats) if (threat.Id == id) return threat.At + threat.Speed * me.Level.React / 60f;
+            return otherwise;
+        }
+
+        private static bool Coming(Brain me)
+        {
+            foreach (Threat threat in me.Old.Threats)
+                if (threat.Kind != Danger.Line && threat.Owner != me.Player.Id && threat.What != "Black hole pull" && (threat.At - me.Me.At).magnitude < 14f && Vector2.Dot(threat.Speed, me.Me.At - threat.At) > 0f) return true;
+            return false;
+        }
+
+        private static TeleportIndicator? Portal(int player)
+        {
+            foreach (MonoUpdatable thing in Updater.updatables)
+                if (thing is TeleportIndicator portal && portal != null && !portal.IsDestroyed && portal.ownerId == player) return portal;
+            return null;
+        }
+    }
+}

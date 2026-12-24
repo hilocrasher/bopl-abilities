@@ -90,7 +90,7 @@ namespace GameImprovements.Bots
             Mood();
 
             if (Using != null && !Using.Go()) { Using = null; nextLook = alive + Random.Range(6, 16); }
-            if (Using == null && !Me.Transformed && alive >= nextLook && alive > 40 + Level.React)
+            if (!Snap() && Using == null && !Me.Transformed && alive >= nextLook && alive > 40 + Level.React)
             {
                 nextLook = alive + 4;
                 Using = Skills.Choose(this);
@@ -135,7 +135,7 @@ namespace GameImprovements.Bots
                 if (other.Team == Me.Team || other.Player == Player.Id) continue;
                 if (other.Hidden && (other.At - Me.At).sqrMagnitude > 25f) continue;
                 float away = (other.At - Me.At).magnitude;
-                float cost = away + (other.Player == keep ? -30f : 0f) + (View.Clear(Me.At, other.At) ? -8f : 0f) + (other.Clone ? 6f : 0f);
+                float cost = away + (other.Player == keep ? -30f : 0f) + (View.Clear(Me.At, other.At) ? -8f : 0f) + (other.Clone ? 6f : 0f) - Stones.Of(other.Player) * (Stones.Of(other.Player) == 6 ? 8f : 1.5f); // whoever is about to snap comes first
                 if (cost >= best) continue;
                 best = cost;
                 Foe = other;
@@ -312,6 +312,19 @@ namespace GameImprovements.Bots
         private const int Never = 9999;
         private Roads roads = null!;
         private int foeBlock = -1;
+        private readonly List<int> prizeBlocks = new List<int>();
+        private bool snapping;
+
+        /// <summary>All six stones: hold the snap, away from trouble if possible. It takes a moment, so not while something is flying at it.</summary>
+        private bool Snap()
+        {
+            if (Stones.Of(Player.Id) < 6 || Me.Transformed) { snapping = false; Hands.Snap(false); return false; }
+            if (!snapping && (Fear > 0.4f || !Me.Ground || alive % 7 != 0)) return Using == null;
+            if (Using != null) return false;
+            snapping = true;
+            Hands.Snap(true);
+            return true;
+        }
         private readonly List<Step> options = new List<Step>();
         private Legs from;
         private int tried, commitAt, slices;
@@ -333,6 +346,8 @@ namespace GameImprovements.Bots
             options.Clear();
             roads = Roads.Of(View);
             foeBlock = !HasFoe ? -1 : Foe.Ground ? View.BlockIndex(Foe.BlockId) : View.NearestBlock(Ahead(0.3f), out _);
+            prizeBlocks.Clear();
+            foreach (Prize prize in Old.Prizes) prizeBlocks.Add(View.NearestBlock(prize.At, out _));
             from = Legs.From(View, Me);
             for (int t = 0; t < ticks && !from.Dead; t++)
             {
@@ -452,10 +467,10 @@ namespace GameImprovements.Bots
                 if (away < 5f && Want > 6f) value -= 0.18f * (1.3f - Persona.Bold);
                 if (Sight != 0f && clear) value += Sight;
             }
-            foreach (Prize prize in Old.Prizes)
+            for (int i = 0; i < Old.Prizes.Count && i < prizeBlocks.Count; i++)
             {
-                float away = (prize.At - at).magnitude;
-                if (away < 32f) value += prize.Worth * (1f - away / 32f);
+                float away = roads.Way(View, at, legs.Ground ? legs.Block : -1, Old.Prizes[i].At, prizeBlocks[i]);
+                if (away < 45f) value += Old.Prizes[i].Worth * (1f + 0.15f * Stones.Of(Player.Id)) * (1f - away / 45f);
             }
             return value;
         }

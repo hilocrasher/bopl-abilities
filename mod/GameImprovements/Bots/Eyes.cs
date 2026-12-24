@@ -34,6 +34,7 @@ namespace GameImprovements.Bots
         internal static void Forget()
         {
             now = -1;
+            Stones.Forget();
             doing.Clear();
             before.Clear();
         }
@@ -58,6 +59,9 @@ namespace GameImprovements.Bots
                 try { Note(view, thing); }
                 catch (Exception e) { Plugin.Once("look " + thing.GetType().Name, e); }
             }
+            try { Stones.Look(now, view.Bodies); }
+            catch (Exception e) { Plugin.Once("stones", e); }
+            foreach (Vector2 stone in Stones.Lying) view.Prizes.Add(new Prize { At = stone, Worth = 0.55f });
             for (int i = 0; i < view.Bodies.Count; i++) Warn(view, view.Bodies[i]);
         }
 

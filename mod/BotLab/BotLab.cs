@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using BepInEx;
 using BoplFixedMath;
@@ -290,10 +291,30 @@ namespace GameImprovements.BotLab
             }
         }
 
+        /// <summary>stones=1: the first bot gets all six after three seconds, to see it snap.</summary>
+        private void Gift()
+        {
+            var type = Type.GetType("BoplAbilities.Stones.StoneRound, BoplAbilities");
+            object now = type?.GetProperty("Current", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null)!;
+            if (now == null) { story.Add("no stone round"); return; }
+            type!.GetMethod("GiveAll", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(now, new object[] { PlayerHandler.Get().PlayerList()[0] });
+            story.Add($"{ticks / 60f:0.0} P1 was given all six stones");
+        }
+
+        private readonly Dictionary<int, int> stonesHeld = new Dictionary<int, int>();
+
         private void Watch()
         {
             if (GameSession.inMenus) return;
             ticks++;
+            if (ticks == 180 && BotLab.Order("stones", "") != "") Gift();
+            foreach (Brain brain in BotMatch.Brains)
+            {
+                int n = Stones.Of(brain.Player.Id), id = brain.Player.Id;
+                stonesHeld.TryGetValue(id, out int had);
+                if (n != had) { story.Add($"{ticks / 60f:0.0} P{id} has {n} stones"); if (n > had) Add(used, "(took a stone)"); if (had == 6 && brain.Player.IsAlive) Add(used, "(SNAP)"); }
+                stonesHeld[id] = n;
+            }
             if (Eyes.Now != null && BotMatch.Any && !GameTime.IsTimeStopped()) CheckFlights();
             foreach (Brain brain in BotMatch.Brains)
             {

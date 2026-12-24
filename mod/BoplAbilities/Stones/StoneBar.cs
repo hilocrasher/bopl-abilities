@@ -78,7 +78,7 @@ namespace BoplAbilities.Stones
 
             if (!hand.Player.IsLocalPlayer || !hand.Player.IsAlive) return;
             if (hand.Full) Note(area, $"Hold {SnapKey.Label(hand.Player)} to snap", 1f);
-            else if (Notes.TryGetValue(hand.Player.Id, out var note) && Time.time - note.at < NoteTime) Note(area, note.text, Mathf.Clamp01((NoteTime - (Time.time - note.at)) * 4f));
+            else if (hand.Stones != 0 && Notes.TryGetValue(hand.Player.Id, out var note) && Time.time - note.at < NoteTime) Note(area, note.text, Mathf.Clamp01((NoteTime - (Time.time - note.at)) * 4f));
         }
 
         private void Note(Rect strip, string text, float shown)

@@ -109,6 +109,7 @@ namespace GameImprovements.BotLab
         private static readonly System.Diagnostics.Stopwatch thinking = new System.Diagnostics.Stopwatch();
 
         private readonly Dictionary<int, int> idle = new Dictionary<int, int>();
+        private readonly Dictionary<(int, int), int> pressed = new Dictionary<(int, int), int>();
         private readonly Dictionary<int, string> lastUsed = new Dictionary<int, string>();
         private readonly Dictionary<int, string> lastDoing = new Dictionary<int, string>();
         private readonly Dictionary<int, Vector2> lastAt = new Dictionary<int, Vector2>();
@@ -356,6 +357,12 @@ namespace GameImprovements.BotLab
                 if (doing != "") idle[id] = ticks;
                 else if (idle.TryGetValue(id, out int since) ? ticks - since > 480 : ticks > 480) { idle[id] = ticks; story.Add($"{ticks / 60f:0.0} P{id} hasn't used anything for 8 s, away {brain.FoeAway:0} plan '{brain.Doing}':{Skills.Say(brain)} {brain.Plan} ROAD level {GameSession.CurrentLevel()} {brain.Road}"); }
                 lastDoing.TryGetValue(id, out string before);
+                for (int slot = 0; slot < 3; slot++) // these happen in one moment, so nobody is ever seen doing them
+                {
+                    pressed.TryGetValue((id, slot), out int known);
+                    if (brain.Used[slot] > known && (brain.Has(slot) is "Grappling hook" or "Teleport" or "Invisibility")) { Add(used, brain.Has(slot)); lastUsed[id] = brain.Has(slot); }
+                    pressed[(id, slot)] = brain.Used[slot];
+                }
                 if (doing != "" && doing != before) { Add(used, doing); lastUsed[id] = doing; story.Add($"{ticks / 60f:0.0} P{id} {doing} (away {brain.FoeAway:0}, fear {brain.Fear:0.0}, sizes {brain.Me.Size:0.0} {brain.Foe.Size:0.0})"); }
                 lastDoing[id] = doing;
                 if (doing != "") { still.Remove(id); continue; }

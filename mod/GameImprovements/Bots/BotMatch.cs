@@ -37,9 +37,13 @@ namespace GameImprovements.Bots
             brains[player] = new Brain(player, level, persona);
         }
 
+        internal static int CheerFor = 108; // ticks; the lab changes it
+
         [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
         private static class EveryTick
         {
+            private static int overFor;
+
             [HarmonyPriority(Priority.First)]
             private static void Prefix()
             {
@@ -50,10 +54,11 @@ namespace GameImprovements.Bots
                 try
                 {
                     Eyes.Look();
-                    bool over = GameSessionHandler.HasGameEnded();
+                    // The winner may hop for joy, but not into the score screen: there a jump means "next round".
+                    overFor = GameSessionHandler.HasGameEnded() ? overFor + 1 : 0;
                     foreach (Brain brain in brains.Values)
                     {
-                        if (over || GameSession.inMenus) { brain.Hands.LetGo(); brain.Hands.Apply(); }
+                        if (overFor > CheerFor || overFor > 0 && !brain.Player.IsAlive || GameSession.inMenus) { brain.Hands.LetGo(); brain.Hands.Apply(); }
                         else brain.Tick();
                     }
                 }

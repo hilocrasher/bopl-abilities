@@ -87,7 +87,7 @@ namespace GameImprovements.Bots
             plan = default;
             alive = planAge = nextThink = nextLook = nextTarget = nextMood = nextSpot = 0;
             HasFoe = false;
-            held = heading = headingFor = 0; restless = 0f;
+            held = heading = headingFor = cheerAt = 0; restless = 0f;
             weapon = -1;
             Hands.LetGo();
         }
@@ -101,11 +101,12 @@ namespace GameImprovements.Bots
             guess = Old.Guess;
             Worry();
             FindFoe();
+            if (cheerAt == 0 && GameSessionHandler.HasGameEnded()) cheerAt = alive + Random.Range(8, 30);
             Ready();
             Mood();
 
             if (Using != null && !Using.Go()) { Using = null; nextLook = alive + Random.Range(6, 16); }
-            if (!Snap() && Using == null && !Me.Transformed && alive >= nextLook && alive > 40 + Level.React)
+            if (cheerAt == 0 && !Snap() && Using == null && !Me.Transformed && alive >= nextLook && alive > 40 + Level.React)
             {
                 nextLook = alive + 4;
                 Using = Skills.Choose(this);
@@ -422,7 +423,8 @@ namespace GameImprovements.Bots
                 Step step = options[tried];
                 float score = Judge(from, step, out float risk);
                 bool same = step.Walk == plan.Walk && step.Steer == plan.Steer && step.JumpAt < 900 == plan.JumpAt < 900;
-                score += (same ? 0.05f : 0f) + Random.Range(-0.03f, 0.03f) * (2f - Level.Wisdom) - Fidget(from.Ground ? step.Walk : step.Steer);
+                score += (same ? 0.05f : 0f) + Random.Range(-0.03f, 0.03f) * (2f - Level.Wisdom) - (Cheering ? 0f : Fidget(from.Ground ? step.Walk : step.Steer));
+                if (Cheering && step.JumpAt < 20) score += 0.12f + 0.3f * Persona.Hops + Random.Range(-0.1f, 0.1f);
                 if (score <= best) continue;
                 best = score; bestRisk = risk; pick = step;
             }
@@ -432,6 +434,10 @@ namespace GameImprovements.Bots
             planRisk = bestRisk;
             Doomed = best < -2.5f;
         }
+
+        /// <summary>It has won the round, and hops around for joy.</summary>
+        internal bool Cheering => cheerAt > 0 && alive > cheerAt;
+        private int cheerAt;
 
         private int held, heading, headingFor;
         private float restless;

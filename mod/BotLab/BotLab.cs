@@ -53,6 +53,7 @@ namespace GameImprovements.BotLab
             harmony.PatchAll(typeof(Deaths));
             harmony.PatchAll(typeof(Touches));
             harmony.PatchAll(typeof(LetsGo));
+            BotMatch.CheerFor = int.Parse(Order("cheer", "108"));
             Rounds.Hook(harmony);
             SceneManager.sceneLoaded += Begin;
         }
@@ -97,11 +98,13 @@ namespace GameImprovements.BotLab
     [HarmonyPatch(typeof(Player), nameof(Player.Kill))]
     internal static class Deaths
     {
+        internal static int After;
         internal static readonly List<(int victim, int killer, CauseOfDeath cause, string by)> Now = new List<(int, int, CauseOfDeath, string)>();
 
         private static void Prefix(Player __instance, int idOfKiller, CauseOfDeath causeOfDeath)
         {
-            if (!__instance.WonThisRound) Now.Add((__instance.Id, idOfKiller, causeOfDeath, causeOfDeath == CauseOfDeath.Accident && idOfKiller != __instance.Id ? "" : Touches.Last));
+            if (__instance.WonThisRound) After++;
+            else Now.Add((__instance.Id, idOfKiller, causeOfDeath, causeOfDeath == CauseOfDeath.Accident && idOfKiller != __instance.Id ? "" : Touches.Last));
         }
     }
 
@@ -204,18 +207,20 @@ namespace GameImprovements.BotLab
                 Application.targetFrameRate = -1;
                 if (Camera.main != null) Camera.main.cullingMask = 0; // nobody is watching these
                 frameTime.Restart();
-                while (frameTime.ElapsedMilliseconds < speed && !GameSessionHandler.HasGameEnded())
+                while (frameTime.ElapsedMilliseconds < speed && (!GameSessionHandler.HasGameEnded() || after < int.Parse(BotLab.Order("after", "0"))))
                 {
                     thinking.Start();
                     Updater.TickSimulation(GameTime.FixedTimeStep);
                     thinking.Stop();
                     pushed++;
+                    if (GameSessionHandler.HasGameEnded()) after++;
                 }
             }
             if (photo) Time.captureDeltaTime = 1f / 60f;
+            if (photo && GameSessionHandler.HasGameEnded()) after++;
             if (photo && ticks > 60 && ticks % shotEvery == 0 && shots < int.Parse(BotLab.Order("shots", "24")))
                 ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:00}.png"));
-            if (GameSessionHandler.HasGameEnded() || ticks > 60 * 100) RoundOver();
+            if (GameSessionHandler.HasGameEnded() && after >= int.Parse(BotLab.Order("after", "0")) || ticks > 60 * 100) { after = 0; RoundOver(); }
         }
 
         private void NewMatch()
@@ -310,7 +315,8 @@ namespace GameImprovements.BotLab
         // What the fingers do: people hold a key for a while, a machine flickers.
         private static readonly List<int> holds = new List<int>();
         private readonly Dictionary<int, (int way, int since, bool ground, List<int> swaps)> fingers = new Dictionary<int, (int, int, bool, List<int>)>();
-        private static int fingerTicks, swaps, hops, stood, bursts;
+        private static int after;
+        private static int wonTicks, wonHops, fingerTicks, swaps, hops, stood, bursts;
 
         private void CheckFingers(Brain brain)
         {
@@ -318,6 +324,7 @@ namespace GameImprovements.BotLab
             if (!fingers.TryGetValue(id, out var was)) was = (0, ticks, false, new List<int>());
             if (ticks < was.since) was.since = ticks; // a new round
             if (brain.Me.Transformed) { fingers[id] = (0, ticks, false, was.swaps); return; }
+            if (GameSessionHandler.HasGameEnded()) { wonTicks++; if (was.ground && !brain.Me.Ground && brain.Hands.Jumping) wonHops++; }
             fingerTicks++;
             if (way == 0) stood++;
             if (was.ground && !brain.Me.Ground && brain.Hands.Jumping) hops++;
@@ -565,6 +572,7 @@ namespace GameImprovements.BotLab
             if (stands.Count > 4) BotLab.Say($"stood still {stands.Count} times: half under {stands[stands.Count / 2]:0.0} s, nine in ten under {stands[stands.Count * 9 / 10]:0.0} s, longest {stands[stands.Count - 1]:0.0} s");
             BotLab.Say("causes: " + Table(causes));
             BotLab.Say("used: " + Table(used));
+            BotLab.Say($"after a win: {wonTicks / 60f / Mathf.Max(1, played):0.0} s and {wonHops / (float)Mathf.Max(1, played):0.0} hops per round, {Deaths.After} winners died cheering");
             BotLab.Say($"jumps {leapsAll}, sure of landing {leapsKnown}");
             float minutes = fingerTicks / 3600f;
             BotLab.Say($"fingers per bot and second: direction keys {holds.Count / 60f / minutes:0.00}, left-right swaps {swaps / 60f / minutes:0.00}, jumps {hops / 60f / minutes:0.00}; standing still {100f * stood / Mathf.Max(1, fingerTicks):0}%");

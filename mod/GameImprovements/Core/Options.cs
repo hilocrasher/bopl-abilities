@@ -18,6 +18,8 @@ namespace GameImprovements.Core
         internal static float StickSpeed { get; private set; }
         internal static Key StyleKey { get; private set; }
         internal static ConfigEntry<AimStyle> Style { get; private set; } = null!;
+        internal static bool Remember { get; private set; }
+        internal static bool Feed { get; private set; }
         internal static bool Graphics { get; private set; }
         internal static bool Sharp { get; private set; }
         internal static bool Smooth { get; private set; }
@@ -39,6 +41,10 @@ namespace GameImprovements.Core
             StickSpeed = file.Bind(m, "StickSpeed", 1f, new ConfigDescription("How far the crosshair moves in the Stick style.", new AcceptableValueRange<float>(0.2f, 5f))).Value;
             KeepIn = file.Bind(m, "KeepInWindow", true, "The cursor can't leave the window during a round. Windows only.").Value;
             Corners = file.Bind(m, "WalkAroundCorners", false, "Keep holding a direction and you walk all the way around a platform, instead of stopping at the corner.").Value;
+
+            const string e = "Extras";
+            Remember = file.Bind(e, "RememberChoices", true, "Your abilities, color and keys are still there the next time you start the game.").Value;
+            Feed = file.Bind(e, "KillFeed", true, "Shows at the top right who got whom, and with what.").Value;
 
             const string g = "Graphics";
             Graphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.").Value;

@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GameImprovements.Bots;
+using GameImprovements.Core;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace GameImprovements.Extras
+{
+    /// <summary>Who got whom, and with what. Small pills at the top right that leave by themselves.</summary>
+    internal static class Feed
+    {
+        private const float Stays = 5f, Slides = 0.22f, Height = 62f;
+        private const int Most = 5;
+
+        private static readonly Dictionary<string, string> made = new Dictionary<string, string>
+        {
+            ["Arrow"] = "Bow", ["Explosive arrow"] = "Hawkeye's Bow", ["Fire arrow"] = "Hawkeye's Bow", ["Gravity arrow"] = "Hawkeye's Bow", ["XGunExplosion"] = "Grenade", ["Boulder"] = "Throw",
+            ["RocketEngine"] = "Engine", ["l_Dummy"] = "Engine", ["Lightning"] = "Mjolnir", ["GroundShock"] = "Hulk Smash", ["Hulk"] = "Hulk Smash", ["SmokeExplosion"] = "Smoke", ["Bouncy"] = "Rock", ["Chain_Lightning"] = "Tesla coil", ["Tesla"] = "Tesla coil", ["simple_SparkNode"] = "Tesla coil", ["Strike"] = "Batons",
+        };
+
+        private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; }
+
+        private static readonly List<Line> lines = new List<Line>();
+        private static readonly List<(int victim, int killer, CauseOfDeath cause, GameObject? thing, Vector2 at)> news = new List<(int, int, CauseOfDeath, GameObject?, Vector2)>();
+        private static readonly Dictionary<int, (string name, float at)> busy = new Dictionary<int, (string, float)>();
+        private static GameObject? hitBy;
+        private static Vector2 missileAt;
+        private static float missileSeen = -9f;
+        private static RectTransform? home;
+        private static Sprite? fill, edge, body, drop, cross;
+        private static HandleAbilitySelectUI? faces;
+        private static readonly AccessTools.FieldRef<HandleAbilitySelectUI, Sprite[]> proud = AccessTools.FieldRefAccess<HandleAbilitySelectUI, Sprite[]>("WinnerCharacters"), sad = AccessTools.FieldRefAccess<HandleAbilitySelectUI, Sprite[]>("LoserCharacters");
+
+        internal static readonly List<string> Told = new List<string>(); // for tests
+
+        internal static void Install(Harmony harmony)
+        {
+            harmony.PatchAll(typeof(Hit));
+            harmony.PatchAll(typeof(Death));
+            Stage.Every("feed", Tick);
+        }
+
+        [HarmonyPatch(typeof(PlayerCollision), nameof(PlayerCollision.KillPlayerOnCollision))]
+        private static class Hit
+        {
+            private static void Prefix(CollisionInformation collision) => hitBy = collision.colliderPP.fixTrans == null ? null : collision.colliderPP.fixTrans.gameObject;
+            private static void Finalizer() => hitBy = null;
+        }
+
+        [HarmonyPatch(typeof(Player), nameof(Player.Kill))]
+        private static class Death
+        {
+            private static void Prefix(Player __instance, int idOfKiller, CauseOfDeath causeOfDeath)
+            {
+                if (!__instance.WonThisRound && !GameSession.inMenus) news.Add((__instance.Id, idOfKiller, causeOfDeath, hitBy, Eyes.V(__instance.Position)));
+            }
+        }
+
+        private static void Tick()
+        {
+            if (GameSession.inMenus) { news.Clear(); Clear(); return; }
+            List<MonoUpdatable> all = Updater.updatables;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] is Missile missile && missile != null) { missileAt = missile.transform.position; missileSeen = Time.unscaledTime; }
+                if (!(all[i] is SlimeController slime) || slime == null || slime.gameObject.activeInHierarchy) continue;
+                for (int k = 0; k < slime.abilities.Count; k++)
+                    if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
+            }
+            foreach (var (victim, killer, cause, thing, at) in news) Tell(victim, killer, cause, thing, at);
+            news.Clear();
+
+            float now = Time.unscaledTime;
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                Line line = lines[i];
+                float age = now - line.Born;
+                if (age > Stays || line.Root == null) { if (line.Root != null) UnityEngine.Object.Destroy(line.Root.gameObject); lines.RemoveAt(i); continue; }
+                float want = (lines.Count - 1 - i) * (Height + 10f), come = Mathf.Clamp01(age / Slides);
+                line.Place = age < 0.05f ? want : Mathf.Lerp(line.Place, want, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+                float over = 1f - (1f - come) * (1f - come) * (1f - come);
+                float go = Mathf.Clamp01((age - Stays + Slides) / Slides);
+                line.Root.anchoredPosition = new Vector2(Mathf.Lerp(320f, -26f, over) + 346f * go * go, -26f - line.Place);
+            }
+        }
+
+        private static void Clear()
+        {
+            foreach (Line line in lines) if (line.Root != null) UnityEngine.Object.Destroy(line.Root.gameObject);
+            lines.Clear();
+        }
+
+        /// <summary>The ability behind it, as well as one can tell.</summary>
+        private static NamedSprite? Weapon(Player? killer, CauseOfDeath cause, GameObject? thing, Vector2 at)
+        {
+            List<NamedSprite> icons = SteamManager.instance.abilityIcons.sprites;
+            NamedSprite? Named(string name) { int i = icons.FindIndex(s => s.name == name); return i < 0 ? null : (NamedSprite?)icons[i]; }
+            if (cause == CauseOfDeath.Squished && (thing == null || !thing.name.StartsWith("Boulder", StringComparison.Ordinal))) return Named("Platform");
+            if (thing != null)
+            {
+                foreach (string name in new[] { Eyes.Plain(thing.name), Eyes.Plain(thing.transform.root.name) })
+                {
+                    if (name == "MineExplosion") return Named(Time.unscaledTime - missileSeen < 0.6f && (missileAt - at).magnitude < 14f ? "Missile" : "Mine");
+                    foreach (var pair in made) if (name.StartsWith(pair.Key, StringComparison.Ordinal)) return Named(pair.Value);
+                    string plain = Letters(name);
+                    if (plain.Length < 3) continue;
+                    int found = icons.FindIndex(s => s.associatedGameObject != null && Letters(s.name).Length > 2 && (plain.StartsWith(Letters(s.name)) || Letters(s.name).StartsWith(plain)));
+                    if (found >= 0) return icons[found];
+                }
+            }
+            if (killer == null) return null;
+            if (busy.TryGetValue(killer.Id, out var last) && Time.unscaledTime - last.at < 2.5f) return Named(last.name);
+            return null;
+        }
+
+        private static string Letters(string s) => new string(s.ToLowerInvariant().Where(char.IsLetter).ToArray());
+
+        private static void Tell(int victimId, int killerId, CauseOfDeath cause, GameObject? thing, Vector2 at)
+        {
+            Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
+            if (victim == null) return;
+            if (killer == victim) killer = null!;
+            bool water = thing == null && cause == CauseOfDeath.Accident;
+            NamedSprite? weapon = water ? null : Weapon(killer ?? victim, cause, thing, at);
+            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {(thing == null ? "-" : Eyes.Plain(thing.name))})");
+
+            if (home == null) Build();
+            float x = 14f;
+            var line = new Line { Born = Time.unscaledTime };
+            line.Root = Box(home!, "line", Vector2.zero);
+            line.Root.anchoredPosition = new Vector2(400f, 0f);
+            line.Root.anchorMin = line.Root.anchorMax = line.Root.pivot = new Vector2(1f, 1f);
+            Image back = Draw(line.Root, fill!, new Color(0.16f, 0.22f, 0.42f, 0.88f), 0f, 0f, 0f), rim = Draw(line.Root, edge!, Tint(killer ?? victim), 0f, 0f, 0f);
+            if (killer != null) { Slime(line.Root, killer, x, null); x += 62f; }
+            Sprite sign = water ? drop! : weapon?.sprite ?? cross!;
+            Image what = Draw(line.Root, sign, water ? new Color(0.45f, 0.8f, 1f) : Color.white, water ? x + 3f : x - 6f, water ? 44f : 62f, water ? 44f : 62f);
+            what.preserveAspect = true;
+            x += 58f;
+            Slime(line.Root, victim, x, cause);
+            x += 56f + 14f;
+            line.Root.sizeDelta = new Vector2(x, Height);
+            foreach (Image whole in new[] { back, rim })
+            {
+                whole.type = Image.Type.Sliced;
+                whole.rectTransform.anchorMin = Vector2.zero; whole.rectTransform.anchorMax = Vector2.one;
+                whole.rectTransform.offsetMin = whole.rectTransform.offsetMax = Vector2.zero;
+            }
+            lines.Add(line);
+            while (lines.Count > Most) { UnityEngine.Object.Destroy(lines[0].Root.gameObject); lines.RemoveAt(0); }
+        }
+
+        private static Color Tint(Player player) => player.Color != null && player.Color.HasProperty("_ShadowColor") ? player.Color.GetColor("_ShadowColor") : Color.white;
+
+        /// <summary>The faces the game shows at the end of a round: a proud one, or a sad one that fits what happened.</summary>
+        private static void Slime(RectTransform parent, Player player, float x, CauseOfDeath? cause)
+        {
+            if (faces == null) faces = Resources.FindObjectsOfTypeAll<HandleAbilitySelectUI>().FirstOrDefault(f => proud(f) is { Length: > 0 } && proud(f)[0] != null);
+            Sprite? one = null;
+            if (faces != null)
+            {
+                Sprite[] from = cause == null ? proud(faces) : sad(faces);
+                int index = cause == null ? Mathf.Clamp(player.Kills - player.KillsAtStartOfRound - 1, 0, from.Length - 1) : Mathf.Clamp((int)cause.Value, 0, from.Length - 1);
+                if (index < from.Length) one = from[index];
+            }
+            Image face = Draw(parent, one == null ? body! : Shapes.Small(one, player.Color, 128), one == null ? Tint(player) : Color.white, x, 56f, 56f);
+            if (one == null) return;
+            float wide = one.textureRect.width / one.textureRect.height; // the copy is square, the face is not
+            face.rectTransform.localScale = new Vector3(Mathf.Min(1f, wide), Mathf.Min(1f, 1f / wide), 1f);
+            face.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            face.rectTransform.anchoredPosition = new Vector2(x + 28f, 0f);
+        }
+
+        private static RectTransform Box(Transform parent, string name, Vector2 size)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        private static Image Draw(RectTransform parent, Sprite sprite, Color color, float x, float width, float height)
+        {
+            RectTransform rect = Box(parent, sprite.name, new Vector2(width, height));
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, 0f);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void Build()
+        {
+            var made = new GameObject("kill feed", typeof(Canvas), typeof(CanvasScaler));
+            UnityEngine.Object.DontDestroyOnLoad(made);
+            Canvas canvas = made.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 40;
+            CanvasScaler scale = made.GetComponent<CanvasScaler>();
+            scale.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scale.referenceResolution = new Vector2(1920f, 1080f);
+            scale.matchWidthOrHeight = 1f;
+            home = (RectTransform)made.transform;
+            Shapes.Capsule(192, 128, 9f, out Sprite inside, out Sprite outside);
+            Sprite Stretch(Sprite s) => Sprite.Create(s.texture, new Rect(0f, 0f, 192f, 128f), new Vector2(0.5f, 0.5f), 100f * 128f / Height, 0, SpriteMeshType.FullRect, new Vector4(64f, 0f, 64f, 0f));
+            fill = Stretch(inside);
+            edge = Stretch(outside);
+            body = Shapes.Disc(96, 0f, 0.14f);
+            drop = Paint((x, y) => y > 0.05f ? Mathf.Max(Mathf.Abs(x) * 1.05f - (0.62f - y) * 0.62f, -9f) : new Vector2(x, y + 0.2f).magnitude - 0.52f, 0.13f);
+            cross = Paint((x, y) => Mathf.Min(Bar(x, y, 1f), Bar(x, y, -1f)), 0.13f);
+        }
+
+        private static float Bar(float x, float y, float side)
+        {
+            float along = (x + side * y) * 0.7071f, across = (x - side * y) * 0.7071f;
+            return Mathf.Max(Mathf.Abs(along) - 0.7f, Mathf.Abs(across) - 0.15f);
+        }
+
+        /// <summary>White with a black outline. The function says how far a point is outside, on a field from -1 to 1.</summary>
+        private static Sprite Paint(Func<float, float, float> outside, float outline)
+        {
+            const int size = 96;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = outside((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f) * size / 2f;
+                    byte light = (byte)(255 * Mathf.Clamp01(0.5f - d));
+                    pixels[y * size + x] = new Color32(light, light, light, (byte)(255 * Mathf.Clamp01(0.5f - d + outline * size / 2f)));
+                }
+            return Shapes.Make(pixels, size, size);
+        }
+    }
+}

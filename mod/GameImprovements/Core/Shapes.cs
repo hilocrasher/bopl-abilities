@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GameImprovements.Core
@@ -38,6 +39,41 @@ namespace GameImprovements.Core
                     pixels[y * size + x] = new Color32(light, light, light, (byte)(255 * alpha));
                 }
             return Make(pixels, size, size);
+        }
+
+        private static readonly Dictionary<(Sprite, Material), Sprite> small = new Dictionary<(Sprite, Material), Sprite>();
+
+        /// <summary>A copy of a big picture for small places, already in its colors. Shrunk by halves, so every pixel counts and nothing gets jagged.</summary>
+        internal static Sprite Small(Sprite from, Material colors, int size)
+        {
+            if (small.TryGetValue((from, colors), out Sprite known) && known != null) return known;
+            Rect part = from.textureRect;
+            Texture2D sheet = from.texture;
+            RenderTexture now = RenderTexture.GetTemporary(size * 8, size * 8, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(sheet, now, new Vector2(part.width / sheet.width, part.height / sheet.height), new Vector2(part.x / sheet.width, part.y / sheet.height));
+            RenderTexture before = RenderTexture.active;
+            RenderTexture painted = RenderTexture.GetTemporary(now.width, now.height, 0, RenderTextureFormat.ARGB32);
+            RenderTexture.active = painted;
+            GL.Clear(false, true, Color.clear);
+            Graphics.Blit(now, painted, colors);
+            RenderTexture.ReleaseTemporary(now);
+            now = painted;
+            while (now.width > size)
+            {
+                RenderTexture half = RenderTexture.GetTemporary(now.width / 2, now.height / 2, 0, RenderTextureFormat.ARGB32);
+                Graphics.Blit(now, half);
+                RenderTexture.ReleaseTemporary(now);
+                now = half;
+            }
+            RenderTexture.active = now;
+            var made = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = from.name, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+            made.ReadPixels(new Rect(0f, 0f, size, size), 0, 0);
+            made.Apply(true, true);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(now);
+            Sprite copy = Sprite.Create(made, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            copy.name = from.name;
+            return small[(from, colors)] = copy;
         }
 
         internal static Sprite Make(Color32[] pixels, int width, int height)

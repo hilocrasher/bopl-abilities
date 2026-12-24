@@ -14,6 +14,25 @@ namespace GameImprovements.BotLab
     {
         private int photo;
 
+        private static IEnumerator Memory(CharacterSelectBox box, string step)
+        {
+            var picks = box.selectables.OfType<SelectAbility>().ToList();
+            SelectColor color = box.selectables.OfType<SelectColor>().First();
+            KeyBindButton keys = box.GetComponentInChildren<KeyBindButton>(true);
+            var bound = HarmonyLib.AccessTools.FieldRefAccess<KeyBindButton, UnityEngine.InputSystem.InputControl[]>("newBinding_keyboardMouse");
+            void Tell(string when) => BotLab.Say($"{when}: abilities {string.Join(",", picks.Select(p => p.abilityIcons.sprites[p.SelectedIndex].name))} color {color.selectedIndex} keys {string.Join(",", bound(keys).Select(k => k == null ? "-" : k.path))} sent {box.playerInit.ability0},{box.playerInit.ability1},{box.playerInit.ability2} color {box.playerInit.color} keys {box.playerInit.keybindOverride?.Count(k => k != null)}");
+            yield return new WaitForSecondsRealtime(0.5f);
+            Tell(step + " on joining");
+            if (step != "write") yield break;
+            int next = 2;
+            foreach (SelectAbility pick in picks) pick.Select(next += 8);
+            color.Select(4);
+            bound(keys)[0] = UnityEngine.InputSystem.InputSystem.FindControl("/Keyboard/j");
+            bound(keys)[2] = UnityEngine.InputSystem.InputSystem.FindControl("/Mouse/middleButton");
+            box.OnEnterReady();
+            Tell("chose");
+        }
+
         private IEnumerator Start()
         {
             Application.runInBackground = true;
@@ -45,6 +64,7 @@ namespace GameImprovements.BotLab
             boxes[0].UseskeyboardMouse = true;
             CharacterSelectBox.keyboardMouseIsOccupied = true;
             boxes[0].OnEnterSelect();
+            if (BotLab.Order("memory", "") is { Length: > 0 } step) { yield return Memory(boxes[0], step); BotLab.Finish(); yield break; }
             Click(boxes[1], "add bot"); Click(boxes[2], "add bot"); Click(boxes[3], "add bot");
             yield return new WaitForSecondsRealtime(0.25f);
             yield return Shoot("arriving");

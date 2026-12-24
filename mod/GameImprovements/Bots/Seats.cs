@@ -17,6 +17,8 @@ namespace GameImprovements.Bots
         private static readonly Dictionary<CharacterSelectBox, Seat> seats = new Dictionary<CharacterSelectBox, Seat>();
         internal static Level Favorite = Level.All[1];
 
+        internal static bool IsBot(CharacterSelectBox box) => seats.TryGetValue(box, out Seat seat) && seat != null && seat.IsBot;
+
         internal static void Install(Harmony harmony)
         {
             harmony.PatchAll(typeof(Open));

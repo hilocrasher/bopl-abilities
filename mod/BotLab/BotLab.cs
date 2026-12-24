@@ -66,6 +66,7 @@ namespace GameImprovements.BotLab
 
         internal static void Finish()
         {
+            foreach (string line in Extras.Feed.Told) Say("feed " + line);
             Rounds.Report();
             Say($"DONE game errors {errors}");
             Application.Quit();

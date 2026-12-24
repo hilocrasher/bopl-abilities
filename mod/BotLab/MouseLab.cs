@@ -1,0 +1,182 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using GameImprovements.Bots;
+using GameImprovements.Mouse;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace GameImprovements.BotLab
+{
+    /// <summary>Plays as a person with a mouse: holds the cursor on a spot, shoots, and measures how far the shot misses it.</summary>
+    internal sealed class MouseLab : MonoBehaviour
+    {
+        private static readonly AccessTools.FieldRef<InputUpdater, Vector2> cursor = AccessTools.FieldRefAccess<InputUpdater, Vector2>("mousePos");
+        private static readonly AccessTools.FieldRef<InputUpdater, Player.InputProfile> keys = AccessTools.FieldRefAccess<InputUpdater, Player.InputProfile>("inputProfile");
+        private InputUpdater input = null!;
+        private Player me = null!;
+        private int photo;
+
+        private IEnumerator Start()
+        {
+            Application.runInBackground = true;
+            bool old = BotLab.Order("old", "") != "";
+            if (old) new Harmony("lab").Unpatch(AccessTools.Method(typeof(InputUpdater), "Update"), HarmonyPatchType.Postfix, Plugin.Id);
+            yield return new WaitForSecondsRealtime(1.5f);
+            string[] kit = BotLab.Order("kit", "Bow,Grenade,Repulsor").Split(',');
+            NamedSpriteList icons = SteamManager.instance.abilityIcons;
+            var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
+            List<Player> players = PlayerHandler.Get().PlayerList();
+            players.Clear();
+            for (int i = 0; i < 2; i++)
+            {
+                var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true, UsesKeyboardAndMouse = i == 0, IsLocalPlayer = i == 0 };
+                foreach (string name in kit)
+                {
+                    NamedSprite pick = icons.sprites.First(a => a.name == name);
+                    player.Abilities.Add(pick.associatedGameObject);
+                    player.AbilityIcons.Add(pick.sprite);
+                }
+                players.Add(player);
+            }
+            me = players[0];
+            GameSession.Init();
+            GameSession.SetCurrentLevel((byte)int.Parse(BotLab.Order("level", "2")));
+            GameSessionHandler.LoadNextLevelScene();
+            SceneManager.LoadScene("winnerTriangle", LoadSceneMode.Additive);
+            yield return null; yield return null; yield return null;
+            while (FindObjectOfType<GameSessionHandler>() == null || GameSessionHandler.HasGameEnded()) yield return null;
+            yield return Run(150);
+            input = FindObjectsOfType<InputUpdater>().First(u => u.GetClaimerId() == me.Id);
+            if (BotLab.Order("photos", "") != "") Time.captureDeltaTime = 1f / 60f;
+
+            var misses = new Dictionary<string, List<float>>();
+            var goals = new[] { new Vector2(20f, 5f), new Vector2(-17f, 9f), new Vector2(12f, 14f), new Vector2(-26f, 2f) };
+            float started = Time.realtimeSinceStartup;
+            for (int round = 0; round < goals.Length && me.IsAlive && Time.realtimeSinceStartup - started < 38f; round++)
+            {
+                for (int slot = 0; slot < 3 && me.IsAlive; slot++)
+                {
+                    Vector2 from = Eyes.V(me.Position), goal = from + goals[round];
+                    Hold(slot, true);
+                    for (int t = 0; t < 50; t++) { Aim(goal); if (t == 34 && round < 2) yield return Shoot($"{kit[slot]}-{round}"); yield return new WaitForFixedUpdate(); }
+                    var before = new HashSet<int>(Updater.updatables.Where(u => u != null).Select(u => u.GetInstanceID()));
+                    var held = new HashSet<int>(Updater.updatables.OfType<Grenade>().Select(g => g.GetInstanceID()));
+                    bool has = Pointer.HasShot;
+                    var guess = new List<Vector2>();
+                    if (has) Guess(guess);
+                    Shot at0 = Pointer.Shot;
+                    Hold(slot, false);
+                    var real = new List<string>();
+                    float best = 999f, off = 0f;
+                    MonoUpdatable? thing = null;
+                    int ticks = 0;
+                    for (int t = 0; t < 70; t++)
+                    {
+                        Aim(goal);
+                        yield return new WaitForFixedUpdate();
+                        if (thing == null) thing = Updater.updatables.FirstOrDefault(u => u != null && u.GetComponent<BoplBody>() != null && u.GetComponent<PlayerBody>() == null && (u is Grenade ? held.Contains(u.GetInstanceID()) && (u.transform.position - (Vector3)from).magnitude < 9f : u is Arrow && !before.Contains(u.GetInstanceID()) || !before.Contains(u.GetInstanceID()) && (u.transform.position - (Vector3)from).magnitude < 6f));
+                        if (thing == null) continue;
+                        if (thing.IsDestroyed) break;
+                        Vector2 at = thing.transform.position;
+                        ticks++;
+                        var flying = thing.GetComponent<BoplBody>();
+                        if (ticks < 14 && ticks % 3 == 1) real.Add($"t{t} {Eyes.V(flying.position) - from} v{Eyes.V(flying.velocity)}");
+                        best = Mathf.Min(best, (at - goal).magnitude);
+                        if (guess.Count > 3 && ticks < 26 && ticks > 1) off = Mathf.Max(off, guess.Min(g => (g - at).magnitude));
+                    }
+                    if (thing != null)
+                    {
+                        if (!misses.TryGetValue(kit[slot], out var list)) misses[kit[slot]] = list = new List<float>();
+                        list.Add(best);
+                        BotLab.Say($"{kit[slot]} at {goal - from}: passed the cursor {best:0.00} away, left the drawn line by {off:0.00} at most, guide {has}");
+                        if (has) BotLab.Say($"   through {Core.Options.Through} toward {at0.Toward(goal)} at {Pointer.At-from} meant: from {at0.From - from} way {Pointer.Way} speed {at0.Speed:0.0} of {at0.Full:0.0} extra {at0.Extra} fall {at0.Fall:0.0}; real: {string.Join(" | ", real)}");
+                    }
+                    else BotLab.Say($"{kit[slot]}: no projectile, guide {has}, way {Pointer.Way} wanted {goals[round].normalized}");
+                }
+                yield return Run(260);
+            }
+            foreach (var m in misses) BotLab.Say($"{(old ? "OLD" : "NEW")} {m.Key}: average miss {m.Value.Average():0.00}, worst {m.Value.Max():0.00} ({m.Value.Count})");
+            // Over your own slime, and in between two of the 255 directions.
+            Aim(Eyes.V(me.Position) + new Vector2(10f, 4f)); yield return null; yield return null;
+            byte byWay = Sent();
+            Aim(Eyes.V(me.Position) + new Vector2(0.1f, 0.2f)); yield return null; yield return null;
+            BotLab.Say($"cursor over the slime: direction {Sent()}, before {byWay}");
+            float wrong = 0f;
+            for (int i = 0; i < 400; i++)
+            {
+                Vector2 way = Quaternion.Euler(0f, 0f, i * 0.9f + 0.13f) * Vector2.right;
+                byte sent = old ? Player.InputProfile.JoyStickAngleByteFromVector((Vec2)way) : Pointer.Nearest(way);
+                wrong = Mathf.Max(wrong, Vector2.Angle(way, Pointer.Of(sent)));
+            }
+            BotLab.Say($"worst rounding {wrong:0.00} degrees; table matches {Vector2.Angle(Eyes.V(Player.InputProfile.inputVectorFromByte(77)), Pointer.Of(77)):0.000}");
+            var arrow = AccessTools.Field(typeof(CursorUpdater), "CursorBufferTexture").GetValue(CursorUpdater.selfRef) as Texture2D;
+            BotLab.Say($"the game's cursor is {arrow?.width}x{arrow?.height} {arrow?.format}");
+            if (!old)
+            {
+                Core.Options.Style.Value = Core.AimStyle.Stick;
+                Hold(0, true);
+                for (int t = 0; t < 40; t++) yield return new WaitForFixedUpdate();
+                yield return Shoot("stick");
+                BotLab.Say($"stick: crosshair {Pointer.At - Eyes.V(me.Position)} away, lock {Cursor.lockState}");
+                Hold(0, false);
+                Core.Options.Style.Value = Core.AimStyle.Cursor;
+            }
+            CursorUpdater.selfRef.SetCursor(me.Color.GetColor("_ShadowColor"));
+            foreach (Texture2D t in Resources.FindObjectsOfTypeAll<Texture2D>()) if (t.width == 32 && t.height == 32 && t.name == "crosshair") File.WriteAllBytes(Path.Combine(BotLab.Folder, "cursor.png"), t.EncodeToPNG());
+            var walked = new List<string>();
+            float turned = 0f;
+            Vector2 middle = me.IsAlive ? (Vector2)Pointer.Slime!.playerPhysics.getAttachedGround().transform.position : default, last = Eyes.V(me.Position) - middle;
+            for (int t = 0; t < 200 && me.IsAlive; t++)
+            {
+                keys(input).d_IS_DOWN = true;
+                yield return new WaitForFixedUpdate();
+                Vector2 now = Eyes.V(me.Position) - middle;
+                turned += Vector2.SignedAngle(last, now);
+                last = now;
+            }
+            keys(input).d_IS_DOWN = false;
+            BotLab.Say($"held D for 200 ticks: went {turned:0} degrees around the platform, alive {me.IsAlive}");
+            BotLab.Finish();
+        }
+
+        private void Guess(List<Vector2> into)
+        {
+            var view = new View();
+            Eyes.OnlyBlocks(view);
+            Pointer.Shot.Path(view, Pointer.Way, into, out _, out _);
+        }
+
+        private static readonly AccessTools.FieldRef<Player, Player.InputProfile> local = AccessTools.FieldRefAccess<Player, Player.InputProfile>("localInputs");
+        private byte Sent() => local(me).joystickAngleByte;
+
+        private void Aim(Vector2 at) => cursor(input) = Camera.main.WorldToScreenPoint(at);
+
+        private void Hold(int slot, bool down)
+        {
+            Player.InputProfile k = keys(input);
+            if (slot == 0) k.firstAbilityButton_IS_DOWN = down;
+            if (slot == 1) k.secondAbilityButton_IS_DOWN = down;
+            if (slot == 2) k.thirdAbilityButton_IS_DOWN = down;
+        }
+
+        private IEnumerator Run(int ticks)
+        {
+            for (int t = 0; t < ticks; t++)
+            {
+                Updater.TickSimulation(GameTime.FixedTimeStep);
+                if (t % 12 == 0) yield return null;
+            }
+        }
+
+        private IEnumerator Shoot(string name)
+        {
+            if (BotLab.Order("photos", "") == "") yield break;
+            ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"{photo++:00}-{name}.png"));
+            yield return null;
+        }
+    }
+}

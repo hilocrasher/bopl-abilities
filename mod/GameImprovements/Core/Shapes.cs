@@ -24,6 +24,22 @@ namespace GameImprovements.Core
             border = Make(ring, width, height);
         }
 
+        /// <summary>A white disc with a black outline, or a ring if it has a hole. Sizes go from 0 (middle) to 1 (rim).</summary>
+        internal static Sprite Disc(int size, float hole, float outline)
+        {
+            var pixels = new Color32[size * size];
+            float r = size / 2f - 1f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float away = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f).magnitude;
+                    float inside = Mathf.Min(r - away, hole > 0f ? away - hole * r : 1e6f), alpha = Mathf.Clamp01(inside + 0.5f), white = Mathf.Clamp01(inside - outline * r + 0.5f);
+                    byte light = (byte)(255 * white);
+                    pixels[y * size + x] = new Color32(light, light, light, (byte)(255 * alpha));
+                }
+            return Make(pixels, size, size);
+        }
+
         internal static Sprite Make(Color32[] pixels, int width, int height)
         {
             var picture = new Texture2D(width, height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };

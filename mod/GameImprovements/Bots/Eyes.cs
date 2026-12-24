@@ -128,7 +128,17 @@ namespace GameImprovements.Bots
         private static readonly HashSet<int> others = new HashSet<int>();
         private static int projectiles, explosions, lethal;
 
-        private static void NoteBlock(View view, StickyRoundedRectangle rect)
+        /// <summary>Only the platforms, for things that don't need bots.</summary>
+        internal static void OnlyBlocks(View view)
+        {
+            view.Clear();
+            view.Water = (float)SceneBounds.WaterHeight;
+            List<MonoUpdatable> all = Updater.updatables;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] is StickyRoundedRectangle rect && rect != null && !rect.IsDestroyed && rect.gameObject.activeInHierarchy) NoteBlock(view, rect, true);
+        }
+
+        private static void NoteBlock(View view, StickyRoundedRectangle rect, bool still = false)
         {
             DPhysicsRoundedRect box = rect.rr;
             if (box == null || !box.initHasBeenCalled) return;
@@ -138,7 +148,7 @@ namespace GameImprovements.Bots
             var block = new Block
             {
                 Rect = rect, Id = rect.GetInstanceID(), Middle = V(box.position), Half = half, Right = V(box.right), Round = (float)box.radius,
-                Speed = Drift(rect.GetInstanceID(), V(box.position)), Ice = rect.isIcePlatform, Boulder = boulder != null,
+                Speed = still ? Vector2.zero : Drift(rect.GetInstanceID(), V(box.position)), Ice = rect.isIcePlatform, Boulder = boulder != null,
             };
             block.Reach = half.magnitude + block.Round;
             if (block.Middle.y + block.Reach < view.Water) return;

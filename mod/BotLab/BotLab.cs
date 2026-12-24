@@ -60,7 +60,7 @@ namespace GameImprovements.BotLab
         {
             if (scene.name != "MainMenu") return;
             SceneManager.sceneLoaded -= Begin;
-            var runner = Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
+            var runner = Order("mouse", "") != "" ? new GameObject("mouse lab").AddComponent<MouseLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
             DontDestroyOnLoad(runner.gameObject);
         }
 

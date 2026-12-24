@@ -85,14 +85,18 @@ Details to remember:
 - Mjolnir and Hulk need box-shaped bodies. Circle-shaped forms aren't pulled by black holes.
 - The fire trail needs its own limit on clouds. The game's limit of 40 belongs to the smoke grenade.
 - Sudden Death starts at 120 s on all 124 levels. Platforms sink faster and faster, so Shield's return point must follow the platform.
+- Some things lose their collider while they're still on the map. `DetPhysics.IsActive` breaks on those, so use `Colliders.Active`.
+- Black holes break the picture of what they eat into bits. Anything they can eat needs a picture, even a hidden one, or the tick stops halfway.
+- An explosion's shape can be a box or a circle. The grenade's is a box.
 - A level load wipes every object and resets Time Stop. Anything we store between ticks must be cleared at the same moment (`Updater.PreLevelLoad`).
 
-### The three extras
+### The extras
 
 | Ability | The game's own system it uses |
 |---|---|
-| Web Shot | A ray like the guns, a shove like our Repulsor's but backwards, and the slime's own way of sticking to platforms |
-| Snap | The Blink Gun's own code (`ShootQuantum.BlinkObject`) on each thing it picks, so all of its timing and safe landing spots apply. The pick uses the synced dice |
+| Web Shot | The body of the grenade without its bomb, so everything that moves grenades moves the ball. Wrapping up uses the switch for slimes that aren't on the map yet (`SlimeController.suppressInput`) |
+| Infinity Stones | Synced dice for the kind, the place and the moment. What you hold is part of the position the game compares online |
+| Snap | The Blink Gun's own code (`ShootQuantum.BlinkObject`) on each thing it picks, so all of its timing and safe landing spots apply. Its button is Select, which the game sends to everybody but never uses during a round |
 | Sling Ring | The same list of movable things as the game's Teleport, minus holes, smoke and orbs. It only changes a position, so speed is kept |
 
 ## 5. How abilities work inside the game

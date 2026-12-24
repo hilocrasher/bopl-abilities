@@ -226,29 +226,38 @@ Also check:
 | Sounds right | Not checked, tests are muted | |
 | Feels fun | Only you can tell | |
 
-## Extras: Web Shot, Snap and Sling Ring
+## Extras: Web Shot, Sling Ring and the Infinity Stones
 
-You didn't ask for these three by name, so each is easy to drop: switch it off in the launcher under **Tune**, or set it to `false` in the settings file. To delete one for good, remove its line in `AbilityRegistry.cs`.
+Each of these is easy to drop: switch it off in the launcher under **Tune**, or set it to `false` in the settings file.
 
-**Web Shot** (cooldown 2s)
-
-| What should happen | Auto | You |
-|---|---|---|
-| The web sticks to a platform and pulls me there. I stick to it | Pass | |
-| It pulls an enemy right up to me from close, medium and far. Nobody dies from the web itself | Pass | |
-| It pulls grenades, mines, boulders, coils and, a little, black holes. A pulled grenade can kill me | Pass | |
-| Into the sky, into water or at my own feet: nothing happens | Pass | |
-| The platform disappears while I fly there: I turn back into a slime | Pass | |
-
-**Snap** (cooldown 14s, hold 0.8s)
+**Web Shot** (cooldown 3s)
 
 | What should happen | Auto | You |
 |---|---|---|
-| Exactly half of everything vanishes, a different half every time | Pass, 6 snaps | |
-| I and the platform I stand on always stay | Pass | |
-| Enemies, platforms, grenades, mines, missiles, arrows, holes, coils, boulders, spikes and engines can all vanish and come back. Smoke stays | Pass | |
-| An enemy who is a Rock, Shield, Hulk, hammer or bow vanishes too | Pass | |
-| Letting go early cancels it | Pass | |
+| A level shot reaches an enemy 12 away on the same platform. Aimed a bit up it reaches 20 | Pass | |
+| An enemy it hits can't move, jump or use anything for 1.6 s. Nobody dies from the web itself | Pass | |
+| Jumping again and again gets them out in half the time | Pass | |
+| It works on enemies in the middle of an ability, and everybody is normal afterwards. It slides off Rock and Shield, the Hulk tears it, and moves that the Magnet Gun can't grab either (like Dash and Gust) aren't stopped | Pass, every ability in the game | |
+| On a platform it leaves a sticky web for 6 s. Others run at a quarter of the speed and jump half as hard. I don't | Pass | |
+| The web moves along with its platform and goes away with it. An explosion burns it | Pass | |
+| It slows grenades, mines, boulders and coils. Black holes eat it, Gust and the Duplicator work on it | Pass | |
+| Into the sky or the water it's lost | Pass | |
+
+**Infinity Stones and the Snap** (hold E or Select for 0.8 s)
+
+| What should happen | Auto | You |
+|---|---|---|
+| Stones appear near platforms, never inside one, at most three at once. All six kinds turn up | Pass, 14 stones | |
+| Walking into one takes it, also as Rock, Shield, hammer or Hulk. Everybody has their own set | Pass | |
+| Dying drops all of them nearby. Revival brings me back without them. A new round starts empty | Pass | |
+| A stone moves along with its platform, and goes away after 12 s or under water | Pass | |
+| Each stone does what it says | Pass | |
+| Five stones aren't enough. With six, half of everything vanishes, a different half every time | Pass, 6 snaps | |
+| I and the platform I stand on always stay. Everything comes back | Pass | |
+| Letting go early, dying, being frozen or going into an ability cancels it | Pass | |
+| No Snap after the round is won | Pass | |
+| Looks right: gems, bar at the bottom, glove, dust | Checked in screenshots | |
+| E on a real keyboard, Select on a real controller | Not tried, tests press it inside the game | |
 
 **Sling Ring** (cooldown 7s, open for 5s)
 
@@ -279,7 +288,7 @@ You didn't ask for these three by name, so each is easy to drop: switch it off i
 
 ## Every ability
 
-Tested with all nine.
+Tested with all eight.
 
 | What should happen | Auto | You |
 |---|---|---|

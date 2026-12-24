@@ -23,7 +23,7 @@ export interface Setting {
 export type Changes = Record<string, Record<string, Record<string, string>>>;
 
 /** Sections that belong to one computer or person. They never go into a friend code. */
-const personalSections: Record<string, string[]> = { "boplabilities.cfg": ["Mac", "Test arena"] };
+const personalSections: Record<string, string[]> = { "boplabilities.cfg": ["Mac", "Controls", "Test arena"] };
 const personalTypes = /KeyCode|KeyboardShortcut|(^|\.)Key$/;
 const looksLikePath = /^(["']?)([a-z]:[\\/]|\\\\|\/|~\/|file:)/i;
 

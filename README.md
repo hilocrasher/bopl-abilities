@@ -1,6 +1,6 @@
 # BoplLauncher and BoplAbilities
 
-Nine Avengers-inspired abilities for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game.
+Eight Avengers-inspired abilities and six Infinity Stones for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game.
 
 Everyone needs their own copy of Bopl Battle on Steam.
 
@@ -36,11 +36,25 @@ On a Mac you also need Windows Steam in [Sikarugir](https://github.com/Sikarugir
 | Hawkeye's Bow | Explosive, Fire and Gravity arrows, one after the other |
 | Mjolnir | Hover as the hammer, get struck by lightning, and fire it |
 | Hulk Smash | Get huge and smash everyone you touch for 5 seconds |
-| Web Shot | Zip to a platform, or pull players and loose things to you |
-| Snap | Half of everything vanishes for a few seconds. You and your platform are safe |
+| Web Shot | A ball of web. Wraps up whoever it hits, or leaves a sticky web on a platform |
 | Sling Ring | Two linked portals. Players, grenades and arrows go through |
 
-Press **Tune** in the launcher to switch abilities off or change their numbers. Send friends a new code afterwards, because everyone needs the same settings.
+## The Infinity Stones
+
+Stones appear around the map during every round. Touch one to take it. Everyone collects their own set, and dying drops everything you had.
+
+| Stone | While you have it |
+|---|---|
+| Space (blue) | You run faster |
+| Mind (yellow) | You see where the next stone will appear |
+| Reality (red) | You fall slower |
+| Power (purple) | You jump higher |
+| Time (green) | Your abilities recharge faster |
+| Soul (orange) | You grab stones from further away |
+
+With all six, hold **E** (Select on a controller) for a moment to **snap**. Half of everything vanishes for a few seconds, but you and your platform are safe. It uses up your stones. The bar at the bottom shows who has what.
+
+Press **Tune** in the launcher to switch abilities or the stones off or change their numbers. Send friends a new code afterwards, because everyone needs the same settings.
 
 To practice, switch on **Test arena** under **Tune**, start a local match alone, and press **T**.
 

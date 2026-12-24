@@ -22,6 +22,12 @@ test("folders and hotkeys count as personal in any mod", () => {
   assert.ok(!isPersonal("other.cfg", { ...s, value: "3 / 4" }));
 });
 
+test("my Snap key stays mine: it's not in a code, and a friend's code doesn't change it", () => {
+  const mine = `${settingsFile("5")}\n[Controls]\n\n# Setting type: Key\n# Default value: E\nSnapKey = Q\n`;
+  assert.deepEqual(changesIn(file, mine), { Repulsor: { Cooldown: "5" } });
+  assert.match(withChanges(file, mine, { Repulsor: { Cooldown: "7" } }), /SnapKey = Q/);
+});
+
 test("applying changes sets them, puts the rest back to default, and keeps personal settings", () => {
   const before = settingsFile("9").replace("Range = 22", "Range = 40").replace("Enabled = false", "Enabled = true");
   const after = withChanges(file, before, { Repulsor: { Range: "30" } });

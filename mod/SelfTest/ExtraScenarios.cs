@@ -59,7 +59,9 @@ namespace BoplAbilities.SelfTest
                 while (Count<Wrapped>() > 0 && left < 300) { if (fight == 1) Jump = left % 8 < 4; if (Vec2.Distance(Place, at) > (Fix)0.3) break; left++; yield return 1; }
                 Jump = false; Check(fight == 0 ? left > 90 : left is > 30 and < 75, $"wrapped up I can't move for {left} ticks{(fight == 0 ? "" : " when I struggle")}"); Vec2 freed = Place; yield return 25; Check(Place.x - freed.x > (Fix)2L, "and then I walk again"); Walk = 0;
             }
-            yield return Stage(Left, Right); TestArena.Do(() => { Wrapped.Up(Form(Me)!, Fix.One); StoneRound.Current!.GiveAll(Me); }); Button = 1; Select = true; yield return 60; Check(IsSlime(Me) && StoneRound.Current!.HandOf(Me.Id)!.Charge == 0L, "no abilities and no snap while wrapped"); Button = 0; Select = false; yield return 90;
+            yield return Stage(Left, Right); TestArena.Do(() => { Wrapped.Up(Form(Me)!, Fix.One); StoneRound.Current?.GiveAll(Me); }); Button = 1; Select = true; yield return 60; Check(IsSlime(Me) && (StoneRound.Current == null || StoneRound.Current.HandOf(Me.Id)!.Charge == 0L), "no abilities and no snap while wrapped"); Button = 0; Select = false; yield return 90;
+            yield return Stage(Left, Right, Abilities.Hulk.Name); Dummy.UseAbility(); yield return 45; bool huge = !IsSlime(Foe); yield return Press(At(1, 0.12)); yield return WaitFor(() => Count<WebBall>() > 0, 30); yield return WaitFor(() => Count<WebBall>() == 0, 90); yield return 3;
+            Check(huge && !IsSlime(Foe) && Foe.IsAlive && Count<Wrapped>() == 0 && Count<WebPatch>() == 0, "the Hulk tears it and stays the Hulk"); yield return 330;
         }
 
         internal static IEnumerator WebFloor()

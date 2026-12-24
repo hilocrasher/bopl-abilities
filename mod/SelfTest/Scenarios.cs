@@ -354,7 +354,7 @@ namespace BoplAbilities.SelfTest
                 Scenes.LoadLevel(99);
                 yield return 1;
                 for (int i = 0; i < 600 && Updater.SimTimeSinceLevelLoaded < (Fix)4L; i++) yield return 1;
-                Speed = run == 0 ? 2 : 7; // different frame rates must not matter
+                Speed = run == 0 ? 5 : 11; // different frame rates must not matter
                 Updater.InitSeed(1234);
                 var sums = runs[run] = new List<ulong>(); var text = states[run] = new List<string>();
                 IEnumerator play = SyncPlay();

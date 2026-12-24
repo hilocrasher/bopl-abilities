@@ -14,7 +14,7 @@ const manifest = {
   name: "BoplAbilities",
   version_number: version,
   website_url: "",
-  description: "Nine Avengers-inspired abilities.",
+  description: "Eight Avengers-inspired abilities, and six Infinity Stones to collect.",
   dependencies: ["BepInEx-BepInExPack-5.4.2100"],
 };
 const settings = await readFile(path.join(release, "boplabilities.cfg"), "utf8");

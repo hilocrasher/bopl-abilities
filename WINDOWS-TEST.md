@@ -24,6 +24,8 @@ Takes about 10 minutes. You need your own Steam copy of Bopl Battle, with Steam 
 - [ ] Keyboard, mouse and controller all work
 - [ ] The new icons are at the end of the ability picker
 - [ ] In a local match, each of them works
+- [ ] Infinity Stones appear during a round. With all six, holding **E** snaps (**Select** or **Back** on a controller)
+- [ ] Escape still opens the pause menu
 - [ ] Public matchmaking says modded games can't join, and inviting a friend still opens a lobby
 
 Press **Log**, then **Copy**, and send it back with anything that looked wrong.

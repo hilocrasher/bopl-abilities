@@ -102,7 +102,7 @@ namespace BoplAbilities.SelfTest
             Pin = pin;
             Dummy.Holding = false;
             Spawner.ClearAll();
-            StoneRound.Quiet = true; TestArena.Do(() => StoneRound.Current!.Clear());
+            StoneRound.Quiet = true; TestArena.Do(() => StoneRound.Current?.Clear());
             NamedSprite ability = GameAssets.Ability(foeAbility);
             for (int i = 0; i < Foe.Abilities.Count; i++) { Foe.Abilities[i] = ability.associatedGameObject; Foe.AbilityIcons[i] = ability.sprite; }
             Take(MyAbility);

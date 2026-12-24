@@ -13,7 +13,7 @@ namespace AbilityWorkshop.Shop
     /// </summary>
     internal sealed class Wallet
     {
-        internal const int ForWinning = 3, ForLosing = 2, MostSaved = 12;
+        internal const int ForWinning = 3, ForLosing = 2, MostSaved = 8;
 
         private static readonly Dictionary<int, Wallet> all = new Dictionary<int, Wallet>();
         private static bool read;

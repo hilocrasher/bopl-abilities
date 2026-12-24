@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using AbilityWorkshop.Core;
+using AbilityWorkshop.Online;
 using AbilityWorkshop.Play;
+using AbilityWorkshop.Screens;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -30,7 +32,11 @@ namespace AbilityWorkshop
             Options.Load(Config);
             var harmony = new Harmony(Id);
             harmony.PatchAll(typeof(FriendsOnly));
+            if (!Options.Enabled) { Logger.LogInfo($"{Name} {Version} is switched off"); return; }
+            Round.Choices = player => GameLobby.isOnlineGame ? Match.Choices(player) : Seats.IsBot(player) ? BotParts.Spend(player) : Seats.Wallet(player).Active;
             Round.Install(harmony);
+            Match.Install(harmony);
+            Pages.Install(harmony);
             Logger.LogInfo($"{Name} {Version} loaded");
         }
 

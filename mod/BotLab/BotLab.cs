@@ -7,6 +7,7 @@ using System.Text;
 using BepInEx;
 using BoplFixedMath;
 using GameImprovements.Bots;
+using GameImprovements.Core;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -163,10 +164,13 @@ namespace GameImprovements.BotLab
         [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
         private static class AfterTick
         {
+            private static bool stumbled;
+
             private static void Postfix()
             {
                 if (self == null || !self.begun || !self.running) return;
-                self.Watch();
+                try { self.Watch(); }
+                catch (IndexOutOfRangeException e) { if (!stumbled) { stumbled = true; BotLab.Say("the lab's own counter stumbled: " + e.StackTrace.Split('\n')[0]); } }
                 if (self.ticks % 7 == 0 && BotLab.Order("paints", "") != "") Paints();
             }
 
@@ -259,10 +263,21 @@ namespace GameImprovements.BotLab
             if (GameSessionHandler.HasGameEnded() && after >= int.Parse(BotLab.Order("after", "0")) || ticks > 60 * 100) { after = 0; RoundOver(); }
         }
 
-        private readonly List<float> filmFrames = new List<float>(), playFrames = new List<float>();
+        private readonly List<float> filmFrames = new List<float>(), playFrames = new List<float>(), offFrames = new List<float>();
         private float overAt = -1f, filmFrom;
         private bool filmed;
         private int filmPicture;
+
+        private void Rates()
+        {
+            foreach (var (name, list) in new[] { ("playing", playFrames), ("playing without recording", offFrames), ("film", filmFrames) })
+            {
+                list.Sort();
+                if (list.Count > 20) BotLab.Say($"{name}: {list.Count} pictures, half under {list[list.Count / 2]:0.0} ms, 99 of 100 under {list[list.Count * 99 / 100]:0.0} ms, worst {list[list.Count - 1]:0.0} ms, average {list.Average():0.0} ms");
+            }
+        }
+
+        private int swapAt;
 
         /// <summary>The game at its own speed, on through the final kill replay until the score screen is there.</summary>
         private void Film()
@@ -270,7 +285,16 @@ namespace GameImprovements.BotLab
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = int.Parse(BotLab.Order("rate", "60"));
             float now = Time.unscaledTime;
-            if (!GameSessionHandler.HasGameEnded()) { overAt = -1f; filmed = false; filmPicture = 0; if (ticks > 200) playFrames.Add(Time.unscaledDeltaTime * 1000f); if (ticks > 6000) RoundOver(); return; }
+            if (BotLab.Order("swap", "") != "" && ticks > 200 && ticks >= swapAt)
+            {
+                // Recording goes on and off every five seconds in the same place; the first half second after a change doesn't count.
+                if (ticks > 3300) { Rates(); BotLab.Finish(); return; }
+                if (swapAt > 0) AccessTools.Property(typeof(Options), nameof(Options.Again)).SetValue(null, !Options.Again);
+                swapAt = ticks + 300;
+            }
+            if (ticks > 200 && Time.unscaledDeltaTime > 0.06f) BotLab.Say($"  hitch {Time.unscaledDeltaTime * 1000f:0} ms at tick {ticks}, {(Options.Again ? "recording" : "not recording")}, tidied {GC.CollectionCount(0)} times, focus {Application.isFocused}");
+            if (BotLab.Order("swap", "") != "" && swapAt - ticks > 270) return;
+            if (!GameSessionHandler.HasGameEnded()) { overAt = -1f; filmed = false; filmPicture = 0; if (ticks > 200) (Options.Again ? playFrames : offFrames).Add(Time.unscaledDeltaTime * 1000f); if (ticks > 6000) RoundOver(); return; }
             if (overAt < 0f) BotLab.Say($"  scene {SceneManager.GetSceneAt(0).name} {SceneManager.GetSceneAt(0).buildIndex - 6}");
             if (shotEvery > 0 && !filmed && BotLab.Order("live", "") != "" && filmPicture++ % 3 == 0 && filmPicture < 22) ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"r{played + 1}-{shots++:000}-live.png"));
             if (overAt < 0f) { overAt = now; BotLab.Say($"round {played + 1} over, tick {ticks}, level {GameSession.CurrentLevel()}"); }
@@ -290,13 +314,10 @@ namespace GameImprovements.BotLab
             if (now - overAt < (filmed ? 4.6f : 3f)) return;
             if (!filmed) BotLab.Say($"  no film: {Extras.FinalKill.State}");
             overAt = -1f;
+            BotLab.Say($"  {Looks.Grown.State}");
             if (played + 1 >= wanted)
             {
-                foreach (var (name, list) in new[] { ("playing", playFrames), ("film", filmFrames) })
-                {
-                    list.Sort();
-                    if (list.Count > 20) BotLab.Say($"{name}: {list.Count} pictures, half under {list[list.Count / 2]:0.0} ms, 99 of 100 under {list[list.Count * 99 / 100]:0.0} ms, worst {list[list.Count - 1]:0.0} ms, average {list.Average():0.0} ms");
-                }
+                Rates();
                 BotLab.Say($"films shown {Extras.FinalKill.Shown}, graphics memory {SystemInfo.graphicsMemorySize} MB, screen {Screen.width}x{Screen.height}");
             }
             RoundOver();

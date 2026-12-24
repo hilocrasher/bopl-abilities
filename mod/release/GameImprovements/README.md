@@ -4,7 +4,8 @@ Makes Bopl Battle nicer to play, with a mouse and alone.
 
 - **Bots:** Start a local match and press **add bot** in an empty spot. Press the word on the bot (easy, normal, hard) to change how good it is. Bots see what you see, take a moment to react, miss sometimes, and use every ability. They never join online matches.
 - **Mouse:** Shots go through your cursor, a dotted line shows where they will land, and the crosshair is easy to see. **G** switches to a crosshair that stays with your slime, like the stick of a controller, and back.
-- **Graphics:** Full-size pictures, smooth edges, glow, soft shadows and richer colors.
+- **Final kill replay:** Every round ends with its last hit again, in slow motion and close up. Jump skips it.
+- **Graphics:** Full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
 - **Extras:** Your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
 
 Every part can be switched off in `BepInEx/config/gameimprovements.cfg`, or in BoplLauncher under Settings.

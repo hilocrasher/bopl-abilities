@@ -109,7 +109,7 @@ namespace GameImprovements.BotLab
                     if (what == "early" && into > 0.2f && !pressed) { pressed = true; Key(true); yield return new WaitForSeconds(0.1f); Key(false); }
                     if (what == "skip" && into > 1f && !pressed) { pressed = true; Key(true); yield return new WaitForSeconds(0.1f); Key(false); }
                     if (what == "menu" && into > 1f && !pressed) { pressed = true; me.ignoreAllInputs = true; }
-                    if (what == "leave" && into > 1f && !pressed) { pressed = true; GameSessionHandler.InstantlyLoadAbilitySelectScene(); }
+                    if (what == "leave" && (into > 1f || (from < 0f && t > 1.7f)) && !pressed) { pressed = true; GameSessionHandler.InstantlyLoadAbilitySelectScene(); }
                     if (what != "leave" && into > 1.6f && into < 1.63f) ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"film-{what}.png"));
                     if (WinnerTriangleCanvas.HasBeenSpawned && WinnerTriangleCanvas.instance.gameObject.activeInHierarchy) scoreSeen = true;
                     yield return null;

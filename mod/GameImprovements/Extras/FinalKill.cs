@@ -358,8 +358,8 @@ namespace GameImprovements.Extras
             RenderTexture filmA = sharp || a.Film == null ? nearA!.Film : a.Film, filmB = sharp || b.Film == null ? nearB!.Film : b.Film;
             Show(back, Mixed(filmA, filmB), partA, view);
             Show(front, Mixed(filmB, filmA), partB, view);
-            bool gap = b.At - a.At > 0.045f; // the game stopped for a moment here: no double pictures
-            front.color = new Color(1f, 1f, 1f, gap ? Mathf.Round(mix) : Mathf.Clamp01((mix - 0.5f) * 1.6f + 0.5f));
+            bool gap = b.At - a.At > 0.045f; // the game stopped for a moment here: no double pictures. Otherwise a short change, since a long one looks like seeing double
+            front.color = new Color(1f, 1f, 1f, gap ? Mathf.Round(mix) : Mathf.Clamp01((mix - 0.5f) * 3.6f + 0.5f));
 
             while (nextSound < heard.Count && heard[nextSound].at <= clock) Say(heard[nextSound++].name, Mathf.Lerp(0.55f, 1f, Speed(clock)));
 

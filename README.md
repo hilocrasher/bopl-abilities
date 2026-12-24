@@ -3,7 +3,7 @@
 Two mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
 
 - **BoplAbilities:** eight Avengers-inspired abilities and six Infinity Stones.
-- **Game Improvements:** bots that play like people, easier mouse aiming, and nicer graphics.
+- **Game Improvements:** bots that play like people, easier mouse aiming, a final kill replay, and nicer graphics.
 
 Everyone needs their own copy of Bopl Battle on Steam.
 
@@ -65,7 +65,8 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 
 - **Bots:** start a local match and press **add bot** in an empty spot. Press the word on the bot to change how good it is. Bots see what you see, take a moment to react, miss sometimes, and use every ability. They never join online matches.
 - **Mouse:** shots go through your cursor, a dotted line shows where they will go, and the crosshair is easy to see. **G** switches to a crosshair that stays with your slime, like the stick of a controller, and back.
-- **Graphics:** full-size pictures, smooth edges, glow, soft shadows and richer colors.
+- **Final kill replay:** every round ends with its last hit again, in slow motion and close up. Jump skips it.
+- **Graphics:** full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
 - **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
 
 It changes nothing about the rules of a match, so everyone can set it up the way they like. Press **Tune** next to it in the launcher to switch any part off.

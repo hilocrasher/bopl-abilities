@@ -32,7 +32,9 @@ namespace GameImprovements.Bots
         {
             var path = new Vector2[Steps];
             Vector2 at = threat.At, speed = threat.Speed;
-            float dt = TicksPerStep / 60f, room = 0f;
+            // Boulders and rocks are thick and heavy, everything else that bounces is small.
+            bool heavy = threat.What == "Boulder" || threat.What == "Rock";
+            float dt = TicksPerStep / 60f, room = 0f, thick = heavy ? threat.Size : 0.5f, back = threat.What == "Boulder" ? 1.3f : 1.6f, keep = threat.What == "Boulder" ? 0.7f : 0.93f;
             for (int i = 0; i < Steps; i++)
             {
                 path[i] = at;
@@ -40,18 +42,20 @@ namespace GameImprovements.Bots
                 speed.y -= threat.Fall * dt;
                 Vector2 next = at + speed * dt;
                 room -= speed.magnitude * dt;
-                if (room > 0.6f) { at = next; continue; }
+                if (room > thick + 0.1f) { at = next; continue; }
                 View.NearestBlock(next, out room);
-                for (int b = 0; room <= 0.5f && b < View.Blocks.Count; b++)
+                for (int b = 0; room <= thick && b < View.Blocks.Count; b++)
                 {
-                    if (View.Blocks[b].Distance(next) > 0.5f || View.Blocks[b].Distance(at) < 0.3f) continue;
+                    if (View.Blocks[b].Id == threat.Id || View.Blocks[b].Distance(next) > thick || !heavy && View.Blocks[b].Distance(at) < 0.3f) continue;
                     if (!threat.Bounces) { speed = Vector2.zero; threat.Fall = 0f; next = at; break; }
                     Vector2 n = View.Blocks[b].Normal(at);
-                    speed = (speed - 1.6f * Vector2.Dot(speed, n) * n) * 0.93f;
+                    float into = Vector2.Dot(speed, n);
+                    if (heavy && into >= 0f) continue; // already on its way out
+                    speed = (speed - back * into * n) * keep;
                     next = at;
                     break;
                 }
-                if (room <= 0.5f) room = 0f;
+                if (room <= thick) room = 0f;
                 at = next;
             }
             return path;

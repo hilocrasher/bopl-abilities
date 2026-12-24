@@ -88,7 +88,8 @@ namespace GameImprovements.Bots
                     if (!Me.Me.Transformed) { Me.Hands.Ability(Slot, false); return false; }
                     PointAt();
                     Drive?.Invoke(time);
-                    bool done = time >= HoldMin && (LetGo != null ? LetGo() : Lined);
+                    bool scared = Me.Fear > 0.75f && time > 6 && LetGo != null; // then it lets go early
+                    bool done = (time >= HoldMin || scared) && (LetGo != null ? LetGo() : Lined);
                     if (Shot != null && done | time >= HoldMax && Skills.Boom(this) < 7.5f)
                     {
                         if (time < HoldMax && time < 240) return true;

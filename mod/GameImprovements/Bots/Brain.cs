@@ -118,6 +118,7 @@ namespace GameImprovements.Bots
                 Follow();
             }
             else if (Using!.Drive == null) Hands.Walk(Me.Ground ? 0 : Home(), Vector2.up, Me.Ground);
+            if (!moves && alive % 3 == 0) planRisk = Exposed();
             wasGround = Me.Ground;
             if (Using == null) Gaze();
             Hands.Apply();
@@ -299,6 +300,14 @@ namespace GameImprovements.Bots
             return 1f - safe;
         }
 
+        /// <summary>Busy with an ability it still keeps an eye out: how likely is it to be hit if it just stays like this?</summary>
+        private float Exposed()
+        {
+            float worst = 0f;
+            for (int t = 0; t <= 33; t += 3) worst = Mathf.Max(worst, RiskAt(Me.Ground ? Me.At : Me.At + Me.Speed * (t / 60f), 0.76f * Me.Size, t));
+            return worst;
+        }
+
         private readonly List<int> worries = new List<int>();
 
         /// <summary>Which of the dangerous things on screen this bot has noticed and has to care about.</summary>
@@ -310,6 +319,7 @@ namespace GameImprovements.Bots
                 ref Threat threat = ref guess[i];
                 if (threat.Owner == Player.Id && (threat.SparesOwner || Me.Transformed)) continue;
                 if (threat.What == "Mouth" && (SameTeam(threat.Owner) || threat.Scale - Me.Size < 0.6f)) continue;
+                if (threat.What == "Boulder" && threat.Id == Me.BlockId) continue; // standing on it
                 if (Notices(i)) worries.Add(i);
             }
         }

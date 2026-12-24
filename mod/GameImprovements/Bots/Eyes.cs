@@ -153,6 +153,11 @@ namespace GameImprovements.Bots
             block.Reach = half.magnitude + block.Round;
             if (block.Middle.y + block.Reach < view.Water) return;
             view.Blocks.Add(block);
+            if (boulder == null || still) return;
+            // A thrown boulder squashes whoever stands in its way.
+            Vector2 speed = V(box.velocity);
+            if (speed.sqrMagnitude > 49f)
+                view.Threats.Add(new Threat { Id = block.Id, Kind = Danger.Ball, What = "Boulder", At = block.Middle, Speed = speed, Size = Mathf.Max(half.x, half.y) + block.Round - 0.3f, Fall = Fall(1f), Bounces = true, Until = 1.5f, Owner = -1, Weight = 0.9f });
         }
 
         private static void NoteSlime(View view, SlimeController slime)
@@ -278,6 +283,7 @@ namespace GameImprovements.Bots
             view.Threats.Add(threat);
         }
 
+        private static float Fall(float scale) => -(float)DetPhysics.Get().gravityAccel * scale;
         internal static float Fall(BoplBody body) => -(float)(DetPhysics.Get().gravityAccel * body.gravityScale);
         internal static Vector2 V(Vec2 v) => new Vector2((float)v.x, (float)v.y);
         internal static string Plain(string name) { int at = name.IndexOf("(Clone)", StringComparison.Ordinal); return at < 0 ? name : name.Substring(0, at); }

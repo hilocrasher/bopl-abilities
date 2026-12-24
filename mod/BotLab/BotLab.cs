@@ -67,6 +67,8 @@ namespace GameImprovements.BotLab
         internal static void Finish()
         {
             foreach (string line in Extras.Feed.Told) Say("feed " + line);
+            CharacterSelectHandler_online.CheckForMods();
+            Say("public matchmaking " + (CharacterSelectHandler_online.hasMods ? "stays off" : "IS ON"));
             Rounds.Report();
             Say($"DONE game errors {errors}");
             Application.Quit();

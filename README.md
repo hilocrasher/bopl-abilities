@@ -1,6 +1,9 @@
-# BoplLauncher and BoplAbilities
+# BoplLauncher, BoplAbilities and Game Improvements
 
-Eight Avengers-inspired abilities and six Infinity Stones for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game.
+Two mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
+
+- **BoplAbilities:** eight Avengers-inspired abilities and six Infinity Stones.
+- **Game Improvements:** bots that play like people, easier mouse aiming, and nicer graphics.
 
 Everyone needs their own copy of Bopl Battle on Steam.
 
@@ -10,7 +13,7 @@ Everyone needs their own copy of Bopl Battle on Steam.
 2. Press **Paste friend code**. It sets up the same mods and settings your friend has.
 3. Press the slime.
 
-The launcher updates itself and BoplAbilities when you open it, so everyone who just opened it has the same version. Other mods only update when you press **Update**.
+The launcher updates itself and these two mods when you open it, so everyone who just opened it has the same version. Other mods only update when you press **Update**.
 
 Then invite each other from the game's online menu. Everyone presses the slime **before** accepting an invite, because starting the game from Steam always gives the normal game without mods.
 
@@ -58,14 +61,23 @@ Press **Tune** in the launcher to switch abilities or the stones off or change t
 
 To practice, switch on **Test arena** under **Tune**, start a local match alone, and press **T**.
 
+## Game Improvements
+
+- **Bots:** start a local match and press **add bot** in an empty spot. Press the word on the bot to change how good it is. Bots see what you see, take a moment to react, miss sometimes, and use every ability. They never join online matches.
+- **Mouse:** shots go through your cursor, a dotted line shows where they will go, and the crosshair is easy to see. **F6** switches to a crosshair that stays with your slime, like the stick of a controller.
+- **Graphics:** full-size pictures, smooth edges, glow, soft shadows and richer colors.
+- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom.
+
+It changes nothing about the rules of a match, so everyone can set it up the way they like. Press **Tune** next to it in the launcher to switch any part off.
+
 ## For developers
 
-- `mod/`: the BepInEx 5 plugin. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities`. It needs the game's own files, so it can't be built on GitHub.
+- `mod/`: the BepInEx 5 plugins, and `BotLab`, which plays test matches by itself and never ships. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities` and `mod/GameImprovements`. They need the game's own files, so they can't be built on GitHub.
 - `launcher/`: the Electron app. `npm ci`, `npx install-electron`, then `npm start`. Tests: `npm test` and `npm run test:app`.
 - `art/`: every drawing, as code.
 - [INTERACTIONS.md](INTERACTIONS.md): how the game's systems work and what each ability does with them.
 
-To release: if the mod changed, build it and run `npm run pack:mod` in `launcher/`. Then raise the version in `launcher/package.json`, commit, and push a tag with that version, like `v0.4.1`. Everyone's launcher installs a release by itself, so test it first.
+To release: if a mod changed, build both and run `npm run pack:mod` in `launcher/`. Then raise the version in `launcher/package.json`, commit, and push a tag with that version, like `v0.4.1`. Everyone's launcher installs a release by itself, so test it first.
 
 Never commit the game's own files.
 

@@ -9,12 +9,14 @@ icon: assets/icon.png
 electronLanguages: [en]
 files:
   - out/**
-  - "!out/BoplAbilities.zip"
+  - "!out/*.zip"
   - package.json
   - THIRD-PARTY.txt
 extraResources:
   - from: out/BoplAbilities.zip
     to: BoplAbilities.zip
+  - from: out/GameImprovements.zip
+    to: GameImprovements.zip
 mac:
   category: public.app-category.games
   # "-" signs the app only for itself. Without it, Apple Silicon Macs call it damaged.

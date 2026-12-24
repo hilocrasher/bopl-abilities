@@ -240,7 +240,7 @@ async function openLog() {
   const fill = async () => {
     const text = await ask<string>("log"), atEnd = box.scrollTop + box.clientHeight > box.scrollHeight - 40;
     box.replaceChildren(...(text.trim() ? text.trimEnd().split(/\r?\n/).map(line => {
-      const kind = /^\[(Fatal|Error)/.test(line) ? "error" : /^\[Warning/.test(line) ? "warn" : /BoplAbilities .* loaded|startup complete/.test(line) ? "good" : "";
+      const kind = /^\[(Fatal|Error)/.test(line) ? "error" : /^\[Warning/.test(line) ? "warn" : /(BoplAbilities|GameImprovements) .* loaded|startup complete/.test(line) ? "good" : "";
       return el("div", { className: kind }, line || " ");
     }) : ["Nothing here yet. The log appears after you press Play modded."]));
     if (atEnd) box.scrollTop = box.scrollHeight;

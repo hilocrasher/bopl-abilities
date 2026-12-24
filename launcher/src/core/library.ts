@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { sha256, writeSafely } from "./files.ts";
-import { type Mod, openPackage, OUR_MOD, type Package } from "./mods.ts";
+import { type Mod, openPackage, type Package } from "./mods.ts";
 import { Problem } from "./problem.ts";
 import type { Releases } from "./releases.ts";
 import type { Thunderstore } from "./thunderstore.ts";
@@ -46,8 +46,8 @@ export class Library {
     if (mod.source === "file") throw new Problem(`You don't have ${mod.id}`, "Ask your friend for the zip, then add it with Add a mod.");
     let url: string, checksum: string | undefined;
     if (mod.source === "ours") {
-      const asset = (await this.releases.abilities()).get(mod.version);
-      if (!asset) throw new Problem(`${OUR_MOD} ${mod.version} can't be downloaded`, "Update the launcher, or ask your friend to update theirs and send a new code.");
+      const asset = (await this.releases.mods()).get(mod.id)?.get(mod.version);
+      if (!asset) throw new Problem(`${mod.id} ${mod.version} can't be downloaded`, "Update the launcher, or ask your friend to update theirs and send a new code.");
       ({ url, sha256: checksum } = asset);
     } else url = await this.store.address(mod.id, mod.version);
     const bytes = await download(this.fetch, url, MAX_MOD, progress);

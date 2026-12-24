@@ -1,3 +1,4 @@
+import { OUR_MODS } from "./mods.ts";
 import { downloadJson, type Fetch, isNewer } from "./web.ts";
 
 /** "owner/name" of the GitHub repo, filled in when the app is built. Empty until there is one. */
@@ -9,7 +10,7 @@ interface RawRelease { tag_name: string; draft: boolean; prerelease: boolean; as
 
 export const installerName = { windows: "BoplLauncher-Setup.exe", mac: "BoplLauncher.dmg" } as const;
 
-/** Our own GitHub releases: the launcher, and every published version of BoplAbilities. */
+/** Our own GitHub releases: the launcher, and every published version of our mods. */
 export class Releases {
   private readonly fetch: Fetch;
   private readonly repo: string;
@@ -43,13 +44,14 @@ export class Releases {
     return undefined;
   }
 
-  /** Every published BoplAbilities, by version. */
-  async abilities(): Promise<Map<string, Asset>> {
-    const found = new Map<string, Asset>();
+  /** Every published version of our mods: mod -> version -> download. */
+  async mods(): Promise<Map<string, Map<string, Asset>>> {
+    const found = new Map(OUR_MODS.map(id => [id, new Map<string, Asset>()]));
     for (const release of await this.list()) {
       for (const { name } of release.assets) {
-        const version = /^BoplAbilities-(\d+\.\d+\.\d+)\.zip$/.exec(name)?.[1], asset = version && this.asset(release, name);
-        if (asset && !found.has(version)) found.set(version, asset);
+        const [, id, version] = /^([A-Za-z]+)-(\d+\.\d+\.\d+)\.zip$/.exec(name) ?? [], versions = id && found.get(id);
+        const asset = versions && !versions.has(version!) && this.asset(release, name);
+        if (asset) versions.set(version!, asset);
       }
     }
     return found;

@@ -1,0 +1,14 @@
+# Game Improvements
+
+Makes Bopl Battle nicer to play, with a mouse and alone.
+
+- **Bots:** Start a local match and press **add bot** in an empty spot. Press the word on the bot (easy, normal, hard) to change how good it is. Bots see what you see, take a moment to react, miss sometimes, and use every ability. They never join online matches.
+- **Mouse:** Shots go through your cursor, a dotted line shows where they will land, and the crosshair is easy to see. **F6** switches to a crosshair that stays with your slime, like the stick of a controller.
+- **Graphics:** Full-size pictures, smooth edges, glow, soft shadows and richer colors.
+- **Extras:** Your abilities, color and keys are still there after a restart, and a small list shows who got whom.
+
+Every part can be switched off in `BepInEx/config/gameimprovements.cfg`, or in BoplLauncher under Settings.
+
+It changes nothing about the rules of a match, so it doesn't matter if your friends have it too. Public matchmaking stays off while mods are on.
+
+A fan project. Not made or endorsed by the makers of Bopl Battle.

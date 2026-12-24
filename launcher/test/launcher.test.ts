@@ -211,7 +211,7 @@ test("a new launcher brings a new BoplAbilities, and its new defaults", async t 
   await w.launcher.play(true);
   const newer = path.join(w.dir, "BoplAbilities-0.4.0.zip"), data = path.join(w.dir, "launcher data 1");
   await writeFile(newer, modZip("BoplAbilities", "0.4.0", { "config/boplabilities.cfg": settingsFile("4", "4") }));
-  const launcher = await w.another({ data, bundled: newer });
+  const launcher = await w.another({ data, bundled: [newer] });
   await launcher.checkUpdates();
   assert.deepEqual((await launcher.view()).updates.mods, [{ id: "BoplAbilities", to: "0.4.0" }]);
   await launcher.updateMods();
@@ -365,4 +365,51 @@ test("Play waits a moment for a new mod, but not for slow internet, and other mo
   assert.equal(await slow.read(DLL), "BoplAbilities 0.3.0");
   await late;
   assert.equal((await slow.launcher.view()).mods[0]!.version, "0.5.0", "ready for the next time");
+});
+
+const extra = async (w: { dir: string }, version = "0.1.0") => {
+  const file = path.join(w.dir, `GameImprovements-${version}.zip`);
+  await writeFile(file, modZip("GameImprovements", version, { "config/gameimprovements.cfg": "[Mouse]\n\n# Setting type: Boolean\n# Default value: true\nGuide = true\n" }));
+  return file;
+};
+
+test("a launcher with a second mod gives it to everyone who has ours, exactly once", async t => {
+  const w = await world(t), data = path.join(w.dir, "launcher data 1"), first = path.join(w.dir, "BoplAbilities-0.3.0.zip");
+  await w.launcher.newProfile("Without ours");
+  await w.launcher.removeMod("BoplAbilities");
+  const bundled = [first, await extra(w)];
+  const updated = await w.another({ data, bundled });
+  assert.deepEqual((await updated.view()).mods.map(m => m.id), [], "a profile without our mods stays as it is");
+  await updated.selectProfile("main");
+  assert.deepEqual((await updated.view()).mods.map(m => `${m.name} ${m.version} ${m.on} ${m.settings}`), ["BoplAbilities 0.3.0 true boplabilities.cfg", "GameImprovements 0.1.0 true gameimprovements.cfg"]);
+  await updated.play(true);
+  assert.equal(await w.read("BepInEx/plugins/GameImprovements/GameImprovements.dll"), "GameImprovements 0.1.0");
+  assert.equal(await w.read(DLL), "BoplAbilities 0.3.0");
+  await updated.removeMod("GameImprovements");
+  const again = await w.another({ data, bundled });
+  assert.deepEqual((await again.view()).mods.map(m => m.id), ["BoplAbilities"], "who removes it keeps it removed");
+});
+
+test("a new launcher starts with both mods, and both update by themselves", async t => {
+  const w = await world(t, { repo: "someone/bopl" });
+  const fresh = await w.another({ bundled: [path.join(w.dir, "BoplAbilities-0.3.0.zip"), await extra(w)] });
+  const at = "https://github.com/someone/bopl/releases/download/v0.7.0/", zips = { BoplAbilities: modZip("BoplAbilities", "0.7.0"), GameImprovements: modZip("GameImprovements", "0.2.0") };
+  const assets = [["BoplAbilities-0.7.0.zip", zips.BoplAbilities], ["GameImprovements-0.2.0.zip", zips.GameImprovements]] as const;
+  w.pages.set("https://api.github.com/repos/someone/bopl/releases?per_page=100", JSON.stringify([{ tag_name: "v0.7.0", draft: false, prerelease: false, assets: assets.map(([name, zip]) => ({ name, browser_download_url: at + name, digest: `sha256:${sha256(zip)}` })) }]));
+  for (const [name, zip] of assets) w.pages.set(at + name, zip);
+  await fresh.autoUpdate();
+  assert.deepEqual((await fresh.view()).mods.map(m => `${m.id} ${m.version}`), ["BoplAbilities 0.7.0", "GameImprovements 0.2.0"]);
+});
+
+test("how somebody aims and what their graphics look like stays with them", async t => {
+  const w = await world(t), bundled = [path.join(w.dir, "BoplAbilities-0.3.0.zip"), await extra(w)];
+  const mine = await w.another({ bundled }), theirs = await w.another({ bundled });
+  await mine.play(true);
+  w.platform.running = false;
+  await mine.changeSetting("gameimprovements.cfg", "Mouse", "Guide", "false");
+  assert.match(await w.read("BepInEx/config/gameimprovements.cfg"), /Guide = false/);
+  const shared = await theirs.previewCode(await mine.copyCode());
+  assert.deepEqual([shared.mods.map(m => m.name), shared.settings], [["BoplAbilities", "GameImprovements"], 0]);
+  await mine.resetSettings("gameimprovements.cfg");
+  assert.match(await w.read("BepInEx/config/gameimprovements.cfg"), /Guide = true/, "there's nothing but personal settings, so the button resets those");
 });

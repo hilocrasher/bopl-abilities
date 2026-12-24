@@ -18,9 +18,13 @@ await Promise.all([
 await copyFile(path.join(root, "src/ui/index.html"), path.join(out, "ui/index.html"));
 await cp(path.join(root, "../art/icons"), path.join(out, "ui/icons"), { recursive: true });
 
-const release = path.join(root, "../mod/release");
-const zip = (await readdir(release)).find(f => /^BoplAbilities-\d+\.\d+\.\d+\.zip$/.test(f));
-if (!zip) throw new Error("mod/release has no BoplAbilities zip. Run npm run pack:mod after building the mod.");
-await copyFile(path.join(release, zip), path.join(out, "BoplAbilities.zip"));
+const zips = [];
+for (const id of ["BoplAbilities", "GameImprovements"]) {
+  const release = path.join(root, "../mod/release", id);
+  const zip = (await readdir(release)).find(f => f.startsWith(`${id}-`) && /-\d+\.\d+\.\d+\.zip$/.test(f));
+  if (!zip) throw new Error(`mod/release has no ${id} zip. Run npm run pack:mod after building the mods.`);
+  await copyFile(path.join(release, zip), path.join(out, `${id}.zip`));
+  zips.push(zip);
+}
 const { version } = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
-console.log(`Built BoplLauncher ${version} with ${zip}${repo ? ` for ${repo}` : ", without an update address"}`);
+console.log(`Built BoplLauncher ${version} with ${zips.join(" and ")}${repo ? ` for ${repo}` : ", without an update address"}`);

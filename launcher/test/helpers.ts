@@ -89,8 +89,8 @@ export async function world(t: { after(f: () => Promise<void>): void }, options:
   const game = path.join(dir, "Steam Library", "steamapps", "common", "Bopl Battle");
   await mkdir(path.join(game, "BoplBattle_Data"), { recursive: true });
   await writeFile(path.join(game, "BoplBattle.exe"), "game");
-  const bundled = path.join(dir, "BoplAbilities-0.3.0.zip");
-  await writeFile(bundled, modZip("BoplAbilities", "0.3.0", { "config/boplabilities.cfg": settingsFile() }));
+  const bundled = [path.join(dir, "BoplAbilities-0.3.0.zip")];
+  await writeFile(bundled[0]!, modZip("BoplAbilities", "0.3.0", { "config/boplabilities.cfg": settingsFile() }));
 
   const platform = new FakePlatform(game), pages = new Map<string, Uint8Array | string>(), asked: string[] = [];
   const fetch = async (url: string) => {

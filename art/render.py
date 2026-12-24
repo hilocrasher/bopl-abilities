@@ -1,4 +1,4 @@
-"""Writes the SVGs and renders them to PNG with a headless Chrome. Usage: python3 render.py [icons|forms|sheet|mod|extras ...]"""
+"""Writes the SVGs and renders them to PNG with a headless Chrome. Usage: python3 render.py [icons|forms|sheet|mod|extras|release ...]"""
 import os, subprocess, sys, tempfile, pathlib
 HERE = pathlib.Path(__file__).parent; sys.path.insert(0, str(HERE))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -27,6 +27,9 @@ MOD_PARTS = {"glove": (240, 240), "ring": (120, 120), "orb": (200, 200),
 
 if __name__ == "__main__":
     want = sys.argv[1:] or ["icons", "forms", "sheet", "mod"]
+    if "release" in want:
+        import improvements
+        shoot(f"<style>body{{margin:0}}svg{{display:block}}</style>{improvements.improvements()}", HERE.parent / "mod/release/GameImprovements/icon.png", 256, 256)
     if "icons" in want: import extras, icons; save("icons", {**icons.ICONS, **extras.ICONS})
     if "forms" in want: from forms import FORMS; save("forms", FORMS)
     if "sheet" in want: from sheet import html, W, H; shoot(html(), HERE / "preview.png", W, H, 2)

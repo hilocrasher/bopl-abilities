@@ -9,7 +9,7 @@ import { Backups, readJson, sha256, writeSafely } from "./files.ts";
 import { gameFolderNear, isGameFolder } from "./game.ts";
 import { Library } from "./library.ts";
 import { installLoader, keepLoaderOff, LOADER, loaderState, removeLoader } from "./loader.ts";
-import { applyMods, isLoaderPackage, type Mod, openPackage, OUR_MOD, placeFiles, removeStranger, strangers } from "./mods.ts";
+import { applyMods, isLoaderPackage, type Mod, openPackage, OUR_MODS, placeFiles, removeStranger, strangers } from "./mods.ts";
 import { gameIsOpen, Problem } from "./problem.ts";
 import { installerName, Releases } from "./releases.ts";
 import { type StoreMod, Thunderstore } from "./thunderstore.ts";
@@ -20,6 +20,8 @@ interface Saved {
   place?: Place; active: string; profiles: Profile[];
   /** The launcher version that was being installed when the app last quit. */
   installing?: string;
+  /** Our own mods this launcher has already put into the profiles once. */
+  offered?: string[];
 }
 
 export interface ModView extends Mod { name: string; about: string; icon?: string; missing: boolean; settings?: string }
@@ -54,8 +56,8 @@ export interface Options {
   version: string;
   platform: Platform;
   fetch: Fetch;
-  /** The BoplAbilities zip that ships inside the app. */
-  bundled?: string;
+  /** The zips of our own mods that ship inside the app. */
+  bundled?: string[];
   repo?: string;
   loaderChecksum?: string;
   say?: (step: string, share?: number) => void;
@@ -78,6 +80,8 @@ export class Launcher {
   private saved: Saved = { active: "main", profiles: [] };
   private updates: Updates = { mods: [] };
   private updated = false;
+  /** Our own mods that came with this launcher. */
+  private bundled: Mod[] = [];
   private checking: Promise<void> | undefined;
   private download: { version: string; file: string } | undefined;
   private outcome: Outcome = "";
@@ -118,8 +122,10 @@ export class Launcher {
       const saved = await readJson<Saved>(path.join(this.o.data, "launcher.json"));
       if (saved && Array.isArray(saved.profiles) && saved.profiles.length > 0) this.saved = saved;
       await this.afterUpdate();
-      const ours = await this.addBundled();
-      if (this.saved.profiles.length === 0) this.saved.profiles = [{ id: "main", name: "My mods", mods: ours ? [ours] : [], changes: {} }];
+      const ours = (this.bundled = await this.addBundled());
+      if (this.saved.profiles.length === 0) this.saved.profiles = [{ id: "main", name: "My mods", mods: ours, changes: {} }];
+      else this.offerNew(ours);
+      this.saved.offered = [...new Set([...(this.saved.offered ?? []), ...ours.map(m => m.id)])];
       if (!this.saved.place || !isGameFolder(this.saved.place.game)) await this.look();
       await this.readBack();
       this.running = await this.o.platform.isGameRunning();
@@ -127,11 +133,25 @@ export class Launcher {
     });
   }
 
-  private async addBundled(): Promise<Mod | undefined> {
-    const bytes = this.o.bundled && (await readFile(this.o.bundled).catch(() => undefined));
-    if (!bytes) return undefined;
-    const { version } = openPackage(bytes, path.basename(this.o.bundled!));
-    return this.library.addBytes({ id: OUR_MOD, version, source: "ours" }, bytes);
+  private async addBundled(): Promise<Mod[]> {
+    const added: Mod[] = [];
+    for (const file of this.o.bundled ?? []) {
+      const bytes = await readFile(file).catch(() => undefined);
+      if (!bytes) continue;
+      const { name, version } = openPackage(bytes, path.basename(file));
+      if (OUR_MODS.includes(name)) added.push(await this.library.addBytes({ id: name, version, source: "ours" }, bytes));
+    }
+    return added;
+  }
+
+  /** A mod that's new in this launcher joins every profile that already has one of ours. Only once: who removes it keeps it removed. */
+  private offerNew(ours: Mod[]): void {
+    const before = this.saved.offered ?? ["BoplAbilities"];
+    for (const mod of ours.filter(m => !before.includes(m.id))) {
+      for (const profile of this.saved.profiles) {
+        if (profile.mods.some(m => m.source === "ours") && !profile.mods.some(m => m.id === mod.id)) profile.mods.push({ ...mod });
+      }
+    }
   }
 
   private async look(): Promise<void> {
@@ -195,7 +215,7 @@ export class Launcher {
     const bytes = await readFile(file), found = openPackage(bytes, path.basename(file));
     if (isLoaderPackage(found.name) || found.files.has("BepInEx/core/BepInEx.dll")) throw new Problem("That's the mod loader, not a mod", "The launcher already installs it for you.");
     // A zip we published is the same one friends can download, so it doesn't count as "from a file".
-    const known = found.name === OUR_MOD && (await this.library.describe({ id: OUR_MOD, version: found.version, source: "ours", on: true, sha256: sha256(bytes) }));
+    const known = OUR_MODS.includes(found.name) && (await this.library.describe({ id: found.name, version: found.version, source: "ours", on: true, sha256: sha256(bytes) }));
     const mod = await this.library.addBytes({ id: found.name, version: found.version, source: known ? "ours" : "file" }, bytes);
     await this.put(mod);
     return found.name;
@@ -363,7 +383,11 @@ export class Launcher {
     delete this.profile.changes[file];
     const game = this.saved.place?.game, target = game && path.join(game, "BepInEx/config", file);
     const mine = game && (await readJson<{ profile: string }>(path.join(game, PROFILE_NOTE)))?.profile === this.profile.id;
-    if (target && mine && existsSync(target)) await writeSafely(target, withChanges(file, await readFile(target, "utf8"), {}));
+    const text = target && (await readFile(target, "utf8").catch(() => undefined));
+    // A mod with nothing but personal settings gets those reset, or the button would do nothing.
+    const all = text ? parseConfig(text) : [];
+    if (text && all.every(s => isPersonal(file, s))) await writeSafely(target!, all.reduce((t, s) => (s.standard === undefined ? t : setPersonal(t, s.section, s.key, s.standard)), text));
+    else if (text && mine) await writeSafely(target!, withChanges(file, text, {}));
     await this.save();
   });
 
@@ -482,12 +506,11 @@ export class Launcher {
   /** Looks for a newer launcher and newer mods. Being offline is fine. */
   async checkUpdates(): Promise<void> {
     const launcher = await this.releases.newerLauncher(this.o.version, this.o.platform.kind).catch(() => undefined);
-    const published = await this.releases.abilities().catch(() => new Map<string, unknown>());
-    const bundled = this.o.bundled && (await readFile(this.o.bundled).then(b => openPackage(b, "x.zip").version).catch(() => undefined));
-    const ours = [...published.keys(), ...(bundled ? [bundled] : [])].sort((a, b) => (isNewer(b, a) ? 1 : -1))[0];
+    const published = await this.releases.mods().catch(() => new Map<string, Map<string, unknown>>());
+    const ours = (id: string) => [...(published.get(id)?.keys() ?? []), ...this.bundled.filter(m => m.id === id).map(m => m.version)].sort((a, b) => (isNewer(b, a) ? 1 : -1))[0];
     const { id: profile, mods } = this.profile, found: Updates["mods"] = [];
     for (const mod of mods) {
-      const newest = mod.source === "ours" ? ours : mod.source === "thunderstore" ? await this.store.newest(mod.id).catch(() => undefined) : undefined;
+      const newest = mod.source === "ours" ? ours(mod.id) : mod.source === "thunderstore" ? await this.store.newest(mod.id).catch(() => undefined) : undefined;
       if (newest && isNewer(newest, mod.version)) found.push({ id: mod.id, to: newest });
     }
     if (this.profile.id !== profile) return;
@@ -497,7 +520,7 @@ export class Launcher {
   }
 
   /**
-   * Checks for updates and gets them without anybody asking: BoplAbilities right away, and the launcher as far as
+   * Checks for updates and gets them without anybody asking: our own mods right away, and the launcher as far as
    * a checked download. The window installs that once nobody is in the middle of something. Other mods only change
    * when somebody says so, because friends picked those versions. Whatever goes wrong here, playing still works.
    */
@@ -508,14 +531,16 @@ export class Launcher {
 
   private async updateOurs(): Promise<void> {
     await this.checkUpdates();
-    const update = this.updates.mods.find(u => u.id === OUR_MOD), old = this.profile.mods.find(m => m.id === OUR_MOD);
-    if (!update || !old) return;
-    const mod = await this.library.get({ ...old, version: update.to, sha256: "" });
-    await this.queue(async () => {
-      const now = this.profile.mods.find(m => m.id === OUR_MOD);
-      if (now?.source === "ours" && isNewer(mod.version, now.version)) await this.put(mod);
-    });
-    this.o.changed?.();
+    for (const update of this.updates.mods.filter(u => OUR_MODS.includes(u.id))) {
+      const old = this.profile.mods.find(m => m.id === update.id);
+      const mod = old && (await this.library.get({ ...old, version: update.to, sha256: "" }).catch(() => undefined));
+      if (!mod) continue;
+      await this.queue(async () => {
+        const now = this.profile.mods.find(m => m.id === mod.id);
+        if (now?.source === "ours" && isNewer(mod.version, now.version)) await this.put(mod);
+      });
+      this.o.changed?.();
+    }
   }
 
   private async fetchAhead(): Promise<void> {

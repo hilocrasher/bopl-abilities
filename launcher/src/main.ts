@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, shell } from "electron";
 import path from "node:path";
 import { Launcher } from "./core/launcher.ts";
+import { OUR_MODS } from "./core/mods.ts";
 import { explain } from "./core/problem.ts";
 import { Mac } from "./platform/mac.ts";
 import type { Platform } from "./platform/platform.ts";
@@ -31,7 +32,7 @@ const start = async () => {
     version: app.getVersion(),
     platform: thisComputer(),
     fetch: (url, init) => net.fetch(url, init as RequestInit),
-    bundled: path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), "out"), "BoplAbilities.zip"),
+    bundled: OUR_MODS.map(id => path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), "out"), `${id}.zip`)),
     say: (step, share) => send("step", step, share),
     changed: () => send("changed"),
   });

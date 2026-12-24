@@ -113,5 +113,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp mod/release/BoplAbilities-*.zip files/
+          cp mod/release/*/*.zip files/
           gh release create "$GITHUB_REF_NAME" files/* --title "${GITHUB_REF_NAME#v}" --generate-notes

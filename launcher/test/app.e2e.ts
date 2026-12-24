@@ -34,12 +34,12 @@ const shot = async (page: Page, name: string) => { if (shots) await page.screens
 test("play, tune, share a code and use it", async t => {
   const { page, game } = await open(t);
   await shot(page, "1-home");
-  assert.equal(await page.textContent("#list strong"), "BoplAbilities");
+  assert.deepEqual(await page.locator("#list strong").allTextContents(), ["BoplAbilities", "GameImprovements"]);
   await page.click("#slime");
   await page.waitForFunction(() => document.getElementById("slimeLabel")!.textContent === "Playing", undefined, { timeout: 15_000 });
   await page.waitForFunction(() => document.getElementById("status")!.textContent === "Your mods are on", undefined, { timeout: 15_000 });
   await shot(page, "2-playing");
-  assert.match(await readFile(path.join(game, "BepInEx/plugins/BoplAbilities/BoplAbilities.dll"), "latin1"), /^MZ/);
+  for (const mod of ["BoplAbilities", "GameImprovements"]) assert.match(await readFile(path.join(game, `BepInEx/plugins/${mod}/${mod}.dll`), "latin1"), /^MZ/);
   await page.waitForFunction(() => document.getElementById("slimeLabel")!.textContent === "Play modded", undefined, { timeout: 20_000 });
 
   await page.click("#list button");
@@ -59,6 +59,13 @@ test("play, tune, share a code and use it", async t => {
   assert.match((await page.textContent("#toast"))!, /mods and settings/);
   await page.locator("#dialogBody .actions").last().scrollIntoViewIfNeeded();
   await shot(page, "4b-tune-share");
+  await page.click("#closeDialog");
+
+  await page.click("#list > :nth-child(2) button");
+  await page.click("summary >> text=Mouse");
+  await page.getByRole("switch", { name: "Guide" }).click();
+  await shot(page, "4c-improvements");
+  assert.match(await readFile(path.join(game, "BepInEx/config/gameimprovements.cfg"), "utf8"), /^Guide = false$/m);
   await page.click("#closeDialog");
 
   await page.click("#copyCode");

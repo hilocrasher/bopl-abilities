@@ -6,6 +6,7 @@ namespace AbilityWorkshop.Play
     /// <summary>Only for the eyes: a bubble around a guarded slime, a trail behind a fast one, a puff when one shrinks or grows back.</summary>
     internal sealed class Glow : MonoBehaviour
     {
+        private const float TrailShown = 0.6f;
         private After after = null!;
         private Part part;
         private SpriteRenderer ring = null!, fill = null!;
@@ -51,7 +52,7 @@ namespace AbilityWorkshop.Play
             line.endWidth = 0f;
             line.numCapVertices = 5;
             line.minVertexDistance = 0.15f;
-            line.startColor = new Color(color.r, color.g, color.b, 0.6f);
+            line.startColor = new Color(color.r, color.g, color.b, TrailShown);
             line.endColor = new Color(color.r, color.g, color.b, 0f);
             line.sortingOrder = -1;
         }
@@ -73,9 +74,14 @@ namespace AbilityWorkshop.Play
             ring.transform.localScale = Vector3.one * (3.4f * size * pop * (1f + 0.03f * Mathf.Sin(Time.time * 18f)));
             fill.transform.localScale = Vector3.one * (3.3f * size * pop);
             bool bubble = part == Part.Guard;
-            ring.color = new Color(1f, 1f, 1f, bubble ? shown * 0.95f : part == Part.Tiny ? shown * (1f - shown) * 3f : 0f);
-            fill.color = new Color(color.r, color.g, color.b, bubble ? shown * 0.35f : 0f);
-            if (trail != null) trail.emitting = on;
+            float seen = Unseen.Shown(after.Slime.GetPlayerId());
+            ring.color = new Color(1f, 1f, 1f, seen * (bubble ? shown * 0.95f : part == Part.Tiny ? shown * (1f - shown) * 3f : 0f));
+            fill.color = new Color(color.r, color.g, color.b, seen * (bubble ? shown * 0.35f : 0f));
+            if (trail != null)
+            {
+                trail.emitting = on;
+                trail.startColor = new Color(color.r, color.g, color.b, seen * TrailShown);
+            }
             if (!Going && shown <= 0f && (trail == null || trail.positionCount == 0)) Destroy(gameObject);
         }
     }

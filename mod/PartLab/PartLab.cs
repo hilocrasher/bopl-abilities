@@ -54,7 +54,7 @@ namespace AbilityWorkshop.PartLab
         {
             if (scene.name != "MainMenu") return;
             SceneManager.sceneLoaded -= Begin;
-            MonoBehaviour lab = Orders.ContainsKey("shop") ? new GameObject("shop lab").AddComponent<ShopLab>() : (MonoBehaviour)new GameObject("part lab").AddComponent<Cases>();
+            MonoBehaviour lab = Orders.ContainsKey("hidden") ? new GameObject("hidden lab").AddComponent<HiddenLab>() : Orders.ContainsKey("shop") ? new GameObject("shop lab").AddComponent<ShopLab>() : (MonoBehaviour)new GameObject("part lab").AddComponent<Cases>();
             DontDestroyOnLoad(lab.gameObject);
         }
     }

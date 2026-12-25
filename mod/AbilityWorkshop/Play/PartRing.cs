@@ -38,7 +38,8 @@ namespace AbilityWorkshop.Play
             if (slime == null || slot >= slime.abilities.Count || slime.abilities[slot] == null || !slime.abilities[slot].TryGetComponent(out Fitted _)) { Destroy(gameObject); return; }
             ring.enabled = bubble.enabled;
             Color color = ring.color;
-            color.a = bubble.color.a;
+            // The game fades the bubble of an invisible player late in the frame, often after this, so its color alone isn't enough.
+            color.a = Mathf.Min(bubble.color.a, Unseen.Shown(slime.GetPlayerId()));
             ring.color = color;
         }
     }

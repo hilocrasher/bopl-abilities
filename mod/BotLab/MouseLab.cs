@@ -1,3 +1,4 @@
+using BoplFixedMath;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -85,6 +86,14 @@ namespace GameImprovements.BotLab
             foreach (string what in BotLab.Order("cases", "watch,hold,early,skip,menu,draw,oops,leave").Split(','))
             {
                 while (GameSessionHandler.HasGameEnded() || GameSession.inMenus) yield return null;
+                // "fall", "fallside" and "falltop" want an ordinary map, "fallspace" a moon map.
+                while (what.StartsWith("fall", StringComparison.Ordinal) && Constants.isSpaceLevel != (what == "fallspace"))
+                {
+                    GameSession.SetCurrentLevel((byte)UnityEngine.Random.Range(0, SceneManager.sceneCountInBuildSettings - 6));
+                    GameSessionHandler.LoadNextLevelScene();
+                    yield return null; yield return null; yield return null;
+                    while (FindObjectOfType<GameSessionHandler>() == null || GameSessionHandler.HasGameEnded()) yield return null;
+                }
                 yield return new WaitForSeconds(2.6f);
                 List<Player> players = PlayerHandler.Get().PlayerList();
                 PlayerCollision Body(int id) => FindObjectsOfType<PlayerCollision>().First(c => c.GetComponent<IPlayerIdHolder>().GetPlayerId() == id);
@@ -93,6 +102,17 @@ namespace GameImprovements.BotLab
                 if (what == "hold") { Key(true); yield return new WaitForSeconds(0.2f); }
                 yield return new WaitForFixedUpdate();
                 if (what == "draw") { Body(1).killPlayer(2, false, true, CauseOfDeath.Other); Body(2).killPlayer(1, false, true, CauseOfDeath.Other); }
+                else if (what.StartsWith("fall", StringComparison.Ordinal))
+                {
+                    // Out for real: the slime is put just inside an edge and flies on by itself.
+                    var body = Body(2).GetComponent<PlayerBody>();
+                    Body(2).GetComponent<PlayerPhysics>().UnGround();
+                    Vector2 way = what == "fallside" ? Vector2.right : what == "falltop" ? Vector2.up : Vector2.down;
+                    body.position = what == "fallside" ? new Vec2((Fix)100L, (Fix)20L) : what == "falltop" ? new Vec2((Fix)0L, (Fix)52L) : new Vec2((Fix)(-90L), SceneBounds.Camera_YMin + (Constants.isSpaceLevel ? (Fix)8L : (Fix)22L));
+                    body.selfImposedVelocity = (Vec2)way * (Fix)60L;
+                    body.externalVelocity = (Vec2)way * (Fix)60L;
+                    for (float wait = 0f; !GameSessionHandler.HasGameEnded() && wait < 4f; wait += Time.unscaledDeltaTime) yield return null;
+                }
                 else if (what == "oops") Body(2).killPlayer(2, false, true, CauseOfDeath.Other);
                 else Body(2).killPlayer(1, false, true, CauseOfDeath.Other);
                 float over = Time.unscaledTime, from = -1f, to = -1f;
@@ -115,6 +135,7 @@ namespace GameImprovements.BotLab
                     yield return null;
                 }
                 if (to < 0f && from >= 0f && !Extras.FinalKill.Playing) to = Time.unscaledTime - over;
+                BotLab.Say($"FILM {what}: space {Constants.isSpaceLevel}, feed {Extras.Feed.Told.LastOrDefault()}");
                 BotLab.Say($"FILM {what}: shown {Extras.FinalKill.Shown - shownBefore}, from {from:0.00} to {to:0.00} s, score screen {scoreSeen}, still same round {SceneManager.GetSceneAt(0).name == scene}, menus {GameSession.inMenus}, {state}; now {Extras.FinalKill.State}");
                 if (what == "hold") Key(false);
                 me.ignoreAllInputs = false;
@@ -124,7 +145,17 @@ namespace GameImprovements.BotLab
                 yield return new WaitForSeconds(0.12f);
                 Key(false);
                 float asked = Time.unscaledTime;
-                while (GameSessionHandler.HasGameEnded() && Time.unscaledTime - asked < 4f) yield return null;
+                // The score screen ignores the first moment. Whoever pressed too early presses again, as a person would.
+                var list = WinnerTriangleCanvas.instance.charStatsList;
+                string early = $"{AccessTools.Field(typeof(CharacterStatsList), "timeSinceDisabled").GetValue(list):0.00} of {list.TimeBeforeInputsAreAllowed:0.00} s, focus {Application.isFocused}";
+                int presses = 1;
+                while (GameSessionHandler.HasGameEnded() && Time.unscaledTime - asked < 4f)
+                {
+                    if (Time.unscaledTime - asked < 1.2f * presses) { yield return null; continue; }
+                    presses++;
+                    Key(true); yield return new WaitForSeconds(0.12f); Key(false);
+                }
+                BotLab.Say($"FILM {what}: {presses} presses, the first ended at {early}");
                 BotLab.Say($"FILM {what}: next round after a jump: {!GameSessionHandler.HasGameEnded()}, {Time.unscaledTime - asked:0.0} s, scene {scene} -> {SceneManager.GetSceneAt(0).name}, loading {AccessTools.Field(typeof(CharacterStatsList), "isLoading").GetValue(null)}, me jump {me.JumpButton_isDown_RAW()}, ability list open {me.HasAbilitySelectOpenend}");
                 if (GameSessionHandler.HasGameEnded()) { yield return new WaitForSeconds(0.3f); ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, $"stuck-{what}.png")); yield return new WaitForSeconds(0.3f); yield break; }
             }

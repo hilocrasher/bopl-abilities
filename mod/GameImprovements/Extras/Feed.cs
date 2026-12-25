@@ -24,18 +24,21 @@ namespace GameImprovements.Extras
         private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; }
 
         private static readonly List<Line> lines = new List<Line>();
-        private static readonly List<(int victim, int killer, CauseOfDeath cause, string thing, bool water, NamedSprite? tool, float when)> news = new List<(int, int, CauseOfDeath, string, bool, NamedSprite?, float)>();
+        private static readonly List<(int victim, int killer, CauseOfDeath cause, string thing, Fall fall, NamedSprite? tool, float when)> news = new List<(int, int, CauseOfDeath, string, Fall, NamedSprite?, float)>();
         private static readonly Dictionary<int, (string name, float at)> busy = new Dictionary<int, (string, float)>();
         private static GameObject? hitBy;
         /// <summary>Mines and missiles leave the same nameless explosion, so this keeps where they were and whose they are.</summary>
         private static readonly Dictionary<int, (string name, int player, Vector2 at, float seen)> bombs = new Dictionary<int, (string, int, Vector2, float)>();
         private static RectTransform? home;
-        private static Sprite? fill, edge, body, drop, cross;
+        private static Sprite? fill, edge, body, drop, moon, away, cross;
         private static HandleAbilitySelectUI? faces;
         private static readonly AccessTools.FieldRef<HandleAbilitySelectUI, Sprite[]> proud = AccessTools.FieldRefAccess<HandleAbilitySelectUI, Sprite[]>("WinnerCharacters"), sad = AccessTools.FieldRefAccess<HandleAbilitySelectUI, Sprite[]>("LoserCharacters");
 
+        /// <summary>How somebody left the map without being hit.</summary>
+        internal enum Fall { No, Water, Space, Away }
+
         /// <summary>The last one who got out, for the final kill.</summary>
-        internal sealed class Out { internal int Victim, Killer; internal bool Water; internal float At; internal CauseOfDeath Cause; internal Sprite? Tool; }
+        internal sealed class Out { internal int Victim, Killer; internal Fall Fall; internal float At; internal CauseOfDeath Cause; internal Sprite? Tool; }
         internal static Out? Last { get; private set; }
 
         internal static readonly List<string> Told = new List<string>(); // for tests
@@ -75,11 +78,16 @@ namespace GameImprovements.Extras
                 NamedSprite? tool = null;
                 bool wet = cause == CauseOfDeath.Accident || cause == CauseOfDeath.Other && (float)victim.Position.y < (float)SceneBounds.WaterHeight + 2f;
                 if (!known && hitBy == null && wet && Pulled(victim.Id) is var who && who != 0) { killer = who; tool = Icon("Blink gun"); }
-                bool water = tool == null && hitBy == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f);
+                Fall fall = tool == null && hitBy == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f) ? Where(at) : Fall.No;
                 // Now, not when it is shown: whatever hit them may be gone by then.
-                if (!water && tool == null) tool = Weapon(PlayerHandler.Get().GetPlayer(killer) ?? victim, cause, hitBy);
-                news.Add((victim.Id, killer, cause, hitBy == null ? "-" : Eyes.Plain(hitBy.name), water, tool, Time.time));
+                if (fall == Fall.No && tool == null) tool = Weapon(PlayerHandler.Get().GetPlayer(killer) ?? victim, cause, hitBy);
+                news.Add((victim.Id, killer, cause, hitBy == null ? "-" : Eyes.Plain(hitBy.name), fall, tool, Time.time));
             }
+
+            /// <summary>There is no water on the moon maps. Everywhere else one can also fly out at the top and the sides.</summary>
+            private static Fall Where(Vector2 at) =>
+                Constants.isSpaceLevel ? Fall.Space :
+                at.y > (float)SceneBounds.WaterHeight + 2f && (at.y > (float)SceneBounds.BlastZone_YMax - 4f || Mathf.Abs(at.x) > (float)SceneBounds.BlastZone_XMax - 4f) ? Fall.Away : Fall.Water;
         }
 
         // The game says nobody did it when a thrown boulder squashes somebody, so remember who threw it.
@@ -172,7 +180,7 @@ namespace GameImprovements.Extras
                 for (int k = 0; k < slime.abilities.Count; k++)
                     if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
             }
-            foreach (var (victim, killer, cause, thing, water, tool, when) in news) Tell(victim, killer, cause, thing, water, tool, when);
+            foreach (var (victim, killer, cause, thing, fall, tool, when) in news) Tell(victim, killer, cause, thing, fall, tool, when);
             news.Clear();
 
             float now = Time.unscaledTime;
@@ -229,14 +237,14 @@ namespace GameImprovements.Extras
 
         private static string Letters(string s) => new string(s.ToLowerInvariant().Where(char.IsLetter).ToArray());
 
-        private static void Tell(int victimId, int killerId, CauseOfDeath cause, string thing, bool water, NamedSprite? weapon, float when)
+        private static void Tell(int victimId, int killerId, CauseOfDeath cause, string thing, Fall fall, NamedSprite? weapon, float when)
         {
             Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
             if (victim == null) return;
             if (killer == victim) killer = null!;
-            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(water ? "water" : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {thing})");
+            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(fall != Fall.No ? fall.ToString().ToLowerInvariant() : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {thing})");
 
-            Last = new Out { Victim = victim.Id, Killer = killer == null ? 0 : killer.Id, Water = water, At = when, Cause = cause, Tool = weapon?.sprite };
+            Last = new Out { Victim = victim.Id, Killer = killer == null ? 0 : killer.Id, Fall = fall, At = when, Cause = cause, Tool = weapon?.sprite };
             if (!Options.Feed) return;
             if (home == null) Build();
             var line = new Line { Born = Time.unscaledTime, Root = Pill(home!, Last) };
@@ -255,8 +263,10 @@ namespace GameImprovements.Extras
             RectTransform root = Box(parent, "line", Vector2.zero);
             Image back = Draw(root, fill!, new Color(0.16f, 0.22f, 0.42f, 0.88f), 0f, 0f, 0f), rim = Draw(root, edge!, Tint(killer ?? victim), 0f, 0f, 0f);
             if (killer != null) { Slime(root, killer, x, null); x += 62f; }
-            bool water = hit.Water;
-            Image what = Draw(root, water ? drop! : hit.Tool ?? cross!, water ? new Color(0.45f, 0.8f, 1f) : Color.white, water ? x + 3f : x - 6f, water ? 44f : 62f, water ? 44f : 62f);
+            bool fell = hit.Fall != Fall.No;
+            Sprite sign = hit.Fall switch { Fall.Water => drop!, Fall.Space => moon!, Fall.Away => away!, _ => hit.Tool ?? cross! };
+            Color tint = hit.Fall switch { Fall.Water => new Color(0.45f, 0.8f, 1f), Fall.Space => new Color(1f, 0.89f, 0.5f), _ => Color.white };
+            Image what = Draw(root, sign, tint, fell ? x + 3f : x - 6f, fell ? 44f : 62f, fell ? 44f : 62f);
             what.preserveAspect = true;
             x += 58f;
             Slime(root, victim, x, hit.Cause);
@@ -330,6 +340,8 @@ namespace GameImprovements.Extras
             edge = Stretch(outside);
             body = Shapes.Disc(96, 0f, 0.14f);
             drop = Paint((x, y) => y > 0.05f ? Mathf.Max(Mathf.Abs(x) * 1.05f - (0.62f - y) * 0.62f, -9f) : new Vector2(x, y + 0.2f).magnitude - 0.52f, 0.13f);
+            moon = Paint((x, y) => Mathf.Max(new Vector2(x + 0.04f, y).magnitude - 0.78f, 0.62f - new Vector2(x - 0.34f, y - 0.2f).magnitude), 0.13f);
+            away = Paint((x, y) => Mathf.Min(Mathf.Max(Mathf.Abs(x - y) * 0.7071f - 0.16f, Mathf.Abs(x + y) * 0.7071f - 0.72f), Mathf.Max(Mathf.Max(x, y) - 0.7f, 0.25f - x - y)), 0.13f);
             cross = Paint((x, y) => Mathf.Min(Bar(x, y, 1f), Bar(x, y, -1f)), 0.13f);
         }
 

@@ -299,7 +299,7 @@ namespace GameImprovements.Extras
             pill.anchorMin = pill.anchorMax = pill.pivot = new Vector2(0.5f, 0.5f);
             pill.anchoredPosition = Vector2.zero;
             pill.localScale = Vector3.one * 1.55f;
-            title.text = draw ? "draw" : Feed.Last!.Water && Feed.Last.Killer == 0 ? "final splash" : Feed.Last.Killer == 0 || Feed.Last.Killer == Feed.Last.Victim ? "final oops" : "final kill";
+            title.text = draw ? "draw" : Feed.Last!.Killer == 0 && Feed.Last.Fall != Feed.Fall.No ? Feed.Last.Fall switch { Feed.Fall.Space => "lost in space", Feed.Fall.Away => "final flight", _ => "final splash" } : Feed.Last.Killer == 0 || Feed.Last.Killer == Feed.Last.Victim ? "final oops" : "final kill";
             screen!.SetActive(true);
             Play();
         }

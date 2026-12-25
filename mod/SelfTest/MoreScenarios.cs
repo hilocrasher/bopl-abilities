@@ -88,7 +88,7 @@ namespace BoplAbilities.SelfTest
             MyAbility = AntSwarm.Name; Say("-- ant swarm");
             yield return Stage(Left, Right); yield return Press(At(1, 0.2)); t = 0; while (Foe.IsAlive && t < 300) { t++; yield return 1; } Check(!Foe.IsAlive && Me.IsAlive, $"it finds an enemy who stands still after {t} ticks"); yield return 250; Check(Count<Swarm>() == 0, "and is gone afterwards");
             yield return Stage(Left, Away); yield return Press(At(1, 0.2)); yield return 20; Swarm ants = One<Swarm>()!; TestArena.Do(() => HeldExplosion.Spawn(ants.GetComponent<FixTransform>().position + At(1, 0), Fix.One, Foe.Id, "test")); yield return 5; Check(ants.IsDestroyed, "a blast scatters it");
-            yield return Stage(Left, Away); yield return Press(At(0, 1)); t = 0; while (Count<Swarm>() == 0 && t < 30) { t++; yield return 1; } t = 0; while (Count<Swarm>() > 0 && t < 400) { t++; yield return 1; } Check(t is > 225 and < 255 && Me.IsAlive, $"it lasts {t} ticks and leaves me alone, foe alive {Foe.IsAlive}");
+            yield return Stage(Left, Away); yield return Press(At(0, 1)); t = 0; while (Count<Swarm>() == 0 && t < 30) { t++; yield return 1; } t = 0; while (Count<Swarm>() > 0 && t < 400) { t++; yield return 1; } Check(Mathf.Abs(t - (float)Core.Tuning.AntSwarm.Lasts * 60f) < 8f && Me.IsAlive, $"it lasts {t} ticks and leaves me alone, foe alive {Foe.IsAlive}");
 
             MyAbility = ForceDome.Name; Say("-- force dome");
             foreach (string thing in new[] { "Arrow", "Grenade", "Missile", "Boulder" })

@@ -209,9 +209,10 @@ namespace GameImprovements.Extras
                     foreach (var pair in made) if (name.StartsWith(pair.Key, StringComparison.Ordinal)) return Named(pair.Value);
                     string plain = Letters(name);
                     if (plain.Length < 3) continue;
-                    // The longest name wins, or everything from Rocket Rain would come from a Rock.
-                    foreach (NamedSprite one in icons.Where(s => s.associatedGameObject != null && Letters(s.name).Length > 2).OrderByDescending(s => Letters(s.name).Length))
-                        if (plain.StartsWith(Letters(one.name), StringComparison.Ordinal) || Letters(one.name).StartsWith(plain, StringComparison.Ordinal)) return one;
+                    // Rocket Rain and Rock begin alike. First whatever it is named after, the longest name first; only then a name that was cut short.
+                    var known = icons.Where(i => i.associatedGameObject != null).Select(i => (icon: i, name: Letters(i.name))).Where(i => i.name.Length > 2).OrderByDescending(i => i.name.Length).ToList();
+                    foreach (var one in known) if (plain.StartsWith(one.name, StringComparison.Ordinal)) return one.icon;
+                    for (int i = known.Count - 1; i >= 0; i--) if (known[i].name.StartsWith(plain, StringComparison.Ordinal)) return known[i].icon;
                 }
             }
             if (killer == null) return null;

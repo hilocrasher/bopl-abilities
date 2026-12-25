@@ -342,7 +342,7 @@ namespace GameImprovements.BotLab
                 var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true };
                 var bag = usable.OrderBy(_ => UnityEngine.Random.value).Take(3).ToList();
                 // "focus": one side always has one of these, the sides take turns.
-                string[] focus = BotLab.Order("focus", "").Split(',').Where(s => s != "").ToArray();
+                string[] focus = BotLab.Order("focus", "").Replace('_', ' ').Split(',').Where(s => s != "").ToArray();
                 if (focus.Length > 0 && i == played % 2 && usable.FirstOrDefault(a => a.name == focus[(played / 2 + int.Parse(BotLab.Order("first", "0"))) % focus.Length]) is { name: not null } wantedOne)
                 {
                     bag.RemoveAll(a => a.name == wantedOne.name);

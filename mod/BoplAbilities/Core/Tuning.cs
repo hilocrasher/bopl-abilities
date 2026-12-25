@@ -271,9 +271,9 @@ namespace BoplAbilities.Core
             Sentry.LockTime = Number(file, "Sentry", "LockTime", 0.55f, 0f, 5f, "Seconds it takes aim before a shot. You can see that.");
             Sentry.BoltSpeed = Number(file, "Sentry", "BoltSpeed", 26f, 5f, 150f, "How fast its shots fly. A slime runs at 19.");
 
-            AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
+            AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 9.5f, 0f, 60f, "Seconds before it can be used again.");
             AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 14f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
-            AntSwarm.Lasts = Number(file, "Ant Swarm", "Lasts", 3.6f, 0.3f, 30f, "Seconds they last.");
+            AntSwarm.Lasts = Number(file, "Ant Swarm", "Lasts", 3.2f, 0.3f, 30f, "Seconds they last.");
             AntSwarm.Size = Number(file, "Ant Swarm", "Size", 0.75f, 0.1f, 5f, "Half the width of the swarm.");
             AntSwarm.Sight = Number(file, "Ant Swarm", "Sight", 40f, 1f, 300f, "How far away they notice an enemy.");
 
@@ -282,11 +282,11 @@ namespace BoplAbilities.Core
             ForceDome.Size = Number(file, "Force Dome", "Size", 5.5f, 1.5f, 30f, "Radius of the bubble. A slime is about 2.7 wide.");
             ForceDome.Push = Number(file, "Force Dome", "Push", 110f, 0f, 1000f, "How hard it pushes enemies out.");
 
-            Payback.Cooldown = Number(file, "Payback", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again if nothing hit you.");
-            Payback.Reward = Number(file, "Payback", "Reward", 0.4f, 0f, 2f, "Times that long if something did.");
-            Payback.Lasts = Number(file, "Payback", "Lasts", 0.8f, 0.1f, 10f, "Seconds nothing can hurt you.");
+            Payback.Cooldown = Number(file, "Payback", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again if nothing hit you.");
+            Payback.Reward = Number(file, "Payback", "Reward", 0.3f, 0f, 2f, "Times that long if something did.");
+            Payback.Lasts = Number(file, "Payback", "Lasts", 1f, 0.1f, 10f, "Seconds nothing can hurt you.");
             Payback.Delay = Number(file, "Payback", "Delay", 0.12f, 0f, 2f, "Seconds between the hit and your blast.");
-            Payback.ExplosionSize = Number(file, "Payback", "ExplosionSize", 0.95f, 0.1f, 5f, "Size of that blast. 1 is a normal grenade.");
+            Payback.ExplosionSize = Number(file, "Payback", "ExplosionSize", 1.25f, 0.1f, 5f, "Size of that blast. 1 is a normal grenade.");
 
             StormCloud.Cooldown = Number(file, "Storm Cloud", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
             StormCloud.Range = Number(file, "Storm Cloud", "Range", 14f, 1f, 100f, "How far away the cloud settles.");
@@ -295,9 +295,9 @@ namespace BoplAbilities.Core
             StormCloud.Every = Number(file, "Storm Cloud", "Every", 1.05f, 0.1f, 10f, "Seconds between lightnings.");
             StormCloud.Strikes = file.Bind("Storm Cloud", "Strikes", 4, new ConfigDescription("How often lightning strikes.", new AcceptableValueRange<int>(1, 30))).Value;
 
-            SkyBeam.Cooldown = Number(file, "Sky Beam", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
+            SkyBeam.Cooldown = Number(file, "Sky Beam", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
             SkyBeam.Range = Number(file, "Sky Beam", "Range", 22f, 1f, 150f, "How far away it can come down.");
-            SkyBeam.Width = Number(file, "Sky Beam", "Width", 2.9f, 0.5f, 20f, "Half the width of the light.");
+            SkyBeam.Width = Number(file, "Sky Beam", "Width", 3.2f, 0.5f, 20f, "Half the width of the light.");
             SkyBeam.Warning = Number(file, "Sky Beam", "Warning", 0.5f, 0f, 5f, "Seconds before it starts to lift.");
             SkyBeam.Lasts = Number(file, "Sky Beam", "Lasts", 1.1f, 0.1f, 20f, "Seconds it lifts.");
             SkyBeam.Rise = Number(file, "Sky Beam", "Rise", 36f, 1f, 150f, "How fast things go up.");

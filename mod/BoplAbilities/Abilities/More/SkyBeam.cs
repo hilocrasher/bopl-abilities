@@ -92,7 +92,9 @@ namespace BoplAbilities.Abilities.More
                 if (!Inside(body.position) || !body.TryGetComponent(out PlayerBody player)) continue;
                 if (body.TryGetComponent(out PlayerPhysics legs) && legs.IsGrounded()) continue;
                 Vec2 now = player.selfImposedVelocity;
-                player.selfImposedVelocity = new Vec2(now.x, now.y + (speed - now.y) * share);
+                // Its owner can leave as they like. The others have to struggle, or everybody would just step aside.
+                bool mine = body.TryGetComponent(out IPlayerIdHolder who) && who.GetPlayerId() == owner;
+                player.selfImposedVelocity = new Vec2(mine ? now.x : now.x * (Fix)0.9, now.y + (speed - now.y) * share);
             }
             if (last) Updater.DestroyFix(gameObject);
         }

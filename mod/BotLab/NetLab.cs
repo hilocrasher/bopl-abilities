@@ -53,7 +53,15 @@ namespace GameImprovements.BotLab
             wanted = int.Parse(BotLab.Order("rounds", "20")); speed = float.Parse(BotLab.Order("speed", "3")); limit = float.Parse(BotLab.Order("limit", "100"));
             Random.InitState(Environment.TickCount * (Host ? 3 : 7));
             started = Time.unscaledTime;
+            // "other=900x900x40": the second game has another window and frame rate, like another computer.
+            int[] other = Host ? new int[0] : BotLab.Order("other", "").Split('x').Where(o => o != "").Select(int.Parse).ToArray();
+            if (other.Length < 3) return;
+            Screen.SetResolution(other[0], other[1], FullScreenMode.Windowed);
+            rate = other[2];
+            BotLab.Say($"I am the other computer: {string.Join("x", other)}, bots {Core.Options.Bots}, mouse {Core.Options.Mouse}, graphics {Core.Options.Graphics}, replay {Core.Options.Again}, corners {Core.Options.Corners}");
         }
+
+        private static int rate;
 
         // ---- the match itself
 
@@ -200,6 +208,7 @@ namespace GameImprovements.BotLab
             AudioListener.volume = 0f;
             global::Host.recordReplay = false;
             QualitySettings.vSyncCount = 0;
+            if (rate > 0) Application.targetFrameRate = rate;
             while (PretendSteam.States.Count > 0)
             {
                 byte[] mail = PretendSteam.States.Dequeue();

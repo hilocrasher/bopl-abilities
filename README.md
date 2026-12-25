@@ -1,6 +1,6 @@
 # BoplLauncher, BoplAbilities, Game Improvements and Ability Workshop
 
-Two mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
+Three mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
 
 - **BoplAbilities:** eight Avengers-inspired abilities and six Infinity Stones.
 - **Game Improvements:** bots that play like people, easier mouse aiming, a final kill replay, and nicer graphics.
@@ -14,7 +14,7 @@ Everyone needs their own copy of Bopl Battle on Steam.
 2. Press **Paste friend code**. It sets up the same mods and settings your friend has.
 3. Press the slime.
 
-The launcher updates itself and these two mods when you open it, so everyone who just opened it has the same version. Other mods only update when you press **Update**.
+The launcher updates itself and these three mods when you open it, so everyone who just opened it has the same version. Other mods only update when you press **Update**.
 
 Then invite each other from the game's online menu. Everyone presses the slime **before** accepting an invite, because starting the game from Steam always gives the normal game without mods.
 

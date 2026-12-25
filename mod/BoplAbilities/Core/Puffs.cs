@@ -25,6 +25,17 @@ namespace BoplAbilities.Core
             all.Add((look, speed, color, from, to));
         }
 
+        /// <summary>Drops that fly off to all sides.</summary>
+        internal static void Splash(string name, Vector2 at, float size, Color color, int count, SpriteRenderer near)
+        {
+            Puffs puffs = Begin(name, 0.35f);
+            for (int i = 0; i < count; i++)
+            {
+                float turn = (i + Random.value * 0.6f) / count * 2f * Mathf.PI;
+                puffs.Add(Artwork.Dot, at, new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * Random.Range(7f, 15f) * size, color, Random.Range(0.35f, 0.65f) * size, 0f, near, 6);
+            }
+        }
+
         private void Update()
         {
             age += Time.deltaTime;

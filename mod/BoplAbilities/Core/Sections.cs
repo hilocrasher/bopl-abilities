@@ -30,6 +30,9 @@ namespace BoplAbilities.Core
             ["Mjolnir"] = (Section.Shoot, "Call the lightning, then throw it where you aim."),
             ["Web Shot"] = (Section.Shoot, "Wraps up whoever it hits. Sticky on platforms."),
 
+            ["Ant Swarm"] = (Section.Shoot, "Flying ants chase the nearest enemy. Run, or blast them."),
+            ["Rocket Rain"] = (Section.Shoot, "Five rockets from the sky where you aim. A roof helps."),
+
             ["Dash"] = (Section.Smash, "Cut through everyone in your way."),
             ["Rock"] = (Section.Smash, "Turn to stone and crush them. Rocks can't swim."),
             ["Roll"] = (Section.Smash, "Roll faster and faster, and run them over."),
@@ -47,6 +50,10 @@ namespace BoplAbilities.Core
             ["Tesla coil"] = (Section.Place, "Place two. Lightning jumps from one to the other."),
             ["Mine"] = (Section.Place, "Waits until somebody comes close."),
 
+            ["Sentry"] = (Section.Place, "A little turret that shoots at whoever it sees."),
+            ["Force Dome"] = (Section.Place, "A bubble that throws everything back, enemies too."),
+            ["Storm Cloud"] = (Section.Place, "Drifts along and drops lightning straight down."),
+
             ["Teleport"] = (Section.Escape, "Mark a place, and swap it with where you are."),
             ["Grappling hook"] = (Section.Escape, "Swing from platforms on a rope."),
             ["Invisibility"] = (Section.Escape, "Nobody sees you for a while."),
@@ -55,12 +62,21 @@ namespace BoplAbilities.Core
             ["Push"] = (Section.Escape, "Shove the platform you stand on."),
             ["Sling Ring"] = (Section.Escape, "Two portals. In here, out over there."),
 
+            ["Rewind"] = (Section.Escape, "Go back to where you were, even out of a fall."),
+            ["Decoy"] = (Section.Escape, "You vanish, a copy hops on. Don't touch the copy."),
+            ["Payback"] = (Section.Escape, "Take a hit without a scratch and give it back."),
+            ["Phase"] = (Section.Escape, "Be a ghost. Glide through platforms and danger."),
+
             ["Blink gun"] = (Section.Tricks, "What it hits is gone for a moment, even platforms."),
             ["Growth ray"] = (Section.Tricks, "Makes it bigger. Also works on you, off the water."),
             ["Shrink ray"] = (Section.Tricks, "Makes it smaller. Tiny slimes don't live long."),
             ["Time stop"] = (Section.Tricks, "Everything stands still, except you."),
             ["Duplicator"] = (Section.Tricks, "Makes another one of whatever it hits."),
             ["Magnet gun"] = (Section.Tricks, "Pull things in, then shoot them away."),
+
+            ["Swap Shot"] = (Section.Tricks, "Change places with whatever the ball hits."),
+            ["Sky Beam"] = (Section.Tricks, "Lifts everything up, then slams it down."),
+            ["Upside Down"] = (Section.Tricks, "Everybody else around you falls up."),
 
             ["Random"] = (Section.Shoot, "Something else every round."),
         };

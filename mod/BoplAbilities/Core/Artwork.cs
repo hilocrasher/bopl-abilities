@@ -11,7 +11,7 @@ namespace BoplAbilities.Core
         /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
         private static readonly (string name, string file)[] IconFiles =
         {
-            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Sling Ring", "sling_ring"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Sling Ring", "sling_ring"), ("Swap Shot", "swap_shot"), ("Rewind", "rewind"), ("Decoy", "decoy"), ("Sentry", "sentry"), ("Ant Swarm", "ant_swarm"), ("Force Dome", "force_dome"), ("Payback", "payback"), ("Storm Cloud", "storm_cloud"), ("Sky Beam", "sky_beam"), ("Phase", "phase"), ("Upside Down", "upside_down"), ("Rocket Rain", "rocket_rain"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
         };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
@@ -46,6 +46,31 @@ namespace BoplAbilities.Core
         internal static Sprite Halo { get; private set; } = null!;
         /// <summary>In the order of the Stone list.</summary>
         internal static Sprite[] Gems { get; private set; } = null!;
+        internal static Sprite SwapBall { get; private set; } = null!;
+        internal static Sprite Swirl { get; private set; } = null!;
+        internal static Sprite Clock { get; private set; } = null!;
+        internal static Sprite ClockHand { get; private set; } = null!;
+        internal static Sprite SentryBall { get; private set; } = null!;
+        internal static Sprite SentryGun { get; private set; } = null!;
+        internal static Sprite SentryFoot { get; private set; } = null!;
+        internal static Sprite Bolt { get; private set; } = null!;
+        internal static Sprite Ant { get; private set; } = null!;
+        internal static Sprite AntWings { get; private set; } = null!;
+        internal static Sprite DomeBubble { get; private set; } = null!;
+        internal static Sprite DomeNet { get; private set; } = null!;
+        internal static Sprite Suit { get; private set; } = null!;
+        internal static Sprite SuitLines { get; private set; } = null!;
+        internal static Sprite Veil { get; private set; } = null!;
+        internal static Sprite Cloud { get; private set; } = null!;
+        internal static Sprite CloudDark { get; private set; } = null!;
+        internal static Sprite Rainbow { get; private set; } = null!;
+        internal static Sprite FlipRing { get; private set; } = null!;
+        internal static Sprite Chevron { get; private set; } = null!;
+        internal static Sprite Target { get; private set; } = null!;
+        internal static Sprite Rocket { get; private set; } = null!;
+        internal static Sprite Flame { get; private set; } = null!;
+        /// <summary>The hands that hold the newer abilities, by a short name.</summary>
+        internal static readonly Dictionary<string, Sprite> Hands = new Dictionary<string, Sprite>();
         /// <summary>In the order of the Section list.</summary>
         internal static Sprite[] SectionSigns { get; private set; } = null!;
         internal static Sprite SnapBadge { get; private set; } = null!;
@@ -92,6 +117,30 @@ namespace BoplAbilities.Core
             Halo = Picture("halo", middle, 182f, allWhite: true); // 1 across, a round line
             Gems = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "space", "mind", "reality", "power", "time", "soul" }, n => Picture("gem_" + n, middle, 90f)));
             SectionSigns = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "shoot", "smash", "place", "escape", "tricks" }, n => Picture("sign_" + n, middle, 100f, allWhite: true)));
+            foreach (string hand in new[] { "swap", "rewind", "decoy", "sentry", "ants", "dome", "storm", "sky", "flip", "rain" }) Hands[hand] = Picture("hand_" + hand, wrist, 114f);
+            SwapBall = Picture("swap_ball", middle, 96f);
+            Swirl = Picture("swirl", middle, 100f, allWhite: true);
+            Clock = Picture("clock", middle, 100f, allWhite: true);
+            ClockHand = Picture("clock_hand", middle, 100f, allWhite: true);
+            SentryBall = Picture("sentry_ball", middle, 96f);
+            SentryGun = Picture("sentry_gun", new Vector2(70f / 220f, 0.5f), 82f);
+            SentryFoot = Picture("sentry_foot", new Vector2(0.5f, 92f / 120f), 82f);
+            Bolt = Picture("bolt", new Vector2(100f / 140f, 0.5f), 76f);
+            Ant = Picture("ant", middle, 88f);
+            AntWings = Picture("ant_wings", middle, 88f);
+            DomeBubble = Picture("dome_bubble", middle, 192f); // so the bubble has radius 1
+            DomeNet = Picture("dome_net", middle, 192f, allWhite: true);
+            Suit = Picture("suit", middle, 90f);
+            SuitLines = Picture("suit_lines", middle, 90f, allWhite: true);
+            Veil = Picture("veil", middle, 90f);
+            Cloud = Picture("cloud", middle, 82f);
+            CloudDark = Picture("cloud_dark", middle, 82f);
+            Rainbow = Picture("rainbow", middle, 100f); // 1 to each side
+            FlipRing = Picture("flip_ring", middle, 192f, allWhite: true);
+            Chevron = Picture("chevron", middle, 90f, allWhite: true);
+            Target = Picture("target", middle, 76f, allWhite: true);
+            Rocket = Picture("rocket", middle, 84f);
+            Flame = Picture("flame", new Vector2(0.5f, 0.1f), 84f);
             SnapBadge = Picture("icon_snap", middle, 100f);
             var neck = new Vector2(0.5f, 30f / 140f);
             Tips = new[] { Picture("tip_explosive", neck, 100f), Picture("tip_fire", neck, 100f), Picture("tip_gravity", neck, 100f) };

@@ -1,6 +1,7 @@
 using BepInEx;
 using BepInEx.Logging;
 using BoplAbilities.Abilities;
+using BoplAbilities.Abilities.More;
 using BoplAbilities.Arena;
 using BoplAbilities.Core;
 using BoplAbilities.Online;
@@ -44,6 +45,8 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(Hulk.NotFood));
             harmony.PatchAll(typeof(Hulk.TooHeavy));
             harmony.PatchAll(typeof(Legs));
+            harmony.PatchAll(typeof(Untouched));
+            if (Tuning.IsOn(Rewind.Name)) harmony.PatchAll(typeof(Memory.RoundStart));
             if (Tuning.IsOn(StoneRound.Name))
             {
                 harmony.PatchAll(typeof(StoneRound.RoundStart));

@@ -44,7 +44,7 @@ namespace BoplAbilities.Arena
                 GameObject go = thing.gameObject;
                 if (go.GetComponent<Item>() || go.GetComponent<Projectile>() || go.GetComponent<BlackHole>() || go.GetComponent<SimpleSparkNode>()
                     || go.GetComponent<SpikeAttack>() || go.GetComponent<RocketEngine>() || go.GetComponent<DynamicAbilityPickup>()
-                    || go.GetComponent<WebPatch>()) Updater.DestroyFix(go);
+                    || go.GetComponent<WebPatch>() || go.GetComponent<IPlaced>() != null) Updater.DestroyFix(go);
             }
             lastCoil = null;
         }

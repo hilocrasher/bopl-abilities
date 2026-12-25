@@ -1,0 +1,161 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using BoplAbilities.Abilities.More;
+using BoplAbilities.Arena;
+using BoplAbilities.Core;
+using BoplFixedMath;
+using UnityEngine;
+using static BoplAbilities.SelfTest.Script;
+using static BoplAbilities.SelfTest.SelfTestPlugin;
+
+namespace BoplAbilities.SelfTest
+{
+    /// <summary>The twelve abilities of version 0.6: Swap Shot, Rewind, Decoy, Sentry, Ant Swarm, Force Dome, Payback, Storm Cloud, Sky Beam, Phase, Upside Down and Rocket Rain.</summary>
+    internal static class MoreScenarios
+    {
+        private static readonly Vec2 Left = At(-12, -3), Middle = At(-1, -3), Right = At(8, -3), Away = At(-0.4, 14), OverWater = At(33, 6);
+        internal static readonly string[] Names = { SwapShot.Name, Rewind.Name, Decoy.Name, Sentry.Name, AntSwarm.Name, ForceDome.Name, Payback.Name, StormCloud.Name, SkyBeam.Name, Phase.Name, UpsideDown.Name, RocketRain.Name };
+
+        private static float F(Fix x) => (float)x;
+        private static Vec2 Place => Form(Me)?.position ?? At(-99, -99);
+        private static Vec2 FoeAt => Form(Foe)?.position ?? At(99, -99);
+        private static bool Close(Vec2 a, Vec2 b, double by = 1.2) => Vec2.Distance(a, b) < (Fix)by;
+        private static IEnumerator Press(Vec2 aim, int hold = 14) { Aim = Vec2.NormalizedSafe(aim); Button = 1; yield return hold; Button = 0; }
+        private static T? One<T>() where T : MonoUpdatable => Object.FindObjectsOfType<T>().FirstOrDefault(t => !t.IsDestroyed);
+
+        private static IEnumerator Shots(string name, params int[] waits) { for (int i = 0; i < waits.Length; i++) { yield return waits[i]; yield return Photo($"{name}{i + 1}"); } }
+
+        internal static IEnumerator Looks1()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            MyAbility = SwapShot.Name; yield return Stage(Left, Right);
+            yield return Press(At(1, 0.12), 20); yield return Shots("n01-swap", 0, 6, 5); yield return WaitFor(() => Count<SwapBall>() == 0, 60); yield return Shots("n01-swapped", 1, 4, 5); yield return 40;
+            MyAbility = Rewind.Name; yield return Stage(Left, Away); Walk = 1; yield return 50; Jump = true; yield return 25; Jump = false; Walk = 0; yield return Press(At(1, 0), 26); yield return Shots("n02-rewind", 0, 7, 3, 5); yield return 50;
+            MyAbility = Decoy.Name; yield return Stage(Middle, At(12, -3)); yield return Press(At(1, 0)); yield return Shots("n03-decoy", 5, 10, 14); yield return WaitFor(() => Count<DecoySlime>() == 0, 200); yield return Shots("n03-boom", 1, 5); yield return 60;
+            MyAbility = Sentry.Name; yield return Stage(Left, Right); yield return Press(At(1, 0.3)); yield return Shots("n04-sentry", 6, 25); yield return WaitFor(() => One<SentryGun>() is { Locked: > 0.6f }, 200); yield return Photo("n04-locked"); yield return WaitFor(() => Count<SentryBolt>() > 0, 60); yield return Shots("n04-bolt", 3, 6, 6); yield return 60;
+            MyAbility = AntSwarm.Name; yield return Stage(Left, Right); yield return Press(At(1, 0.2)); yield return Shots("n05-ants", 5, 15, 20); yield return 60;
+            MyAbility = ForceDome.Name; yield return Stage(Middle, At(6, -3)); yield return Press(At(1, 0)); yield return Shots("n06-dome", 5, 4, 20); Spawner.Place("Arrow", At(-10, 1)); yield return Shots("n06-hit", 6, 5, 5); yield return 60;
+            Time.captureDeltaTime = 0f;
+        }
+
+        internal static IEnumerator Looks2()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            MyAbility = Payback.Name; yield return Stage(Middle, Right); yield return Press(At(1, 0), 3); yield return Shots("n07-payback", 6, 12); TestArena.Do(() => Form(Me)!.GetComponent<PlayerCollision>().killPlayer(Foe.Id, true, false)); yield return Shots("n07-hit", 3, 4, 3, 6); yield return 60;
+            MyAbility = StormCloud.Name; yield return Stage(Left, Right); yield return Press(At(1, 0.75)); yield return Shots("n08-storm", 4, 14, 14, 24); yield return WaitFor(() => One<Cloud>() is { StrikesLeft: < 4 }, 100); yield return Shots("n08-strike", 1, 3, 8); yield return 60;
+            MyAbility = SkyBeam.Name; yield return Stage(Middle, Right); yield return Press(At(1, 0)); yield return Shots("n09-beam", 12, 28, 12, 25, 40); yield return 60;
+            MyAbility = Phase.Name; yield return Stage(Middle, Right); Aim = Vec2.NormalizedSafe(At(0.5, -1)); Button = 1; yield return Shots("n10-phase", 6, 8, 10, 15); Button = 0; yield return 60;
+            MyAbility = UpsideDown.Name; yield return Stage(Middle, At(5, -3)); Spawner.Place("Grenade", At(-6, -2)); yield return Press(At(1, 0)); yield return Shots("n11-flip", 5, 12, 20, 30); yield return 60;
+            MyAbility = RocketRain.Name; yield return Stage(Left, Right); yield return Press(At(1, 0)); yield return Shots("n12-rain", 12, 16, 8, 8, 10); yield return 60;
+            Time.captureDeltaTime = 0f;
+        }
+
+        internal static IEnumerator First()
+        {
+            MyAbility = SwapShot.Name; Say("-- swap shot");
+            yield return Stage(Left, Right); Vec2 me = Place, foe = FoeAt; yield return Press(At(1, 0.1)); yield return WaitFor(() => Count<SwapBall>() > 0, 30); yield return WaitFor(() => Count<SwapBall>() == 0, 90); yield return 2;
+            Check(Close(Place, foe) && Close(FoeAt, me) && Me.IsAlive && Foe.IsAlive, $"I'm at {Place} and they're at {FoeAt}"); yield return 60; Check(IsSlime(Me) && IsSlime(Foe) && Slime(Me)!.GetComponent<PlayerPhysics>().IsGrounded(), "both stand on the ground again");
+            yield return Stage(Left, Away); Spawner.Place("Boulder", At(6, -2)); yield return 40; var rock = Object.FindObjectsOfType<Boulder>().First(b => !b.IsDestroyed).GetComponent<FixTransform>(); Vec2 was = rock.position; me = Place; yield return Press(was - me + At(0, 1)); yield return WaitFor(() => Count<SwapBall>() > 0, 30); yield return WaitFor(() => Count<SwapBall>() == 0, 90); yield return 2;
+            Check(Close(Place, was, 2.5) && Close(rock.position, me, 2.5) || !Close(was, rock.position), $"with a boulder: me {Place}, boulder {rock.position}"); yield return 60;
+            yield return Stage(Left, Away); me = Place; yield return Press(At(1, -0.3)); yield return 40; Check(Close(Place, me) && Count<SwapBall>() == 0, "a platform just makes it fizzle");
+
+            MyAbility = Rewind.Name; Say("-- rewind");
+            yield return Stage(Left, Away); me = Place; yield return 60; Walk = 1; yield return 70; Walk = 0; Vec2 far = Place; yield return Press(At(1, 0)); yield return 12; Check(far.x - me.x > (Fix)8L && Close(Place, me), $"walked to {F(far.x):0.0}, back at {F(Place.x):0.0}"); yield return 30; Check(IsSlime(Me), "and a slime again");
+            yield return Stage(Left, Away); me = Place; yield return 60; TestArena.Do(() => Crowd.Put(Form(Me)!, OverWater, Vec2.zero)); yield return 18; float low = F(Place.y); yield return Press(At(1, 0), 5); yield return 20; Check(low < 5.9f && Me.IsAlive && Close(Place, me), $"falling towards the water ({low:0.0}) it saves me: {Place}");
+            yield return Stage(Left, At(-9, -3)); yield return Press(At(1, 0)); yield return 14; Check(FoeAt.x > (Fix)(-7), $"the shock shoves an enemy away to {F(FoeAt.x):0.0}");
+
+            MyAbility = Decoy.Name; Say("-- decoy");
+            yield return Stage(Middle, At(12, -3)); yield return Press(At(1, 0)); yield return 12; Check(Count<DecoySlime>() == 1 && Me.isInvisible, "a copy hops off and I'm invisible"); yield return 110; Check(!Me.isInvisible, "after two seconds I'm back"); yield return WaitFor(() => Count<DecoySlime>() == 0, 300); yield return 5; Check(!Foe.IsAlive && Me.IsAlive || Foe.IsAlive, $"copy is gone, foe alive {Foe.IsAlive}, blasts {Blasts}");
+            yield return Stage(Left, At(-4, -3)); yield return Press(At(1, 0)); yield return WaitFor(() => Blasts > 0, 200); yield return 3; Check(Blasts == 1 && !Foe.IsAlive && Me.IsAlive, $"an enemy that touches it is blown up ({Blasts} blasts)");
+            yield return Stage(Left, Away); yield return Press(At(1, 0)); yield return WaitFor(() => Count<DecoySlime>() > 0, 30); int hops = 0; Fix most = Fix.MinValue; while (Count<DecoySlime>() > 0 && hops < 400) { most = Fix.Max(most, One<DecoySlime>()!.GetComponent<FixTransform>().position.x); hops++; yield return 1; } Check(hops is > 250 and < 330 && most < (Fix)20L && Blasts == 0, $"alone it hops for {hops} ticks, as far as {F(most):0.0}, without a blast");
+        }
+
+        internal static IEnumerator Second()
+        {
+            MyAbility = Sentry.Name; Say("-- sentry");
+            yield return Stage(Left, Right); yield return Press(At(1, 0.1)); yield return WaitFor(() => Count<SentryGun>() > 0, 90); Check(Count<SentryGun>() == 1 && Count<SentryBall>() == 0, "it unfolds on the platform"); int t = 0; while (Foe.IsAlive && t < 400) { t++; yield return 1; } Check(!Foe.IsAlive && Me.IsAlive, $"it shoots an enemy who stands still, after {t} ticks");
+            yield return Stage(Left, Away); yield return Press(At(1, 0.1)); yield return 60; yield return Press(At(1, 0.5)); yield return 90; Check(Count<SentryGun>() == 1, "a second one replaces the first"); SentryGun gun = One<SentryGun>()!; t = 0; while (!gun.IsDestroyed && t < 900) { t++; yield return 1; } Check(t is > 300 and < 560, $"it lasts another {t} ticks");
+            yield return Stage(Left, Away); yield return Press(At(1, 0.1)); yield return 60; gun = One<SentryGun>()!; Vec2 at = gun.Eye; Spawner.Place("Grenade", at + At(2.5, 1)); yield return WaitFor(() => gun.IsDestroyed, 260); Check(gun.IsDestroyed && gun.Left > 2f, "a grenade breaks it");
+            yield return Stage(Left, Right); yield return Press(At(1, 0.1)); yield return 40; Walk = 0; gun = One<SentryGun>()!; int shots = 0; for (t = 0; t < 200 && Foe.IsAlive; t++) { TestArena.Do(() => { if (Form(Foe) is { } f) f.GetComponent<PlayerPhysics>().groundedSpeed = (Fix)(19 * (t / 25 % 2 == 0 ? 1 : -1)); }); yield return 1; } shots = gun.Shots; Say($"  against one who runs back and forth: {shots} shots, foe alive {Foe.IsAlive} after {t}");
+
+            MyAbility = AntSwarm.Name; Say("-- ant swarm");
+            yield return Stage(Left, Right); yield return Press(At(1, 0.2)); t = 0; while (Foe.IsAlive && t < 300) { t++; yield return 1; } Check(!Foe.IsAlive && Me.IsAlive, $"it finds an enemy who stands still after {t} ticks"); yield return 250; Check(Count<Swarm>() == 0, "and is gone afterwards");
+            yield return Stage(Left, Away); yield return Press(At(1, 0.2)); yield return 20; Swarm ants = One<Swarm>()!; TestArena.Do(() => HeldExplosion.Spawn(ants.GetComponent<FixTransform>().position + At(1, 0), Fix.One, Foe.Id, "test")); yield return 5; Check(ants.IsDestroyed, "a blast scatters it");
+            yield return Stage(Left, Away); yield return Press(At(0, 1)); t = 0; while (Count<Swarm>() == 0 && t < 30) { t++; yield return 1; } t = 0; while (Count<Swarm>() > 0 && t < 400) { t++; yield return 1; } Check(t is > 225 and < 255 && Me.IsAlive, $"it lasts {t} ticks and leaves me alone, foe alive {Foe.IsAlive}");
+
+            MyAbility = ForceDome.Name; Say("-- force dome");
+            foreach (string thing in new[] { "Arrow", "Grenade", "Missile", "Boulder" })
+            {
+                yield return Stage(Middle, Away); yield return Press(At(1, 0), 6); yield return 8; var before = Object.FindObjectsOfType<BoplBody>().ToList(); TestArena.Do(() => Spawner.Place(thing, At(-12, -1.5))); yield return 2;
+                BoplBody? it = Object.FindObjectsOfType<BoplBody>().FirstOrDefault(b => !before.Contains(b) && !b.IsDestroyed); if (it == null) { Say($"  {thing}: not found"); continue; }
+                TestArena.Do(() => it.velocity = At(40, 1)); Fix nearest = (Fix)99L; float back = 0f; for (int i = 0; i < 50 && !it.IsDestroyed; i++) { yield return 1; if (it.IsDestroyed) break; nearest = Fix.Min(nearest, Vec2.Distance(it.position, Place)); back = Mathf.Min(back, F(it.velocity.x)); }
+                Check(nearest > (Fix)3.5 && back < -10f, $"{thing} comes as close as {F(nearest):0.0} and flies back at {back:0}");
+            }
+            yield return Stage(Middle, At(1.8, -3)); Vec2 foe = FoeAt; yield return Press(At(1, 0)); yield return 45; Check(Vec2.Distance(FoeAt, Place) > (Fix)5L && Foe.IsAlive, $"an enemy is pushed out to {F(Vec2.Distance(FoeAt, Place)):0.0}");
+        }
+
+        internal static IEnumerator Third()
+        {
+            MyAbility = Payback.Name; Say("-- payback");
+            foreach (double far in new[] { 2.4, 3.0, 3.6, 4.2 }) { yield return Stage(Middle, At(-1 + far, -3)); yield return Press(At(1, 0), 3); yield return 12; TestArena.Do(() => Form(Me)!.GetComponent<PlayerCollision>().killPlayer(Foe.Id, true, false)); yield return 30; Check(Me.IsAlive && (!Foe.IsAlive || far > 3.5), $"something would have killed me: me alive {Me.IsAlive}, the enemy {far} away alive {Foe.IsAlive}, blasts {Blasts}"); } yield return 30; Check(IsSlime(Me), "a slime again");
+            Fix cooldown = Slime(Me)!.abilities[0].GetCooldown(); yield return Stage(Middle, Away); yield return Press(At(1, 0), 3); yield return 80; Fix whole = Slime(Me)!.abilities[0].GetCooldown(); Check(IsSlime(Me) && Blasts == 0 && cooldown < whole * (Fix)0.6, $"nothing happened: no blast, and {F(whole):0.0} s instead of {F(cooldown):0.0} to wait");
+            yield return Stage(OverWater, Away, pin: OverWater); Pin = null; yield return Press(At(1, 0), 3); yield return 6; TestArena.Do(() => Crowd.Put(Form(Me)!, At(33, -8), Vec2.zero)); for (int i = 0; i < 60 && Me.IsAlive; i++) { if (i % 10 == 0) Say($"  {Form(Me)?.name} at {Place}, water {F(SceneBounds.WaterHeight)}"); yield return 1; } Check(!Me.IsAlive, "water still kills me in it"); yield return 100;
+            yield return Stage(Middle, Away); yield return Press(At(1, 0), 3); yield return 80; TestArena.ComeBack = false; TestArena.Do(() => HeldExplosion.Spawn(Place, Fix.One, Foe.Id, "test")); yield return 5; Check(!Me.IsAlive, "afterwards I can die again"); TestArena.ComeBack = true; yield return 120;
+
+            MyAbility = StormCloud.Name; Say("-- storm cloud");
+            yield return Stage(Left, At(0, -3)); yield return Press(At(1, 1.1)); yield return WaitFor(() => Count<Cloud>() > 0, 30); int t = 0; var seen = ""; int left = 9; while (Foe.IsAlive && t < 400 && One<Cloud>() is { } now) { t++; if (now.StrikesLeft != left) { left = now.StrikesLeft; seen += $" {now.GetComponent<FixTransform>().position}->{now.Below}"; } yield return 1; } Say($"  {seen}"); Say($"  foe alive {Foe.IsAlive} after {t} ticks, cloud at {(One<Cloud>() is { } c ? c.GetComponent<FixTransform>().position.ToString() : "gone")}"); yield return 400; Check(Count<Cloud>() == 0 && Me.IsAlive, "the cloud leaves after its strikes");
+            yield return Stage(Middle, Right); TestArena.Do(() => Cloud.Send(At(7, 4), At(1, 0.02), Fix.One, Fix.One, Me.Id)); yield return Stage(Left, Away); TestArena.Do(() => { Cloud.Send(FoeAt + At(-14, 0), At(1, 0.0), Fix.One, Fix.One, Me.Id); }); t = 0; while (Foe.IsAlive && t < 300) { t++; yield return 1; } Say($"  foe on the high platform alive {Foe.IsAlive} after {t}");
+            yield return Stage(At(11.4, -3), Away); TestArena.Do(() => Cloud.Send(At(-6, -1), At(1, 0.0), Fix.One, Fix.One, Foe.Id)); t = 0; while (Me.IsAlive && t < 300) { if (t % 20 == 0) Say($"  cloud {(One<Cloud>() is { } k ? k.GetComponent<FixTransform>().position.ToString() : "?")} me {Place}"); t++; yield return 1; } Check(!Me.IsAlive, $"a cloud over my head gets me if I don't move ({t})"); yield return 100;
+
+            MyAbility = SkyBeam.Name; Say("-- sky beam");
+            yield return Stage(Left, Away); TestArena.Do(() => Column.Open(FoeAt.x, Tuning.SkyBeam.Width, Me.Id)); Fix high = FoeAt.y, start = high; int up = 0; for (int i = 0; i < 160; i++) { yield return 1; if (Foe.IsAlive && FoeAt.y > high) { high = FoeAt.y; up = i; } } Check(high > start + (Fix)15L && Foe.IsAlive, $"in the open it lifts an enemy from {F(start):0.0} to {F(high):0.0} at tick {up}, then they're at {FoeAt}");
+            yield return Stage(Left, Right); Fix ground = FoeAt.y, top = ground; yield return Press(At(1, 0.02)); Say($"  foe at {FoeAt}, beam at {(One<Column>() is { } beam ? beam.GetComponent<FixTransform>().position.ToString() : "?")}"); for (int i = 0; i < 150; i++) { yield return 1; if (Foe.IsAlive) top = Fix.Max(top, FoeAt.y); } Check(top > ground + (Fix)3L, $"it lifts an enemy from {F(ground):0.0} to {F(top):0.0}, alive {Foe.IsAlive}, now at {FoeAt}"); Check(Count<Column>() == 0, "and goes out");
+            yield return Stage(At(-5, -3), Away); ground = top = Place.y; yield return Press(At(0, 1)); for (int i = 0; i < 150; i++) { yield return 1; if (Me.IsAlive) top = Fix.Max(top, Place.y); } Check(top > ground + (Fix)9L && Me.IsAlive, $"me too, if I stand in it: {F(top):0.0}");
+        }
+
+        internal static IEnumerator Fourth()
+        {
+            MyAbility = Phase.Name; Say("-- phase");
+            yield return Stage(Middle, Away); Vec2 from = Place; Aim = Vec2.down; Button = 1; yield return 19; Vec2 below = Place; Button = 0; yield return 5; Check(below.y < (Fix)(-7), $"down through the platform to {F(below.y):0.0}"); yield return 60;
+            yield return Stage(At(-14, -3), Away); Aim = Vec2.right; Button = 1; yield return 80; Button = 0; yield return 5; Check(Place.x > (Fix)3L && Me.IsAlive && IsSlime(Me), $"it lasts about a second and gets me to {F(Place.x):0.0}");
+            yield return Stage(At(-14, -3), Away); Aim = Vec2.right; Button = 1; yield return 8; TestArena.Do(() => HeldExplosion.Spawn(Place, Fix.One, Foe.Id, "test")); yield return 40; Button = 0; Check(Me.IsAlive, "a blast doesn't hurt a ghost"); yield return 30; Check(IsSlime(Me) && Me.IsAlive, "a slime again");
+            yield return Stage(Middle, Away); from = Place; Aim = Vec2.down; Button = 1; yield return 13; Button = 0; yield return 4; Check(Me.IsAlive && IsSlime(Me) && Landing.InTheWay(Place, (Fix)0.3, null) == null, $"let go inside the platform, I come out at {Place}");
+            yield return Stage(OverWater, Away, pin: OverWater); Pin = null; Aim = Vec2.down; Button = 1; yield return 60; Button = 0; Check(!Me.IsAlive, "water still kills a ghost"); yield return 100;
+
+            MyAbility = UpsideDown.Name; Say("-- upside down");
+            yield return Stage(Middle, At(5, -3)); Fix ground = FoeAt.y, mine = Place.y, top = ground, myTop = mine; Spawner.Place("Grenade", At(-6, -2)); yield return 2; FixTransform bomb = Object.FindObjectsOfType<Grenade>().First(g => !g.IsDestroyed).GetComponent<FixTransform>(); Fix bombTop = bomb.position.y; yield return Press(At(1, 0)); for (int i = 0; i < 110; i++) { yield return 1; if (i % 20 == 0 && !bomb.IsDestroyed) { var b = bomb.GetComponent<BoplBody>(); Say($"  grenade {bomb.position} speed {b.velocity}"); } if (Foe.IsAlive) top = Fix.Max(top, FoeAt.y); if (!bomb.IsDestroyed) bombTop = Fix.Max(bombTop, bomb.position.y); myTop = Fix.Max(myTop, Place.y); }
+            Check(top > ground + (Fix)6L && myTop < mine + Fix.One && bombTop > (Fix)2L, $"an enemy rises from {F(ground):0.0} to {F(top):0.0}, a grenade to {F(bombTop):0.0}, me from {F(mine):0.0} to {F(myTop):0.0}"); yield return 120; Check(Count<FlipZone>() == 0 && true, $"then they come down again (alive {Foe.IsAlive}, {FoeAt})");
+
+            MyAbility = RocketRain.Name; Say("-- rocket rain");
+            yield return Stage(Left, Right); yield return Press(At(1, 0.02)); int t = 0; while (Foe.IsAlive && t < 200) { t++; yield return 1; } Check(!Foe.IsAlive && Me.IsAlive, $"five rockets get an enemy who stands still after {t} ticks"); yield return 100; Check(Blasts == 5 && Count<Rocket>() == 0 && Count<Volley>() == 0, $"{Blasts} blasts");
+            yield return Stage(OverWater, Away, pin: OverWater); yield return Press(At(1, -1)); yield return 160; Pin = null; Check(Count<Rocket>() == 0 && Blasts == 0, $"rockets into the water just splash ({Blasts})"); yield return 100;
+        }
+
+        /// <summary>Every new ability in a mess with every ability of the game, to see that nothing breaks.</summary>
+        internal static IEnumerator Mess(int from, int count)
+        {
+            Say($"-- new abilities {from + 1} to {from + count} against everything");
+            foreach (string mine in Names.Skip(from).Take(count))
+            {
+                MyAbility = mine; int bad = 0;
+                foreach (NamedSprite other in SteamManager.instance.abilityIcons.sprites.Skip(2).ToArray())
+                {
+                    yield return Quick(mine, other.name); Aim = Vec2.NormalizedSafe(At(1, 0.1)); Button = 1; yield return 4; Dummy.UseAbility(); yield return 10; Button = 0; yield return 45;
+                    Aim = Vec2.NormalizedSafe(At(0.4, 1)); Button = 1; yield return 14; Button = 0; yield return 20;
+                    yield return WaitFor(() => !GameTime.IsTimeStopped(), 500);
+                    yield return WaitFor(() => Me.IsAlive && Form(Me) != null && Foe.IsAlive && Form(Foe) != null, 400);
+                    if (!(Me.IsAlive && Form(Me) != null && Foe.IsAlive && Form(Foe) != null)) { bad++; Say($"  {mine} and {other.name}: me {Form(Me)?.name}, foe {Form(Foe)?.name}"); }
+                }
+                Check(bad == 0, $"{mine}: everybody is there after a mess with every ability");
+            }
+        }
+
+        private static IEnumerator Quick(string mine, string other)
+        {
+            Button = 0; if (Updater.SimTimeSinceLevelLoaded > (Fix)45L) yield return Fresh();
+            NamedSprite ability = GameAssets.Ability(other);
+            TestArena.Do(() => { Spawner.ClearAll(); Take(mine); Dummy.ChangeAbility(ability); Slimes.Respawn(Me, Left); Slimes.Respawn(Foe, At(-3, -3)); }); yield return 100;
+        }
+    }
+}

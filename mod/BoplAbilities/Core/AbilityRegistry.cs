@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using BoplAbilities.Abilities;
 using BoplAbilities.Abilities.Extras;
+using BoplAbilities.Abilities.More;
 using BoplAbilities.Stones;
 using HarmonyLib;
 using UnityEngine;
@@ -28,6 +29,18 @@ namespace BoplAbilities.Core
             // Extras. To drop one for good, delete its line here. To switch it off, use the settings.
             (WebShot.Name, WebShot.CreateTemplate),
             (SlingRing.Name, SlingRing.CreateTemplate),
+            (SwapShot.Name, SwapShot.CreateTemplate),
+            (Rewind.Name, Rewind.CreateTemplate),
+            (Decoy.Name, Decoy.CreateTemplate),
+            (Sentry.Name, Sentry.CreateTemplate),
+            (AntSwarm.Name, AntSwarm.CreateTemplate),
+            (ForceDome.Name, ForceDome.CreateTemplate),
+            (Payback.Name, Payback.CreateTemplate),
+            (StormCloud.Name, StormCloud.CreateTemplate),
+            (SkyBeam.Name, SkyBeam.CreateTemplate),
+            (Phase.Name, Phase.CreateTemplate),
+            (UpsideDown.Name, UpsideDown.CreateTemplate),
+            (RocketRain.Name, RocketRain.CreateTemplate),
         };
 
         private static Transform? shelf;

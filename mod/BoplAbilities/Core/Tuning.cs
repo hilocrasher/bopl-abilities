@@ -68,6 +68,68 @@ namespace BoplAbilities.Core
             internal static Fix Cooldown, Range, Lasts, Size;
         }
 
+        internal static class SwapShot
+        {
+            internal static Fix Cooldown, Speed;
+        }
+
+        internal static class Rewind
+        {
+            internal static Fix Cooldown, Back, ShockRange, ShockPush;
+        }
+
+        internal static class Decoy
+        {
+            internal static Fix Cooldown, Lasts, Hidden, Speed, ExplosionSize;
+        }
+
+        internal static class Sentry
+        {
+            internal static Fix Cooldown, ThrowSpeed, Lasts, Range, ShootEvery, LockTime, BoltSpeed;
+        }
+
+        internal static class AntSwarm
+        {
+            internal static Fix Cooldown, Speed, Lasts, Size, Sight;
+        }
+
+        internal static class ForceDome
+        {
+            internal static Fix Cooldown, Lasts, Size, Push;
+        }
+
+        internal static class Payback
+        {
+            internal static Fix Cooldown, Reward, Lasts, Delay, ExplosionSize;
+        }
+
+        internal static class StormCloud
+        {
+            internal static Fix Cooldown, Range, Drift, Warning, Every;
+            internal static int Strikes;
+        }
+
+        internal static class SkyBeam
+        {
+            internal static Fix Cooldown, Range, Width, Warning, Lasts, Rise, Slam;
+        }
+
+        internal static class Phase
+        {
+            internal static Fix Cooldown, Lasts, Speed;
+        }
+
+        internal static class UpsideDown
+        {
+            internal static Fix Cooldown, Lasts, Size;
+        }
+
+        internal static class RocketRain
+        {
+            internal static Fix Cooldown, Range, Delay, Between, Gap, Speed, ExplosionSize;
+            internal static int Rockets;
+        }
+
         private static readonly HashSet<string> TurnedOff = new HashSet<string>();
 
         /// <summary>Abilities that are switched off never enter the game's list, so everyone needs the same switches.</summary>
@@ -186,6 +248,77 @@ namespace BoplAbilities.Core
             SlingRing.Range = Number(file, o, "Range", 26f, 6f, 150f, "How far away the second portal opens.");
             SlingRing.Lasts = Number(file, o, "Lasts", 5f, 0.5f, 60f, "Seconds the portals stay open.");
             SlingRing.Size = Number(file, o, "Size", 2.1f, 0.8f, 8f, "Radius of the portals. A slime is about 2.7 wide.");
+
+            SwapShot.Cooldown = Number(file, "Swap Shot", "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
+            SwapShot.Speed = Number(file, "Swap Shot", "Speed", 46f, 5f, 150f, "How fast the ball flies.");
+
+            Rewind.Cooldown = Number(file, "Rewind", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
+            Rewind.Back = Number(file, "Rewind", "Back", 2.5f, 0.3f, 9f, "How many seconds it takes you back.");
+            Rewind.ShockRange = Number(file, "Rewind", "ShockRange", 6f, 0f, 50f, "How far time snapping shut reaches where you vanish.");
+            Rewind.ShockPush = Number(file, "Rewind", "ShockPush", 3f, 0f, 50f, "How hard that shoves players and loose things.");
+
+            Decoy.Cooldown = Number(file, "Decoy", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
+            Decoy.Lasts = Number(file, "Decoy", "Lasts", 5f, 0.5f, 30f, "Seconds the copy hops around.");
+            Decoy.Hidden = Number(file, "Decoy", "Hidden", 1.8f, 0f, 5f, "Seconds nobody sees you.");
+            Decoy.Speed = Number(file, "Decoy", "Speed", 12f, 1f, 60f, "How fast the copy moves. A slime runs at 19.");
+            Decoy.ExplosionSize = Number(file, "Decoy", "ExplosionSize", 0.7f, 0.1f, 5f, "Size of the blast in the copy. 1 is a normal grenade.");
+
+            Sentry.Cooldown = Number(file, "Sentry", "Cooldown", 9f, 0f, 60f, "Seconds before it can be used again.");
+            Sentry.ThrowSpeed = Number(file, "Sentry", "ThrowSpeed", 38f, 5f, 150f, "How fast you throw it.");
+            Sentry.Lasts = Number(file, "Sentry", "Lasts", 9f, 1f, 60f, "Seconds it stays.");
+            Sentry.Range = Number(file, "Sentry", "Range", 24f, 3f, 150f, "How far it sees.");
+            Sentry.ShootEvery = Number(file, "Sentry", "ShootEvery", 1.7f, 0.2f, 20f, "Seconds between its shots.");
+            Sentry.LockTime = Number(file, "Sentry", "LockTime", 0.55f, 0f, 5f, "Seconds it takes aim before a shot. You can see that.");
+            Sentry.BoltSpeed = Number(file, "Sentry", "BoltSpeed", 26f, 5f, 150f, "How fast its shots fly. A slime runs at 19.");
+
+            AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
+            AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 15f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
+            AntSwarm.Lasts = Number(file, "Ant Swarm", "Lasts", 4f, 0.3f, 30f, "Seconds they last.");
+            AntSwarm.Size = Number(file, "Ant Swarm", "Size", 0.75f, 0.1f, 5f, "Half the width of the swarm.");
+            AntSwarm.Sight = Number(file, "Ant Swarm", "Sight", 40f, 1f, 300f, "How far away they notice an enemy.");
+
+            ForceDome.Cooldown = Number(file, "Force Dome", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
+            ForceDome.Lasts = Number(file, "Force Dome", "Lasts", 3f, 0.3f, 30f, "Seconds the bubble stays.");
+            ForceDome.Size = Number(file, "Force Dome", "Size", 5.5f, 1.5f, 30f, "Radius of the bubble. A slime is about 2.7 wide.");
+            ForceDome.Push = Number(file, "Force Dome", "Push", 110f, 0f, 1000f, "How hard it pushes enemies out.");
+
+            Payback.Cooldown = Number(file, "Payback", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again if nothing hit you.");
+            Payback.Reward = Number(file, "Payback", "Reward", 0.4f, 0f, 2f, "Times that long if something did.");
+            Payback.Lasts = Number(file, "Payback", "Lasts", 0.8f, 0.1f, 10f, "Seconds nothing can hurt you.");
+            Payback.Delay = Number(file, "Payback", "Delay", 0.12f, 0f, 2f, "Seconds between the hit and your blast.");
+            Payback.ExplosionSize = Number(file, "Payback", "ExplosionSize", 0.95f, 0.1f, 5f, "Size of that blast. 1 is a normal grenade.");
+
+            StormCloud.Cooldown = Number(file, "Storm Cloud", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
+            StormCloud.Range = Number(file, "Storm Cloud", "Range", 14f, 1f, 100f, "How far away the cloud settles.");
+            StormCloud.Drift = Number(file, "Storm Cloud", "Drift", 4.5f, 0f, 50f, "How fast it drifts on.");
+            StormCloud.Warning = Number(file, "Storm Cloud", "Warning", 0.75f, 0f, 5f, "Seconds before the first lightning.");
+            StormCloud.Every = Number(file, "Storm Cloud", "Every", 1.05f, 0.1f, 10f, "Seconds between lightnings.");
+            StormCloud.Strikes = file.Bind("Storm Cloud", "Strikes", 4, new ConfigDescription("How often lightning strikes.", new AcceptableValueRange<int>(1, 30))).Value;
+
+            SkyBeam.Cooldown = Number(file, "Sky Beam", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
+            SkyBeam.Range = Number(file, "Sky Beam", "Range", 22f, 1f, 150f, "How far away it can come down.");
+            SkyBeam.Width = Number(file, "Sky Beam", "Width", 2.9f, 0.5f, 20f, "Half the width of the light.");
+            SkyBeam.Warning = Number(file, "Sky Beam", "Warning", 0.5f, 0f, 5f, "Seconds before it starts to lift.");
+            SkyBeam.Lasts = Number(file, "Sky Beam", "Lasts", 1.1f, 0.1f, 20f, "Seconds it lifts.");
+            SkyBeam.Rise = Number(file, "Sky Beam", "Rise", 36f, 1f, 150f, "How fast things go up.");
+            SkyBeam.Slam = Number(file, "Sky Beam", "Slam", 48f, 0f, 150f, "How fast it throws them down at the end.");
+
+            Phase.Cooldown = Number(file, "Phase", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
+            Phase.Lasts = Number(file, "Phase", "Lasts", 1.1f, 0.1f, 10f, "Longest time you can be a ghost, in seconds.");
+            Phase.Speed = Number(file, "Phase", "Speed", 24f, 1f, 100f, "How fast you glide. A slime runs at 19.");
+
+            UpsideDown.Cooldown = Number(file, "Upside Down", "Cooldown", 9f, 0f, 60f, "Seconds before it can be used again.");
+            UpsideDown.Lasts = Number(file, "Upside Down", "Lasts", 2f, 0.2f, 20f, "Seconds it lasts.");
+            UpsideDown.Size = Number(file, "Upside Down", "Size", 11f, 2f, 80f, "How far it reaches.");
+
+            RocketRain.Cooldown = Number(file, "Rocket Rain", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
+            RocketRain.Range = Number(file, "Rocket Rain", "Range", 24f, 1f, 150f, "How far away you can mark.");
+            RocketRain.Delay = Number(file, "Rocket Rain", "Delay", 0.35f, 0f, 5f, "Seconds before the first rocket.");
+            RocketRain.Between = Number(file, "Rocket Rain", "Between", 0.14f, 0f, 5f, "Seconds between rockets.");
+            RocketRain.Gap = Number(file, "Rocket Rain", "Gap", 3.2f, 0.5f, 30f, "Distance between them.");
+            RocketRain.Speed = Number(file, "Rocket Rain", "Speed", 62f, 5f, 200f, "How fast they fall.");
+            RocketRain.ExplosionSize = Number(file, "Rocket Rain", "ExplosionSize", 0.42f, 0.1f, 5f, "Size of each blast. 1 is a normal grenade.");
+            RocketRain.Rockets = file.Bind("Rocket Rain", "Rockets", 5, new ConfigDescription("How many rockets come down.", new AcceptableValueRange<int>(1, 30))).Value;
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

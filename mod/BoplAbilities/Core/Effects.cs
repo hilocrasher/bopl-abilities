@@ -78,7 +78,9 @@ namespace BoplAbilities.Core
         private static Shockwave? groundShock;
 
         /// <summary>The game's own shockwave, small and centred on the ground, so it shoves that platform straight down.</summary>
-        internal static void GroundShock(Vec2 at, Fix scale, int owner)
+        internal static void GroundShock(Vec2 at, Fix scale, int owner) => Shock(at, Tuning.Hulk.PoundRange, Tuning.Hulk.PoundPush, Tuning.Hulk.PoundPlatform, scale, owner);
+
+        internal static void Shock(Vec2 at, Fix range, Fix push, Fix platformPush, Fix scale, int owner)
         {
             if (groundShock == null)
             {
@@ -90,12 +92,12 @@ namespace BoplAbilities.Core
                 groundShock.HierarchyNumber = like.HierarchyNumber;
                 groundShock.forceCurve01 = like.forceCurve01;
                 groundShock.collisionMask = LayerMask.GetMask("Player", "Projectile", "item", "wall", "LethalTerrain");
-                groundShock.radius = Tuning.Hulk.PoundRange;
-                groundShock.defaultForce = Tuning.Hulk.PoundPush;
-                groundShock.platformForce = Tuning.Hulk.PoundPlatform;
                 groundShock.killAfterOnFrame = true;
             }
             Shockwave wave = FixTransform.InstantiateFixed(groundShock, at);
+            wave.radius = range;
+            wave.defaultForce = push;
+            wave.platformForce = platformPush;
             wave.SetScale(scale);
             wave.SetPlayerId(owner);
         }

@@ -73,6 +73,10 @@ namespace BoplAbilities.Core
             box.UpdatePhysicsPositions();
         }
 
+        internal bool BelongsTo(MonoUpdatable thing) => owner == thing;
+
+        internal int OwnerId => GetComponent<Explosion>().PlayerOwnerId;
+
         internal void HurtsOwnerToo() => GetComponent<Explosion>().canHurtOwner = true;
 
         /// <summary>Off while its owner is frozen in time.</summary>

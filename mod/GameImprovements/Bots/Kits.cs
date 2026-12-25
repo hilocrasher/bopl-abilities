@@ -9,12 +9,12 @@ namespace GameImprovements.Bots
     {
         private static readonly Dictionary<string, string[]> likes = new Dictionary<string, string[]>
         {
-            ["Rusher"] = new[] { "Dash", "Roll", "Drill", "Batons", "Hulk Smash", "Rock", "Mjolnir", "Grenade", "Web Shot", "Shrink ray" },
-            ["Sniper"] = new[] { "Bow", "Hawkeye's Bow", "Beam", "Missile", "Repulsor", "Blink gun", "Shield", "Shrink ray", "Growth ray", "Invisibility" },
-            ["Trickster"] = new[] { "Duplicator", "Teleport", "Sling Ring", "Magnet gun", "Push", "Black hole", "Smoke", "Invisibility", "Mine", "Time stop", "Web Shot" },
-            ["Jumper"] = new[] { "Meteor", "Grappling hook", "Dash", "Gust", "Mjolnir", "Grenade", "Rock", "Hulk Smash", "Blink gun" },
-            ["Careful"] = new[] { "Mine", "Tesla coil", "Platform", "Revival", "Spike", "Engine", "Shield", "Grenade", "Bow", "Smoke" },
-            ["All-rounder"] = new[] { "Bow", "Grenade", "Missile", "Shield", "Dash", "Gust", "Repulsor", "Throw", "Spike", "Roll" },
+            ["Rusher"] = new[] { "Dash", "Roll", "Drill", "Batons", "Hulk Smash", "Rock", "Mjolnir", "Grenade", "Web Shot", "Shrink ray", "Payback", "Ant Swarm", "Upside Down" },
+            ["Sniper"] = new[] { "Bow", "Hawkeye's Bow", "Beam", "Missile", "Repulsor", "Blink gun", "Shield", "Shrink ray", "Growth ray", "Invisibility", "Rocket Rain", "Sentry", "Swap Shot" },
+            ["Trickster"] = new[] { "Duplicator", "Teleport", "Sling Ring", "Magnet gun", "Push", "Black hole", "Smoke", "Invisibility", "Mine", "Time stop", "Web Shot", "Swap Shot", "Decoy", "Upside Down", "Sky Beam" },
+            ["Jumper"] = new[] { "Meteor", "Grappling hook", "Dash", "Gust", "Mjolnir", "Grenade", "Rock", "Hulk Smash", "Blink gun", "Phase", "Storm Cloud", "Sky Beam", "Rewind" },
+            ["Careful"] = new[] { "Mine", "Tesla coil", "Platform", "Revival", "Spike", "Engine", "Shield", "Grenade", "Bow", "Smoke", "Sentry", "Force Dome", "Rewind", "Payback", "Storm Cloud" },
+            ["All-rounder"] = new[] { "Bow", "Grenade", "Missile", "Shield", "Dash", "Gust", "Repulsor", "Throw", "Spike", "Roll", "Ant Swarm", "Rocket Rain", "Storm Cloud", "Force Dome" },
         };
 
         private static NamedSpriteList? icons;

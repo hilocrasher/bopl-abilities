@@ -62,6 +62,8 @@ namespace GameImprovements.Bots
             }
             try { Stones.Look(now, view.Bodies); }
             catch (Exception e) { Plugin.Once("stones", e); }
+            try { Omens.Look(view); }
+            catch (Exception e) { Plugin.Once("omens", e); }
             foreach (Vector2 stone in Stones.Lying) view.Prizes.Add(new Prize { At = stone, Worth = 0.55f });
             for (int i = 0; i < view.Threats.Count; i++)
             {
@@ -278,6 +280,11 @@ namespace GameImprovements.Bots
             if (blast.hitBoxActiveOnlyFirstFrame) return;
             if (!(blast.GetComponent<DPhysicsBox>() is { } box) || box == null || !box.enabled || !box.initHasBeenCalled) return;
             Vector2 half = V(box.CalcExtents()), middle = V(box.position), right = V(box.right);
+            if (Mathf.Max(half.x, half.y) < 1.4f && blast.GetComponent<SpikeAttack>() == null) // small and on its way, like a sentry's shot
+            {
+                view.Threats.Add(new Threat { Id = blast.GetInstanceID(), Kind = Danger.Ball, What = Plain(blast.name), At = middle, Speed = Moved(blast.GetInstanceID(), middle), Size = half.magnitude, Until = 9f, Owner = blast.PlayerOwnerId, SparesOwner = !blast.canHurtOwner, Weight = 1f });
+                return;
+            }
             Vector2 up = new Vector2(-right.y, right.x);
             bool wide = half.x >= half.y;
             Vector2 way = wide ? right * half.x : up * half.y;
@@ -307,6 +314,9 @@ namespace GameImprovements.Bots
                     threat.Size = 2f * body.Size; threat.Until = 2.5f; break;
                 case "Hulk Smash":
                     threat.Size = 3.2f * body.Size; break;
+                case "Payback":
+                    if (body.DoingFor > 0.8f) return;
+                    threat.Kind = Danger.Blast; threat.Speed = Vector2.zero; threat.Size = 5f * body.Size; threat.Until = 0.4f; threat.Weight = 0.3f; break;
                 case "Batons":
                     threat.Size = 3f * body.Size; threat.Until = 0.5f; break;
                 case "Meteor": case "Mjolnir":

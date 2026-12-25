@@ -57,7 +57,8 @@ namespace AbilityWorkshop.Online
             if (!InLobby) { wish = Wish.None; Doing = Doing.Looking; sharing.Unfreeze(); return; }
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + Every;
-            if (Between) sharing.Unfreeze(); else Doing = Doing.Looking;
+            sharing.Look(Between);
+            if (!Between) Doing = Doing.Looking;
             // Whoever opens the game's own ability list after pressing the button isn't ready any more.
             if (Doing == Doing.Ready && ListOpen) Doing = Doing.Looking;
             sharing.Tell(Wallet.Of(0).Active, Doing);

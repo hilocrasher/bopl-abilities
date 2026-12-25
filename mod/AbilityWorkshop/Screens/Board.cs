@@ -33,6 +33,8 @@ namespace AbilityWorkshop.Screens
         internal RectTransform Root { get; private set; } = null!;
         internal Gamepad? Pad;
         internal bool Keys = true;
+        /// <summary>Told right before a button does its thing.</summary>
+        internal Action<string> Before = _ => { };
 
         internal Board(string name, int order)
         {
@@ -79,6 +81,7 @@ namespace AbilityWorkshop.Screens
             RectTransform root = Draw.At(parent, id, x, y, wide, high);
             Image halo = Draw.Box(root, -7f, -7f, wide + 14f, high + 14f, round + 7f, Draw.Halo);
             halo.enabled = false;
+            if (off) halo.color = new Color(halo.color.r, halo.color.g, halo.color.b, 0.3f);
             if (edge.a > 0f) Draw.Framed(root, 0f, 0f, wide, high, round, fill, edge, thick);
             else if (fill.a > 0f) Draw.Box(root, 0f, 0f, wide, high, round, fill);
             buttons.Add(new Button { Id = id, Root = root, Halo = halo, Act = act, Off = off });
@@ -107,6 +110,7 @@ namespace AbilityWorkshop.Screens
                     mouseWas = at;
                     Button? under = buttons.LastOrDefault(b => RectTransformUtility.RectangleContainsScreenPoint(b.Root, at, null));
                     if (under != null && !under.Off) Go(under.Id);
+                    else if (under == null && !Keys && Pad == null) focus = "";
                     if (click) pressed = under;
                 }
             }
@@ -146,6 +150,7 @@ namespace AbilityWorkshop.Screens
         {
             if (button.Off) { AudioManager.Get()?.Play("smallError"); return; }
             hop = 1f;
+            Before(button.Id);
             button.Act();
         }
 

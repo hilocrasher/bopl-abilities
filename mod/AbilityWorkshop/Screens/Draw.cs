@@ -56,6 +56,7 @@ namespace AbilityWorkshop.Screens
             TextMeshProUGUI words = At(parent, "words", x, y, wide, high).gameObject.AddComponent<TextMeshProUGUI>();
             if (Font() is { } letters) words.font = letters;
             words.enableWordWrapping = wrap;
+            if (!wrap) words.overflowMode = TextOverflowModes.Truncate; // 24 times W doesn't fit at any size
             words.enableAutoSizing = true; // only ever smaller, so long names stay inside
             words.fontSizeMax = size;
             words.fontSizeMin = size * 0.5f;

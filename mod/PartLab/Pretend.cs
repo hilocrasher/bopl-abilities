@@ -22,6 +22,71 @@ namespace AbilityWorkshop.PartLab
             public void SetShared(string key, string value) => Lobby.Send("lobby" + key, value, Me);
         }
 
+        /// <summary>Many rounds in a row, while people change parts all the time, leave, come back, and the owner goes.</summary>
+        private static (int rounds, int bad, int stale, int stuck, int moved) Evening(int seed)
+        {
+            var lobby = new Pretend(4, seed, 1 + seed % 12);
+            var random = lobby.random;
+            var sharing = lobby.seats.ToDictionary(s => s.Me, s => new Sharing(s, "0.1.0"));
+            var builds = lobby.seats.ToDictionary(s => s.Me, _ => new List<Build>());
+            var doing = lobby.seats.ToDictionary(s => s.Me, _ => Doing.Looking);
+            var between = lobby.seats.ToDictionary(s => s.Me, _ => true);
+            var got = new Dictionary<ulong, string>();
+            int rounds = 0, bad = 0, stale = 0, stuck = 0, moved = 0, since = 0, startAt = -1, endAt = -1;
+            string started = "";
+            string All(Dictionary<ulong, List<Build>> list) => string.Join("|", list.OrderBy(l => l.Key).Select(l => l.Key + "=" + Build.Write(l.Value)));
+            for (lobby.now = 0; lobby.now < 2500; lobby.now++)
+            {
+                lobby.Deliver();
+                bool playing = startAt >= 0;
+                if (!playing && random.Next(150) == 0)
+                {
+                    // Somebody goes or comes back. If it was the owner, Steam picks another one.
+                    ulong who = (ulong)random.Next(1, 5);
+                    if (lobby.members.Contains(who)) { if (lobby.members.Count > 2) { lobby.members.Remove(who); if (lobby.owner == who) { lobby.owner = lobby.members[0]; moved++; } } }
+                    else { lobby.members.Add(who); sharing[who] = new Sharing(lobby.seats[(int)who - 1], "0.1.0"); between[who] = true; doing[who] = Doing.Looking; }
+                }
+                foreach (ulong me in lobby.members.ToList())
+                {
+                    // Until the start arrives, a person still sits in the shop and can press things.
+                    if (between[me])
+                    {
+                        if (random.Next(12) == 0) { doing[me] = Doing.Busy; }
+                        if (doing[me] == Doing.Busy && random.Next(3) == 0) builds[me] = new List<Build> { new Build("Bow", new[] { (Part)(1 + random.Next(8)) }), new Build("Grenade", new[] { (Part)(1 + random.Next(8)), (Part)(1 + random.Next(8)) }) };
+                        if (doing[me] == Doing.Busy && random.Next(10) == 0 || lobby.now - since > 120) doing[me] = Doing.Ready;
+                    }
+                    else doing[me] = Doing.Looking;
+                    sharing[me].Look(between[me]);
+                    sharing[me].Tell(builds[me], doing[me]);
+                    sharing[me].Tick();
+                }
+                Sharing host = sharing[lobby.owner];
+                if (!playing && host.AllReady && host.Settled && !host.Busy.Any())
+                {
+                    host.Freeze();
+                    startAt = lobby.now;
+                    started = All(host.Read());
+                    got.Clear();
+                }
+                if (startAt >= 0 && endAt < 0)
+                {
+                    // Everyone gets the start at another time, and reads the list a little later, when the level is there.
+                    foreach (ulong me in lobby.members)
+                        if (!got.ContainsKey(me) && lobby.now >= startAt + 4 + (int)me * 3 % 11) { got[me] = All(sharing[me].Read()); between[me] = false; }
+                    if (got.Count == lobby.members.Count)
+                    {
+                        rounds++;
+                        if (got.Values.Distinct().Count() != 1) bad++;
+                        if (got.Values.Any(g => g != started)) stale++;
+                        endAt = lobby.now + 20 + random.Next(40);
+                    }
+                }
+                if (endAt >= 0 && lobby.now >= endAt) { startAt = endAt = -1; since = lobby.now; foreach (ulong me in between.Keys.ToList()) between[me] = true; }
+                if (startAt < 0 && lobby.now - since > 400) { stuck++; since = lobby.now; }
+            }
+            return (rounds, bad, stale, stuck, moved);
+        }
+
         private readonly List<ulong> members = new List<ulong>();
         private readonly List<Seat> seats = new List<Seat>();
         private readonly List<(int at, Seat to, string key, string value)> post = new List<(int, Seat, string, string)>();
@@ -110,6 +175,17 @@ namespace AbilityWorkshop.PartLab
                 if (pair.now < 40) early++; else start = pair.now;
             }
             yield return Mark(early == 0 && start >= 40 && start < 45) + $"a guest who was ready first doesn't have to press again: starts {start - 40} steps after the owner is ready";
+
+            var evenings = Enumerable.Range(0, 60).Select(Evening).ToList();
+            yield return Mark(evenings.All(e => e.bad == 0 && e.stale == 0 && e.stuck == 0 && e.rounds > 3)) + $"60 evenings with people coming and going: {evenings.Sum(e => e.rounds)} rounds, {evenings.Sum(e => e.moved)} times another owner, {evenings.Sum(e => e.bad)} with different lists, {evenings.Sum(e => e.stale)} changed after the start, {evenings.Sum(e => e.stuck)} times stuck";
+
+            // Everything has a long name, in letters that need three bytes each.
+            var long1 = new Pretend(2, 8, 3);
+            var talk = long1.seats.Select(s => new Sharing(s, "0.1.0")).ToList();
+            List<Build> much = Fits.Abilities.Select(a => new Build(a, Fits.For(a).Take(2), new string('\u6f22', 24), 4)).ToList();
+            for (long1.now = 0; long1.now < 40; long1.now++) { long1.Deliver(); foreach (Sharing one in talk) { one.Tell(much, Doing.Ready); one.Tick(); } }
+            int bytes = System.Text.Encoding.UTF8.GetByteCount(long1.seats[1].Shared("abilityworkshop_list"));
+            yield return Mark(bytes * 2 < 8192 && talk[1].Read()[1].Count == much.Count && talk[1].Read()[1][3].Parts.SequenceEqual(much[3].Parts)) + $"{much.Count} builds with the longest names: {bytes} bytes for two people, Steam takes 8192 for four";
 
             // Someone has another version.
             var old = new Pretend(2, 6, 4);

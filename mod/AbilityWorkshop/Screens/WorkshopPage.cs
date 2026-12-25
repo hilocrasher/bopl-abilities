@@ -75,7 +75,7 @@ namespace AbilityWorkshop.Screens
                 int mine = i;
                 Build build = wallet.For(player.Abilities[i].name);
                 RectTransform row = board.Add("slot" + i, board.Root, X, y, Wide, 100f, 34f, i == slot ? Draw.Chosen : Draw.White, Draw.Ink, () => { slot = mine; StopTyping(); Pages.Redraw(); });
-                Slimes.Ability(row, 14f, 12f, 76f, player.AbilityIcons[i]);
+                Slimes.Ability(row, 14f, 12f, 76f, Slimes.Icon(player, i));
                 if (!build.Plain) Draw.Box(Draw.Box(row, 70f, 66f, 26f, 26f, 13f, Draw.Ink).transform, 4f, 4f, 18f, 18f, 9f, Look.Colors[build.Color]);
                 Draw.Words(row, 106f, 12f, Wide - 122f, 44f, build.Name, 34f, Draw.Ink);
                 Draw.Words(row, 106f, 53f, Wide - 122f, 32f, PartsOf(build), 24f, Draw.Ink);
@@ -147,7 +147,7 @@ namespace AbilityWorkshop.Screens
             const float Wide = 830f, In = 20f;
             Transform area = Draw.Framed(board.Root, 500f, 158f, Wide, Low - 158f, 40f, Draw.White, Draw.Ink, 6f).transform;
             float wide = Wide - 12f - 2f * In;
-            Preview.Paint(area, In, In, wide, 350f, player, now, player.AbilityIcons[slot]);
+            Preview.Paint(area, In, In, wide, 350f, player, now, Slimes.Icon(player, slot));
 
             float y = 388f;
             RectTransform box = board.Add("name", area, In, y, 490f, 66f, 22f, Typing ? Draw.White : Draw.Pale, Draw.Ink, () => { if (Typing) StopTyping(); else StartTyping(); Pages.Redraw(); }, off: Fits.For(Ability).Length == 0, thick: 4f);

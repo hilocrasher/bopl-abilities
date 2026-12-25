@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 namespace AbilityWorkshop.PartLab
 {
     /// <summary>Plays a round against a bot, walks through the shop like a person would and takes pictures of every page.</summary>
-    internal sealed class ShopLab : MonoBehaviour
+    internal sealed partial class ShopLab : MonoBehaviour
     {
         private int photo, failed;
 
@@ -38,15 +38,15 @@ namespace AbilityWorkshop.PartLab
             yield return null;
         }
 
-        private static void Match(string[] mine, string[] theirs, bool bot)
+        private static void Match(string[] mine, string[] theirs, bool bot, int people = 2)
         {
             GameLobby.isOnlineGame = false;
             List<Player> players = PlayerHandler.Get().PlayerList();
             players.Clear();
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < people; i++)
             {
-                var player = new Player(i + 1, i) { Color = colors[i == 0 ? 1 : 3].playerMaterial, CanUseAbilities = true, UsesKeyboardAndMouse = true };
+                var player = new Player(i + 1, i) { Color = colors[i == 0 ? 1 : i + 2].playerMaterial, CanUseAbilities = true, UsesKeyboardAndMouse = true };
                 foreach (string name in i == 0 ? mine : theirs)
                 {
                     NamedSprite pick = SteamManager.instance.abilityIcons.sprites.First(a => a.name == name);
@@ -88,7 +88,7 @@ namespace AbilityWorkshop.PartLab
         {
             yield return Wait(0.5f);
             foreach (string line in Pretend.Run()) { if (line.StartsWith("FAIL")) failed++; Say(line); }
-            var walk = Order("shop", "1") == "hands" ? Hands() : Walk();
+            var walk = Order("shop", "1") switch { "hands" => Hands(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), _ => Walk() };
             while (true)
             {
                 object? step;

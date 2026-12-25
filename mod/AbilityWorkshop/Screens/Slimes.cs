@@ -13,6 +13,13 @@ namespace AbilityWorkshop.Screens
     {
         private static Sprite[]? happy, sad;
 
+        /// <summary>After a round with Random the game shows what it turned into. For the next round it's Random again.</summary>
+        internal static Sprite Icon(Player player, int slot)
+        {
+            int at = SteamManager.instance.abilityIcons.IndexOf(player.Abilities[slot].name);
+            return at < 0 ? player.AbilityIcons[slot] : SteamManager.instance.abilityIcons.GetSprite(at);
+        }
+
         internal static Image Show(Transform parent, float x, float y, float size, Player player, bool won = true)
         {
             if (happy == null || happy.Length == 0 || happy[0] == null)

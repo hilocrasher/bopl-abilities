@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using AbilityWorkshop.Shop;
 
 namespace AbilityWorkshop.Online
@@ -31,12 +32,15 @@ namespace AbilityWorkshop.Online
     {
         private const string MineKey = "abilityworkshop", ListKey = "abilityworkshop_list", SeenKey = "abilityworkshop_seen";
         private const string Off = "off";
+        /// <summary>In bytes and in ticks. Steam takes 8192 bytes, for up to four people.</summary>
+        private const int LongestText = 1900, LongestStart = 100;
 
         private readonly IRoom room;
         private readonly string version;
         private string builds = "";
         private Doing doing;
-        private bool frozen;
+        private bool frozen, away;
+        private int waited;
 
         internal Sharing(IRoom room, string version)
         {
@@ -48,7 +52,10 @@ namespace AbilityWorkshop.Online
 
         internal void Tell(IEnumerable<Build> mine, Doing now)
         {
-            builds = Build.Write(mine);
+            List<Build> list = mine.ToList();
+            builds = Build.Write(list);
+            // Steam cuts long texts off, and everyone's builds have to fit into one. The names are only for show.
+            if (Encoding.UTF8.GetByteCount(builds) > LongestText) builds = Build.Write(list.Select(b => b.With(named: "")));
             doing = now;
         }
 
@@ -104,7 +111,15 @@ namespace AbilityWorkshop.Online
         internal IEnumerable<ulong> Without => room.Members.Where(m => Of(m) == null);
 
         /// <summary>From the moment a round starts until its score screen, the list stays as it is.</summary>
-        internal void Freeze() => frozen = true;
+        internal void Freeze() { frozen = true; away = false; waited = 0; }
+
+        /// <summary>Call this before every Tick. The score screen stays for a moment after the start, and until it's really gone the list has to stay too.</summary>
+        internal void Look(bool betweenRounds)
+        {
+            if (!frozen) return;
+            if (!betweenRounds) away = true;
+            else if (away || ++waited > LongestStart) frozen = false;
+        }
         internal void Unfreeze() => frozen = false;
         /// <summary>Somebody never answered, so this round is played without parts.</summary>
         internal void GiveUp() => room.SetShared(ListKey, $"{version}|{Off}|");

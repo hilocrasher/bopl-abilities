@@ -111,7 +111,14 @@ namespace AbilityWorkshop.Screens
             Page was = Page;
             Page = page;
             WorkshopPage.StopTyping();
-            if (card == null || big == null) { card = new Board("Workshop card", 900); big = new Board("Workshop", 950); }
+            if (card == null || big == null)
+            {
+                card = new Board("Workshop card", 900); big = new Board("Workshop", 950);
+                // Space and Enter belong to the game while the score is up. The card only listens to the mouse.
+                card.Keys = false;
+                // Whatever gets pressed, a name that's being typed goes to the ability it was typed for.
+                big.Before = button => { if (button != "name") WorkshopPage.StopTyping(); };
+            }
             card.Shown = page == Page.Card;
             big.Shown = page == Page.Workshop || page == Page.Versus;
             if (was != page && !big.Shown) quietUntil = Time.unscaledTime + 0.25f;

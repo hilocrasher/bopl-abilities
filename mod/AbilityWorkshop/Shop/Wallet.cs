@@ -14,9 +14,10 @@ namespace AbilityWorkshop.Shop
     internal sealed class Wallet
     {
         internal const int ForWinning = 3, ForLosing = 2, MostSaved = 8;
+        private const int Richest = 9999;
 
         private static readonly Dictionary<int, Wallet> all = new Dictionary<int, Wallet>();
-        private static bool read;
+        private static bool read, unread;
 
         private readonly HashSet<Part> owned = new HashSet<Part>();
         private readonly Dictionary<string, Build> active = new Dictionary<string, Build>();
@@ -31,7 +32,7 @@ namespace AbilityWorkshop.Shop
         /// <param name="seat">0 is the first person on this computer.</param>
         internal static Wallet Of(int seat)
         {
-            if (!read) { read = true; if (Options.Keep) Load(); }
+            if (!read) { read = true; if (Options.Keep) TakeIn(); }
             if (!all.TryGetValue(seat, out Wallet wallet)) all[seat] = wallet = new Wallet();
             return wallet;
         }
@@ -47,7 +48,7 @@ namespace AbilityWorkshop.Shop
 
         internal void Earn(int coins)
         {
-            Coins = Math.Min(Coins + coins, 9999);
+            Coins = Math.Min(Coins + coins, Richest);
             Save();
         }
 
@@ -83,11 +84,31 @@ namespace AbilityWorkshop.Shop
             Save();
         }
 
-        private static void Load()
+        /// <summary>
+        /// Adds what's in the file to what everyone has. If another program holds on to the file, that has to wait, and
+        /// nothing gets written over it until then.
+        /// </summary>
+        private static void TakeIn()
         {
+            Dictionary<int, Wallet>? old = Load();
+            unread = old == null;
+            if (old == null) return;
+            foreach (var (seat, had) in old.Select(w => (w.Key, w.Value)))
+            {
+                if (!all.TryGetValue(seat, out Wallet now)) { all[seat] = had; continue; }
+                now.Coins = Math.Min(now.Coins + had.Coins, Richest);
+                now.owned.UnionWith(had.owned);
+                foreach (Build build in had.Active) if (!now.active.ContainsKey(build.Ability)) now.active[build.Ability] = build;
+                now.saved.AddRange(had.saved.Take(MostSaved - now.saved.Count));
+            }
+        }
+
+        private static Dictionary<int, Wallet>? Load()
+        {
+            var all = new Dictionary<int, Wallet>();
             try
             {
-                if (!System.IO.File.Exists(File)) return;
+                if (!System.IO.File.Exists(File)) return all;
                 Wallet? now = null;
                 foreach (string line in System.IO.File.ReadAllLines(File))
                 {
@@ -96,19 +117,24 @@ namespace AbilityWorkshop.Shop
                     string key = line.Substring(0, cut).Trim(), value = line.Substring(cut + 1).Trim();
                     if (key == "player" && int.TryParse(value, out int seat)) all[seat] = now = new Wallet();
                     else if (now == null) continue;
-                    else if (key == "coins" && int.TryParse(value, out int coins)) now.Coins = Math.Max(0, coins);
-                    else if (key == "parts") foreach (string name in value.Split(',')) { if (Enum.TryParse(name.Trim(), out Part part) && part != Part.None) now.owned.Add(part); }
+                    else if (key == "coins" && int.TryParse(value, out int coins)) now.Coins = Math.Min(Math.Max(0, coins), Richest);
+                    else if (key == "parts") foreach (string name in value.Split(',')) { if (Enum.TryParse(name.Trim(), out Part part) && part != Part.None && Enum.IsDefined(typeof(Part), part)) now.owned.Add(part); }
                     else if (key == "active") foreach (Build build in Build.ReadAll(value)) now.active[build.Ability] = build;
                     else if (key == "saved") now.saved.AddRange(Build.ReadAll(value).Take(MostSaved));
                 }
             }
-            catch (Exception e) { Plugin.Once("reading the coins", e); }
+            catch (Exception e) { Plugin.Once("reading the coins", e); return null; }
+            foreach (Wallet wallet in all.Values)
+                foreach (Build build in wallet.Active.ToList()) wallet.active[build.Ability] = build.With(parts: build.Parts.Where(wallet.Owns));
+            return all;
         }
 
         /// <summary>Written next to the old file first, so a crash in between can't cost anybody their coins.</summary>
         private static void Save()
         {
             if (!Options.Keep) return;
+            if (unread) TakeIn();
+            if (unread) return;
             try
             {
                 var lines = new List<string> { "# Coins and parts of the Ability Workshop. Delete this file to start over." };

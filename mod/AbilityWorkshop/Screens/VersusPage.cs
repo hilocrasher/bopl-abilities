@@ -44,18 +44,21 @@ namespace AbilityWorkshop.Screens
                 Transform area = Draw.Framed(board.Root, x, 210f, wide, 610f, 40f, Draw.White, Draw.Ink, 6f).transform;
                 Slimes.Show(area, 22f, 16f, 92f, player);
                 string status = Status(player);
-                Draw.Words(area, 128f, 16f, wide - 140f - (status == "" ? 20f : 220f), 92f, Slimes.Name(player), 46f, Draw.Ink);
+                // With three or four players there's no room next to the name.
+                bool under = status != "" && wide < 620f;
+                Draw.Words(area, 128f, under ? 10f : 16f, wide - 140f - (status == "" || under ? 20f : 220f), under ? 56f : 92f, Slimes.Name(player), 46f, Draw.Ink);
                 if (status != "")
                 {
-                    Draw.Box(area, wide - 242f, 36f, 206f, 54f, 27f, status == "ready" ? Draw.Better : Draw.Pale);
-                    Draw.Words(area, wide - 236f, 36f, 194f, 54f, status, 28f, status == "ready" ? Draw.White : Draw.Ink, TextAlignmentOptions.Center);
+                    float left = under ? 126f : wide - 242f, top = under ? 66f : 36f, high = under ? 42f : 54f;
+                    Draw.Box(area, left, top, 206f, high, high / 2f, status == "ready" ? Draw.Better : Draw.Pale);
+                    Draw.Words(area, left + 6f, top, 194f, high, status, under ? 24f : 28f, status == "ready" ? Draw.White : Draw.Ink, TextAlignmentOptions.Center);
                 }
                 foreach (int i in WorkshopPage.Order(player))
                 {
                     float y = 128f + Array.IndexOf(WorkshopPage.Order(player), i) * 156f;
                     Build build = Of(player, player.Abilities[i].name);
                     Draw.Box(area, 22f, y, wide - 56f, 4f, 2f, Draw.Pale);
-                    Slimes.Ability(area, 24f, y + 22f, 116f, player.AbilityIcons[i]);
+                    Slimes.Ability(area, 24f, y + 22f, 116f, Slimes.Icon(player, i));
                     if (!build.Plain) Draw.Box(area, 116f, y + 104f, 30f, 30f, 15f, Look.Colors[build.Color]);
                     Draw.Words(area, 162f, y + 24f, wide - 196f, 62f, build.Name, 40f, Draw.Ink);
                     Draw.Words(area, 162f, y + 84f, wide - 196f, 40f, WorkshopPage.PartsOf(build), 28f, Draw.Ink);

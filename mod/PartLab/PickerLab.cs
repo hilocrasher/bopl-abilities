@@ -32,6 +32,8 @@ namespace AbilityWorkshop.PartLab
             string Name() => grid.abilityIcons.sprites[grid.SelectedIcon + 1].name;
             string Shown() => string.Join(", ", grid.GetComponentsInChildren<AbilityGridEntry>(false).Select(e => grid.abilityIcons.sprites[(int)AccessTools.Field(typeof(AbilityGridEntry), "index").GetValue(e) + 1].name));
             yield return Shoot("open");
+            foreach (CharacterSelectBox other in FindObjectOfType<CharacterSelectHandler>().characterSelectBoxes)
+                if (other != box) Check(other.abilityGrid.GetComponentsInChildren<AbilityGridEntry>(false).Length < 15, $"a closed list only has one section: {other.abilityGrid.GetComponentsInChildren<AbilityGridEntry>(false).Length} pictures");
             var seen = new System.Collections.Generic.HashSet<string>();
             for (int i = 0; i < 5; i++)
             {
@@ -68,11 +70,11 @@ namespace AbilityWorkshop.PartLab
             yield return Press(grid.transform.Find("section Tricks"));
             Say($"     pressed Tricks: {Name()}; {Shown()}");
             Check(Shown().Contains("Time stop"), "the mouse changes the section");
-            AbilityGridEntry magnet = grid.GetComponentsInChildren<AbilityGridEntry>(false).Last();
-            yield return Press(magnet.transform);
+            AbilityGridEntry last = grid.GetComponentsInChildren<AbilityGridEntry>(false).Last(); string wanted = Shown().Split(new[] { ", " }, System.StringSplitOptions.None).Last();
+            yield return Press(last.transform);
             yield return Wait(0.6f);
             Say("     picks " + string.Join(", ", picks.Select(p => grid.abilityIcons.sprites[p.SelectedIndex].name)));
-            Check(picks.Any(p => grid.abilityIcons.sprites[p.SelectedIndex].name == "Magnet gun"), "the mouse picks what it presses");
+            Check(picks.Any(p => grid.abilityIcons.sprites[p.SelectedIndex].name == wanted), "the mouse picks what it presses: " + wanted);
 
             var order = new System.Collections.Generic.List<string>();
             for (int i = 0; i < grid.abilityIcons.sprites.Count; i++) { picks[0].Move(true); order.Add(grid.abilityIcons.sprites[picks[0].SelectedIndex].name); }

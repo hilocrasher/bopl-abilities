@@ -51,6 +51,7 @@ namespace BoplAbilities.Core
             about = Words("about", 0f, -505f, 600f, 250f, 54f, TextAlignmentOptions.Top);
             hint = Words("keys", 0f, -830f, 560f, 60f, 40f, TextAlignmentOptions.Center);
             grid.selectionCircle.SetAsLastSibling();
+            Arrange(); // closed pickers wait right above the screen, and all abilities in one long list would hang down into it
         }
 
         private string NameOf(int entry) => grid.abilityIcons.sprites[entry + 1].name;

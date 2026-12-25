@@ -31,6 +31,7 @@ namespace GameImprovements.BotLab
         private static readonly bool[] held = new bool[9];
         private static bool Host => PretendSteam.Host;
 
+        private int looking;
         private float sayAt, wait = 2.5f, limit, speed, sceneSince, pressAt, started, worstStop, lastTickAt;
         private int wanted, lastTick;
         private bool met, chosen, prepared, leaving, saidDone, heardDone;
@@ -227,6 +228,21 @@ namespace GameImprovements.BotLab
             CharacterSelectHandler_online handler = Handler();
             if (handler == null || now < pressAt) return;
             CharacterSelectBox box = handler.characterSelectBox;
+            if (looking < 4 && BotLab.Order("look", "") != "")
+            {
+                // A picture of the ability list on the online screen, with a real player's steps.
+                if (looking == 0) { if (box.menuState == CharSelectMenu.join) box.OnEnterSelect(); box.UseskeyboardMouse = true; pressAt = now + 1f; }
+                if (looking == 1) { box.SetSelected(2); box.EnterAbilityGrid(); pressAt = now + 1.2f; }
+                if (looking == 2)
+                {
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(BotLab.Folder, "online-list.png"));
+                    BotLab.Say($"the ability list online shows {box.abilityGrid.GetComponentsInChildren<UnityEngine.UI.Image>(false).Length} pictures");
+                    pressAt = now + 0.6f;
+                }
+                if (looking == 3) { box.CloseAbilityGrid(1); pressAt = now + 0.6f; }
+                looking++;
+                return;
+            }
             if (!chosen)
             {
                 chosen = true; menus++;

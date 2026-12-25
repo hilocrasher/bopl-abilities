@@ -81,6 +81,12 @@ namespace GameImprovements.Bots
                 if (use.Score < 0.85f && me.HasFoe && me.FoeAway < 30f && (me.Foe.Doing == "Phase" || me.Foe.Doing == "Payback" && me.Foe.DoingFor < 0.7f)) use.Score *= 0.3f; // nothing can hurt them now
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
                 if (use.Score > 0f && use.Score < 0.9f && !Stays(me, use.Name)) continue;
+                if (!me.Plain && !me.Me.Ground && use.Score < 0.85f)
+                {
+                    if (!Hangs(me)) continue;
+                    System.Func<bool>? good = use.StillGood;
+                    use.StillGood = () => (good == null || good()) && Hangs(me);
+                }
                 if (use.Name == "Gust" || use.Name == "Time stop" || use.Name == "Revival") use.StillGood ??= () => Stays(me, use.Name); // it has moved on a bit by the time the button goes down
                 if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
                 float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f);
@@ -685,13 +691,17 @@ namespace GameImprovements.Bots
             return true;
         }
 
+        /// <summary>Using something in the air ends the jump: it stops there for a moment and then drops. So there has to be ground from there too.</summary>
+        private static bool Hangs(Brain me) => me.Me.Ground || Landing(me, me.Me.At + me.Me.Speed * 0.08f, Vector2.zero, 24);
+
         /// <summary>After being thrown off at this speed, is there ground to land on?</summary>
-        private static bool Landing(Brain me, Vector2 at, Vector2 speed)
+        private static bool Landing(Brain me, Vector2 at, Vector2 speed, int wait = 0)
         {
             for (int steer = -1; steer <= 1; steer++)
             {
                 Legs legs = Legs.Flying(me.Me, at, speed);
-                for (int t = 0; t < 110 && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, 0f);
+                int most = me.View.Space && !me.Plain ? 200 : 110;
+                for (int t = 0; t < most && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, me.Plain ? 0f : (t + wait) / 60f);
                 if (legs.Ground) return true;
             }
             return false;
@@ -765,10 +775,10 @@ namespace GameImprovements.Bots
                 for (int i = 0; i < blocks.Count; i++)
                 {
                     ref Block block = ref blocks[i];
-                    if ((block.Middle + block.Speed * later - at).sqrMagnitude > (block.Reach + radius) * (block.Reach + radius)) continue;
+                    if ((block.MiddleAt(later) - at).sqrMagnitude > (block.Reach + radius) * (block.Reach + radius)) continue;
                     float room = block.Distance(at, later);
                     if (room >= radius) continue;
-                    Vector2 n = block.Normal(at, later), side = new Vector2(-n.y, n.x), arm = (at - n * room - block.Middle - block.Speed * later).normalized;
+                    Vector2 n = block.Normal(at, later), side = new Vector2(-n.y, n.x), arm = (at - n * room - block.MiddleAt(later)).normalized;
                     PhysicsBody body = block.Rect.rr.GetBody();
                     float across = arm.x * n.y - arm.y * n.x, give = 1f / (mass + (float)body.inverseMass + across * across * (float)body.inverseMomentOfInertia);
                     Vector2 slip = speed + spin * side * -1f - block.Speed; // at the point where they touch

@@ -399,7 +399,7 @@ namespace GameImprovements.BotLab
                 Legs legs = Legs.From(brain.View, brain.Me);
                 var leap = new Leap { Since = ticks, From = brain.Me.At };
                 int t = 0;
-                for (; t < 260 && !legs.Ground && !legs.Dead; t++) legs.Step(brain.View, t < brain.Move.TurnAt ? brain.Move.Steer : brain.Move.Steer2, false, Mathf.Min(t, 40) / 60f);
+                for (; t < 260 && !legs.Ground && !legs.Dead; t++) legs.Step(brain.View, t < brain.Move.TurnAt ? brain.Move.Steer : brain.Move.Steer2, false, t / 60f);
                 leap.Lands = legs.Ground; leap.LandsAfter = t; leap.Where = legs.At;
                 if (legs.Ground) { ref Block block = ref brain.View.Blocks[legs.Block]; leap.Block = block.Id; leap.Middle = block.Middle; leap.Speed = block.Speed; }
                 leaps[id] = leap; leapsAll++; if (leap.Lands) leapsKnown++;
@@ -466,6 +466,17 @@ namespace GameImprovements.BotLab
             fingers[id] = (was.way, was.since, brain.Me.Ground, was.swaps);
         }
 
+        /// <summary>Where it would land if it went on like this, in its own head.</summary>
+        private static string Expects(Brain brain)
+        {
+            if (brain.Me.Ground || brain.Me.Transformed) return "";
+            Legs legs = Legs.From(brain.View, brain.Me);
+            int t = 0;
+            for (; t < 260 && !legs.Ground && !legs.Dead; t++) legs.Step(brain.View, t < brain.Move.TurnAt ? brain.Move.Steer : brain.Move.Steer2, false, t / 60f);
+            if (!legs.Ground) return "<dies>";
+            ref Block block = ref brain.View.Blocks[legs.Block];
+            return $"<lands in {t} on {(block.Rect == null ? "?" : block.Rect.name)} at {legs.At}, middle {block.Middle} then {block.MiddleAt(t / 60f)}{(block.Path == null ? "" : " path")}, brushed {legs.Brushed:0.0}>";
+        }
         private readonly Dictionary<int, List<string>> trail = new Dictionary<int, List<string>>();
         private static int trails, owns;
         private readonly Dictionary<int, int> still = new Dictionary<int, int>();
@@ -576,6 +587,8 @@ namespace GameImprovements.BotLab
             if (GameSession.inMenus) return;
             ticks++;
             Stopwatch(ticks);
+            if (ticks == 1) GuessLab.Forget();
+            if (BotLab.Order("guess", "") != "" && Eyes.Now != null && !GameTime.IsTimeStopped()) GuessLab.Tick(ticks);
             if (ticks == 180 && BotLab.Order("stones", "") != "") Gift();
             if (ticks % 30 == 0 && coilsTold < 8)
                 foreach (MonoUpdatable u in Updater.updatables)
@@ -623,7 +636,7 @@ namespace GameImprovements.BotLab
                     string around = "";
                     for (int b = 0; b < brain.View.Blocks.Count; b++)
                         if (brain.View.Blocks[b].Distance(brain.Me.At) is var room && room < 1.6f) around += $" [{room:0.0} v {brain.View.Blocks[b].Speed.x:0},{brain.View.Blocks[b].Speed.y:0} id {brain.View.Blocks[b].Id % 1000} at {brain.View.Blocks[b].Middle} half {brain.View.Blocks[b].Half} round {brain.View.Blocks[b].Round:0.0}]";
-                    steps.Add($"{ticks} {brain.Me.Doing} {(brain.Me.Ground ? "ground" : "air")} {brain.Me.At} v {brain.Me.Speed} push {brain.Me.Push} {brain.Plan} way {brain.Hands.Way}{around}");
+                    steps.Add($"{ticks} {Expects(brain)} {(brain.Cheering ? "CHEER " : "")}{(brain.Using == null ? "" : "using " + brain.Using.Name + " ")}{brain.Me.Doing} {(brain.Me.Ground ? "ground" : "air")} {brain.Me.At} v {brain.Me.Speed} push {brain.Me.Push} {brain.Plan} way {brain.Hands.Way}{around}");
                     if (steps.Count > 40) steps.RemoveAt(0);
                 }
                 string doing = brain.Me.Doing;
@@ -740,6 +753,7 @@ namespace GameImprovements.BotLab
             // One line per round that a script can count: who won, what everybody had, and what the kill feed said.
             Extras.Feed.Tick();
             BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}{(BotLab.Order("parts", "") != "" ? " | PARTS " + Worn.Told : "")}");
+            if (BotLab.Order("guess", "") != "" && played % 5 == 0) GuessLab.Tell();
             foreach (Brain one in BotMatch.Brains) if (one.Plain) BotLab.Say($"PLAIN {one.Player.Id} {(winner == null || ticks > 6000 ? 0 : winner.Player.Id)}");
             toldBefore = Extras.Feed.Told.Count;
             Time.captureDeltaTime = 0f;

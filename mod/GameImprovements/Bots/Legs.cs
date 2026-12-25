@@ -15,9 +15,14 @@ namespace GameImprovements.Bots
         internal int Block, Pinched;
         /// <summary>Ticks it touches a second platform. Whoever keeps pushing into a narrowing gap gets squashed there.</summary>
         internal int Tight;
+        /// <summary>How much the last landing only brushed the platform: 0 is straight onto it, 1 is just along its side.</summary>
+        internal float Brushed;
         internal float Along, Run, Radius;
         private Physique can;
         private int clear; // ticks for which nothing can be close enough to matter
+
+        /// <summary>For comparing: the way it was before the bots knew about steering in the air and platforms that go in circles.</summary>
+        internal static bool Rough;
 
         internal static Legs From(View view, Body body)
         {
@@ -51,7 +56,7 @@ namespace GameImprovements.Bots
                     float up = Mathf.Clamp01(n.y + 1f);
                     Speed = new Vector2(n.y, -n.x) * Run * can.Kept + new Vector2(n.x * can.Sideways, up) * can.Jump;
                     At += Speed * can.Hop + n * 0.05f;
-                    Speed.x += move * can.Steer - can.Steer / (can.Run + can.Steer) * Speed.x;
+                    Speed.x = can.Glide(Speed.x, move);
                     At += Speed * Tick;
                     Ground = false;
                     Block = -1;
@@ -83,9 +88,9 @@ namespace GameImprovements.Bots
             else
             {
                 float pull = can.Fall * view.Pull;
-                Speed.y += -pull - pull / can.FallSpeed * Speed.y;
+                Speed.y = Rough ? Speed.y - pull - pull / can.FallSpeed * Speed.y : (Speed.y - pull) * (1f - pull / can.FallSpeed);
                 Vector2 fall = (Speed + Push) * Tick; // the game feels for the ground before and after it steers
-                Speed.x += move * can.Steer - can.Steer / (can.Run + can.Steer) * Speed.x;
+                Speed.x = can.Glide(Speed.x, move);
                 Vector2 from = At, way = (Speed + Push) * Tick;
                 At += way;
                 Push *= 0.95f;
@@ -99,6 +104,7 @@ namespace GameImprovements.Bots
                         Block = i;
                         Along = block.Along(At, Radius, later);
                         Vector2 n = block.Normal(At, later);
+                        Brushed = 1f + Mathf.Min(0f, Vector2.Dot(way, n) / Mathf.Max(0.001f, way.magnitude));
                         Run = Mathf.Clamp(Speed.x * n.y - Speed.y * n.x, -can.Run, can.Run);
                         At = block.PointAt(Along, Radius, later);
                         Speed = Push = Vector2.zero;
@@ -139,7 +145,7 @@ namespace GameImprovements.Bots
                 if (i == except) continue;
                 ref Block block = ref view.Blocks[i];
                 float reach = block.Reach + room;
-                Vector2 d = At - block.Middle - block.Speed * later;
+                Vector2 d = At - block.MiddleAt(later);
                 if (d.x * d.x + d.y * d.y > reach * reach) continue;
                 float away = block.Distance(At, later);
                 if (away >= room) continue;

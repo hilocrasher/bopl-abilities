@@ -22,6 +22,9 @@ namespace GameImprovements.Bots
         internal float Run, Gain, Jump, Sideways, Kept, Hop, Steer, Fall, FallSpeed;
 
         internal static readonly Physique Slime = new Physique { Run = 19f, Gain = 3f, Jump = 45f, Sideways = 0.6f, Kept = 1f, Hop = 0.01f, Steer = 3f, Fall = 1.7f, FallSpeed = 45f };
+
+        /// <summary>Steering in the air for one tick. The game pushes first and slows down after that, so it never gets faster than running.</summary>
+        internal float Glide(float speed, int move) => Legs.Rough ? speed + move * Steer - Steer / (Run + Steer) * speed : (speed + move * Steer) * (1f - Steer / (Run + Steer));
     }
 
     /// <summary>A slime, or whatever that player has turned into.</summary>
@@ -81,6 +84,15 @@ namespace GameImprovements.Bots
         internal float Water, Pull;
         internal bool Space, Sinking;
         private Guess? guess;
+        private readonly System.Collections.Generic.List<Vector2[]> paths = new System.Collections.Generic.List<Vector2[]>();
+        private int pathsUsed;
+
+        /// <summary>Room for one platform's way. Every view keeps its own, because a bot that reacts late still looks at old ones.</summary>
+        internal Vector2[] NewPath()
+        {
+            if (pathsUsed == paths.Count) paths.Add(new Vector2[230]);
+            return paths[pathsUsed++];
+        }
 
         internal Guess Guess => guess ??= new Guess(this);
 
@@ -88,6 +100,7 @@ namespace GameImprovements.Bots
         {
             Blocks.Clear(); Bodies.Clear(); Threats.Clear(); Prizes.Clear();
             guess = null;
+            pathsUsed = 0;
         }
 
         internal int BlockIndex(int id)

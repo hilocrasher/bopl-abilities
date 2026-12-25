@@ -40,8 +40,8 @@ namespace GameImprovements.Bots
             Vector2 at = Vector2.zero, speed = new Vector2(can.Run * 0.9f, can.Jump);
             for (int t = 0; t < 400; t++)
             {
-                speed.y -= can.Fall * pull * (1f + speed.y / can.FallSpeed);
-                speed.x += can.Steer - can.Steer / (can.Run + can.Steer) * speed.x;
+                speed.y = (speed.y - can.Fall * pull) * (1f - can.Fall * pull / can.FallSpeed);
+                speed.x = can.Glide(speed.x, 1);
                 at += speed / 60f;
                 for (int i = 0; i < table.Length; i++) if (at.y >= 20f - i) table[i] = at.x;
             }

@@ -98,6 +98,7 @@ namespace GameImprovements.Bots
 
         internal void Tick()
         {
+            Legs.Rough = Plain;
             View = Eyes.Now;
             if (!FindMe()) { Hands.LetGo(); Hands.Apply(); Using = null; return; }
             if (alive++ == 0) Hands.Rest(Me.At + Random.insideUnitCircle * 6f);
@@ -492,7 +493,7 @@ namespace GameImprovements.Bots
         private float Judge(Legs legs, Step step, out float risk)
         {
             int horizon = Level.Foresight, airborne = 0;
-            float safe = 1f, place = 0f, weight = 0f;
+            float safe = 1f, place = 0f, weight = 0f, close = 0f;
             bool jumped = !legs.Ground;
             int longest = horizon + (View.Space && !Plain ? 160 : 60); // jumps take twice as long out there
             for (int t = 0; t < longest; t++)
@@ -502,8 +503,10 @@ namespace GameImprovements.Bots
                 bool jump = legs.Ground && !jumped && t == step.JumpAt;
                 if (jump) jumped = true;
                 if (!legs.Ground) airborne++;
-                legs.Step(View, move, jump, Mathf.Min(t, 40) / 60f);
+                legs.Step(View, move, jump, t / 60f);
                 if (legs.Dead) { risk = 1f; return -4f + t * 0.004f; }
+                // The longer the jump, the less a landing that only just works is worth.
+                if (legs.Landed && close == 0f) close = Mathf.Clamp01((legs.Brushed - 0.45f) * 2f) * Mathf.Clamp01(airborne / 45f);
                 if (t % 3 == 0 && t < 84)
                 {
                     float r = RiskAt(legs.At, legs.Radius, t);
@@ -515,7 +518,7 @@ namespace GameImprovements.Bots
             float score = place / Mathf.Max(0.4f, weight) - risk * 2.2f;
             if (step.JumpAt < 900) score -= Mathf.Lerp(0.1f, 0.01f, Persona.Hops);
             if (!legs.Ground) score -= 0.3f;
-            if (!Plain) score -= Mathf.Min(1.5f, legs.Tight * 0.025f);
+            if (!Plain) score -= Mathf.Min(1.5f, legs.Tight * 0.025f) + close * 0.6f;
             return score;
         }
 

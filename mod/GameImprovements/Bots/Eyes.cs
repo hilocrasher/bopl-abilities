@@ -38,6 +38,7 @@ namespace GameImprovements.Bots
             doing.Clear();
             before.Clear();
             charging.Clear();
+            movers.Clear();
         }
 
         internal static void Look()
@@ -194,6 +195,7 @@ namespace GameImprovements.Bots
             };
             block.Reach = half.magnitude + block.Round;
             if (block.Middle.y + block.Reach < view.Water) return;
+            if (!still && !block.Boulder) block.Path = Course(view, rect, block);
             view.Blocks.Add(block);
             if (boulder == null || still) return;
             // A thrown boulder squashes whoever stands in its way.
@@ -347,6 +349,81 @@ namespace GameImprovements.Bots
         }
 
         /// <summary>A platform's speed without the shaking: what it covered over the last few ticks.</summary>
+        private sealed class Mover
+        {
+            internal VectorFieldPlatform? Circle;
+            internal AntiLockPlatform? Tour;
+            internal AnimateVelocity? Home;
+            internal BoplBody? Body;
+            internal Vector2 LastHome;
+            internal int LastSeen = -9;
+        }
+        private static readonly Dictionary<int, Mover> movers = new Dictionary<int, Mover>();
+        private static readonly AccessTools.FieldRef<AntiLockPlatform, int> nextStop = AccessTools.FieldRefAccess<AntiLockPlatform, int>("currentTarget");
+
+        /// <summary>
+        /// Where a platform is going. Some asteroids go round in circles, and everything that got pushed swings back to its place.
+        /// Anybody who has played for an evening knows that, so bots may know it too.
+        /// </summary>
+        private static Vector2[]? Course(View view, StickyRoundedRectangle rect, in Block block)
+        {
+            if (!movers.TryGetValue(block.Id, out Mover mover))
+                movers[block.Id] = mover = new Mover { Circle = rect.GetComponent<VectorFieldPlatform>(), Tour = rect.GetComponent<AntiLockPlatform>(), Home = rect.GetComponent<AnimateVelocity>(), Body = rect.GetComponent<BoplBody>() };
+            if (view.Sinking || mover.Home == null || mover.Body == null || !mover.Home.enabled) return null;
+            Vector2 at = block.Middle, home = V(mover.Home.HomePosition), homeSpeed = mover.LastSeen == now - 1 ? (home - mover.LastHome) * 60f : Vector2.zero;
+            mover.LastHome = home;
+            mover.LastSeen = now;
+            float played = (float)Updater.SimTimeSinceLevelLoaded;
+            if (mover.Circle != null && mover.Circle.enabled && played >= (float)mover.Circle.DelaySeconds)
+            {
+                Vector2 middle = V(mover.Circle.centerPoint), arm = at - middle;
+                float turn = (arm.x * block.Speed.y - arm.y * block.Speed.x) / Mathf.Max(1f, arm.sqrMagnitude) / 60f;
+                if (Mathf.Abs(turn) < 0.0001f) return null;
+                Vector2[] round = view.NewPath();
+                float cos = Mathf.Cos(turn), sin = Mathf.Sin(turn);
+                for (int i = 0; i < round.Length; i++)
+                {
+                    round[i] = middle + arm;
+                    arm = new Vector2(arm.x * cos - arm.y * sin, arm.x * sin + arm.y * cos);
+                }
+                return round;
+            }
+            Vector2 speed = V(mover.Body.velocity);
+            float spring = (float)mover.Home.speed / 60f, drag = (1f - (float)mover.Home.mu / 60f) * (float)mover.Body.airFriction01;
+            if (mover.Tour != null && mover.Tour.enabled && mover.Tour.OrbitPath.Length > 1 && played >= (float)mover.Tour.DelaySeconds)
+            {
+                // From stop to stop: always pulled towards the next one.
+                Vec2[] stops = mover.Tour.OrbitPath;
+                int next = nextStop(mover.Tour) % stops.Length;
+                float pull = (float)(mover.Tour.OrbitForce * mover.Body.InverseMass) / 60f;
+                Vector2 to = V(stops[next]), leg = to - V(stops[(next + stops.Length - 1) % stops.Length]);
+                Vector2[] tour = view.NewPath();
+                for (int i = 0; i < tour.Length; i++)
+                {
+                    tour[i] = at;
+                    speed = (speed + (to - at).normalized * pull) * drag;
+                    at += speed / 60f;
+                    if (Vector2.Dot(leg, at - to) <= 0f) continue;
+                    next = (next + 1) % stops.Length;
+                    leg = V(stops[next]) - to;
+                    to += leg;
+                }
+                return tour;
+            }
+            // An engine or somebody steering takes its place along, and then it goes where they want.
+            if (homeSpeed.sqrMagnitude > 0.25f) return null;
+            // Standing still away from its place means that something holds it there.
+            if (speed.sqrMagnitude < 0.25f) return null;
+            Vector2[] path = view.NewPath();
+            for (int i = 0; i < path.Length; i++)
+            {
+                path[i] = at;
+                speed = speed * drag + (home - at) * spring;
+                at += speed / 60f;
+            }
+            return path;
+        }
+
         private static Vector2 Drift(int id, Vector2 at)
         {
             const int span = 8;

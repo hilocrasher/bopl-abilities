@@ -14,13 +14,23 @@ namespace GameImprovements.Bots
         internal Vector2 Right;
         internal float Round, Reach;
         internal bool Ice, Boulder;
+        /// <summary>Where its middle will be, tick by tick. Nothing for one that stays or flies straight on.</summary>
+        internal Vector2[]? Path;
+
+        /// <summary>Straight on is only a good guess for a moment, so after that it stays put.</summary>
+        internal Vector2 MiddleAt(float later)
+        {
+            if (Path == null || Legs.Rough) return Middle + Speed * Mathf.Min(later, 0.667f);
+            int tick = (int)(later * 60f + 0.5f);
+            return Path[tick < Path.Length ? tick : Path.Length - 1];
+        }
 
         internal Vector2 Up => new Vector2(-Right.y, Right.x);
         internal float Around(float radius) => 4f * (Half.x + Half.y) + 2f * Mathf.PI * (Round + radius);
 
         private Vector2 Inside(Vector2 point, float later)
         {
-            Vector2 d = point - Middle - Speed * later;
+            Vector2 d = point - MiddleAt(later);
             return new Vector2(d.x * Right.x + d.y * Right.y, d.y * Right.x - d.x * Right.y);
         }
 
@@ -61,7 +71,7 @@ namespace GameImprovements.Bots
             else if ((along -= w) < corner) d = -Half + Turn(-Mathf.PI * 0.5f - along / far) * far;
             else if ((along -= corner) < h) d = new Vector2(-Half.x - far, -Half.y + along);
             else d = new Vector2(-Half.x, Half.y) + Turn(Mathf.PI - (along - h) / far) * far;
-            return Middle + Speed * later + Outside(d);
+            return MiddleAt(later) + Outside(d);
         }
 
         internal float Along(Vector2 point, float radius, float later = 0f)

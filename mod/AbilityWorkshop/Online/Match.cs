@@ -79,7 +79,8 @@ namespace AbilityWorkshop.Online
         /// <summary>The game's own idea of ready, which travels by itself and can be a moment later.</summary>
         private static bool GameAgrees => SteamManager.instance.connectedPlayers.All(c => c.lobby_isReady || PlayerHandler.Get().PlayerList().Any(p => p.WonThisRound && p.steamId == c.id));
         private static bool ListOpen => PlayerHandler.Get().PlayerList().Any(p => p.IsLocalPlayer && p.HasAbilitySelectOpenend);
-        private static bool Between => GameSession.inMenus || OnScoreScreen;
+        /// <summary>The score screen is still there for the first seconds of the next round, but then it doesn't count any more.</summary>
+        private static bool Between => GameSession.inMenus || OnScoreScreen && GameSessionHandler.GameIsPaused;
         private static bool Fine => sharing.Settled && !sharing.Busy.Any() || Time.unscaledTime - wishedAt > LongestWait;
 
         /// <summary>Asked right before the owner of the lobby starts a round.</summary>

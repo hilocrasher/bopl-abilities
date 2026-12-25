@@ -213,7 +213,7 @@ namespace GameImprovements.BotLab
             if (!met) { if (now - started > wait && Time.frameCount % 10 == 0) PretendSteam.Say("hello"); return; }
 
             string here = GameSession.inMenus ? "menu" : Scores ? "scores" : "round";
-            if (here != scene) { scene = here; sceneSince = now; chosen = prepared = false; pressAt = now + Random.Range(0.2f, 1.2f); lastTick = -1; }
+            if (here != scene) { if (scene == "menu") BotLab.Say($"the menu took {now - sceneSince:0.0} s"); scene = here; sceneSince = now; chosen = prepared = false; pressAt = now + Random.Range(0.2f, 1.2f); lastTick = -1; }
             if (here == "round")
             {
                 if (Time.timeScale > 0f) Time.timeScale = speed;
@@ -299,11 +299,11 @@ namespace GameImprovements.BotLab
                 pressAt = now + 0.6f;
                 return;
             }
-            if (now - sceneSince > 8f && now > sayAt)
+            if (now - sceneSince > 3f && now > sayAt)
             {
-                sayAt = now + 8f;
+                sayAt = now + 1.5f;
                 SteamConnection other = SteamManager.instance.connectedPlayers.FirstOrDefault();
-                BotLab.Say($"stuck in the menu for {now - sceneSince:0} s: box {box.menuState}, start button {CharacterSelectHandler_online.startButtonAvailable}, the other ready {other?.lobby_isReady} team {other?.lobby_team} color {other?.lobby_color}, me team {box.playerInit.team} color {box.playerInit.color}, busy {Match.Doing}, other busy {Match.IsBusy(PretendSteam.Other)}, without {string.Join(",", Match.Without)}");
+                BotLab.Say($"stuck in the menu for {now - sceneSince:0} s: box {box.menuState}, start button {CharacterSelectHandler_online.startButtonAvailable}, the other ready {other?.lobby_isReady} team {other?.lobby_team} color {other?.lobby_color}, me team {box.playerInit.team} color {box.playerInit.color}, busy {Match.Doing}, other busy {Match.IsBusy(PretendSteam.Other)}, workshop {Workshop()}, without {string.Join(",", Match.Without)}");
             }
             if (box.menuState == CharSelectMenu.select) { chosen = false; pressAt = now + 0.3f; return; } // turned down, for example because of the color
             pressAt = now + 0.35f;
@@ -332,11 +332,12 @@ namespace GameImprovements.BotLab
             }
         }
 
+        private static string Steam(string what, ulong who = 0) => who == 0 ? SteamManager.instance.currentLobby.GetData("abilityworkshop_" + what) : SteamManager.instance.currentLobby.GetMemberData(new Steamworks.Friend(who), "abilityworkshop_" + what);
         private static string Workshop()
         {
             object? Of(string name) => AccessTools.Field(typeof(Match), name)?.GetValue(null);
             var sharing = (Sharing)Of("sharing")!;
-            return $"wish {Of("wish")}, doing {Match.Doing}, settled {sharing.Settled}, busy {sharing.Busy.Count()}, all ready {sharing.AllReady}, frozen {AccessTools.Field(typeof(Sharing), "frozen").GetValue(sharing)}";
+            return $"wish {Of("wish")}, doing {Match.Doing}, settled {sharing.Settled}, list {Steam("list")}, seen by them {Steam("seen", PretendSteam.Other)}, by me {Steam("seen", PretendSteam.Me)}, sum {Sharing.Sum(Steam("list"))}, busy {sharing.Busy.Count()}, all ready {sharing.AllReady}, frozen {AccessTools.Field(typeof(Sharing), "frozen").GetValue(sharing)}";
         }
 
         private void ScoresShown(float now)

@@ -103,7 +103,7 @@ namespace BoplAbilities.Online
             if (Event.current.type != EventType.Repaint) return;
             if (comeApart) Sign(Bad, "This match is out of sync", new[] { "You may be seeing different things. Start a new match." });
             else if (!GameSession.inMenus) return;
-            else if (differences.Count > 0) Sign(Bad, "Your mods don't match", differences.Append("Share your friend code in the launcher to fix it."));
+            else if (differences.Count > 0) Sign(Bad, "Your mods don't match", differences.Append(Fingerprint.Advice(differences)));
             else if (everyoneMatches) Sign(Good, "Everyone has the same mods", Enumerable.Empty<string>());
         }
 

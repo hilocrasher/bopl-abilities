@@ -46,6 +46,8 @@ namespace BoplAbilities.Core
         internal static Sprite Halo { get; private set; } = null!;
         /// <summary>In the order of the Stone list.</summary>
         internal static Sprite[] Gems { get; private set; } = null!;
+        /// <summary>In the order of the Section list.</summary>
+        internal static Sprite[] SectionSigns { get; private set; } = null!;
         internal static Sprite SnapBadge { get; private set; } = null!;
         /// <summary>In the order of the Tip list.</summary>
         internal static Sprite[] Tips { get; private set; } = null!;
@@ -89,6 +91,7 @@ namespace BoplAbilities.Core
             Dot = Picture("dot", middle, 56f, allWhite: true); // 1 across
             Halo = Picture("halo", middle, 182f, allWhite: true); // 1 across, a round line
             Gems = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "space", "mind", "reality", "power", "time", "soul" }, n => Picture("gem_" + n, middle, 90f)));
+            SectionSigns = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "shoot", "smash", "place", "escape", "tricks" }, n => Picture("sign_" + n, middle, 100f, allWhite: true)));
             SnapBadge = Picture("icon_snap", middle, 100f);
             var neck = new Vector2(0.5f, 30f / 140f);
             Tips = new[] { Picture("tip_explosive", neck, 100f), Picture("tip_fire", neck, 100f), Picture("tip_gravity", neck, 100f) };

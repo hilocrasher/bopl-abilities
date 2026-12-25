@@ -35,7 +35,8 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(MatchmakingBlock));
             harmony.PatchAll(typeof(AbilityRegistry));
             harmony.PatchAll(typeof(AbilityNames));
-            harmony.PatchAll(typeof(PickerLayout));
+            harmony.PatchAll(typeof(Picker.Instead));
+            harmony.PatchAll(typeof(Picker.Arrows));
             harmony.PatchAll(typeof(Blinks));
             harmony.PatchAll(typeof(NextIcon.KeepShowing));
             harmony.PatchAll(typeof(HawkeyeBow.Shots));

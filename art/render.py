@@ -40,6 +40,14 @@ if __name__ == "__main__":
         for kind, zooms, parts in ((icons.ICONS, MOD_ICONS, {}), (extras.ICONS, extras.MOD_ICONS, {}), (forms.FORMS, {}, MOD_PARTS), (extras.FORMS, {}, extras.MOD_PARTS)):
             for n, zoom in zooms.items(): embed(kind[n](), f"icon_{n}", 340, 292, zoom)
             for n, (w, h) in parts.items(): embed(kind[f"part_{n}"](), n, w, h)
+    if "night" in want:
+        import night
+        from concurrent.futures import ThreadPoolExecutor
+        only = set(filter(None, os.environ.get("ONLY", "").split(",")))
+        with ThreadPoolExecutor(6) as pool:
+            jobs = [pool.submit(embed, night.ICONS[n](), f"icon_{n}", 340, 292, zoom) for n, zoom in night.MOD_ICONS.items() if not only or n in only]
+            jobs += [pool.submit(embed, night.FORMS[f"part_{n}"](), n, w, h) for n, (w, h) in night.MOD_PARTS.items() if not only or n in only]
+            for job in jobs: job.result()
     if "extras" in want:
         import extras
         for n, zoom in extras.MOD_ICONS.items(): embed(extras.ICONS[n](), f"icon_{n}", 340, 292, zoom)

@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace BoplAbilities.Core
+{
+    internal enum Section { Shoot, Smash, Place, Escape, Tricks }
+
+    /// <summary>
+    /// Which section of the ability picker everything is in, and one line about what it does. Only for menus:
+    /// the place in the game's own list, which is what travels online, has nothing to do with this.
+    /// </summary>
+    internal static class Sections
+    {
+        internal static readonly Color[] Colors =
+        {
+            new Color32(0xFF, 0x9A, 0x2E, 255), new Color32(0xF0, 0x4F, 0x4F, 255), new Color32(0x4F, 0xC9, 0x5A, 255), new Color32(0x4F, 0xD8, 0xF0, 255), new Color32(0xB7, 0x7B, 0xF2, 255),
+        };
+
+        private static readonly Dictionary<string, (Section section, string about)> Table = new Dictionary<string, (Section, string)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Grenade"] = (Section.Shoot, "Hold to throw further. Goes off after a moment."),
+            ["Bow"] = (Section.Shoot, "A fast arrow. Hold to aim, even in the air."),
+            ["Missile"] = (Section.Shoot, "A rocket that you steer yourself."),
+            ["Throw"] = (Section.Shoot, "Tear a rock out of the ground and throw it."),
+            ["Beam"] = (Section.Shoot, "Charge up, then burn everything in a line."),
+            ["Repulsor"] = (Section.Shoot, "A short blast from the palm. It pushes you back."),
+            ["Hawkeye's Bow"] = (Section.Shoot, "Three arrows in turn: explosive, fire, gravity."),
+            ["Mjolnir"] = (Section.Shoot, "Call the lightning, then throw it where you aim."),
+            ["Web Shot"] = (Section.Shoot, "Wraps up whoever it hits. Sticky on platforms."),
+
+            ["Dash"] = (Section.Smash, "Cut through everyone in your way."),
+            ["Rock"] = (Section.Smash, "Turn to stone and crush them. Rocks can't swim."),
+            ["Roll"] = (Section.Smash, "Roll faster and faster, and run them over."),
+            ["Meteor"] = (Section.Smash, "Fly up high, then crash down where you aim."),
+            ["Drill"] = (Section.Smash, "Dig through platforms and come out under them."),
+            ["Batons"] = (Section.Smash, "A short dash with a deadly swing at the end."),
+            ["Shield"] = (Section.Smash, "Throw yourself as a shield. It bounces and comes back."),
+            ["Hulk Smash"] = (Section.Smash, "Big, slow and angry. Jump on them, or pound the ground."),
+
+            ["Engine"] = (Section.Place, "Put a rocket on a platform and fly it away."),
+            ["Spike"] = (Section.Place, "A huge spike grows out of your platform."),
+            ["Smoke"] = (Section.Place, "Hide in it. One spark and it all burns."),
+            ["Platform"] = (Section.Place, "Turn into a platform of your own."),
+            ["Black hole"] = (Section.Place, "Swallows everything, and grows with every bite."),
+            ["Tesla coil"] = (Section.Place, "Place two. Lightning jumps from one to the other."),
+            ["Mine"] = (Section.Place, "Waits until somebody comes close."),
+
+            ["Teleport"] = (Section.Escape, "Mark a place, and swap it with where you are."),
+            ["Grappling hook"] = (Section.Escape, "Swing from platforms on a rope."),
+            ["Invisibility"] = (Section.Escape, "Nobody sees you for a while."),
+            ["Revival"] = (Section.Escape, "Come back once, right where you put it."),
+            ["Gust"] = (Section.Escape, "Blows everything around you away."),
+            ["Push"] = (Section.Escape, "Shove the platform you stand on."),
+            ["Sling Ring"] = (Section.Escape, "Two portals. In here, out over there."),
+
+            ["Blink gun"] = (Section.Tricks, "What it hits is gone for a moment, even platforms."),
+            ["Growth ray"] = (Section.Tricks, "Makes it bigger. Also works on you, off the water."),
+            ["Shrink ray"] = (Section.Tricks, "Makes it smaller. Tiny slimes don't live long."),
+            ["Time stop"] = (Section.Tricks, "Everything stands still, except you."),
+            ["Duplicator"] = (Section.Tricks, "Makes another one of whatever it hits."),
+            ["Magnet gun"] = (Section.Tricks, "Pull things in, then shoot them away."),
+
+            ["Random"] = (Section.Shoot, "Something else every round."),
+        };
+
+        internal static bool Knows(string ability) => Table.ContainsKey(ability);
+        /// <summary>An ability from another mod goes to the tricks.</summary>
+        internal static Section Of(string ability) => Table.TryGetValue(ability, out var row) ? row.section : Section.Tricks;
+        /// <summary>One step left or right through the menus' order: Random, then section by section.</summary>
+        internal static int Step(NamedSpriteList list, int from, int by)
+        {
+            List<int> order = Enumerable.Range(1, list.sprites.Count - 1).OrderBy(i => list.sprites[i].name == "Random" ? -1 : (int)Of(list.sprites[i].name)).ThenBy(i => i).ToList();
+            return order[(Math.Max(0, order.IndexOf(from)) + by + order.Count) % order.Count];
+        }
+
+        internal static string About(string ability) => Table.TryGetValue(ability, out var row) ? row.about : "";
+    }
+}

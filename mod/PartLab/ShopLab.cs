@@ -88,7 +88,7 @@ namespace AbilityWorkshop.PartLab
         {
             yield return Wait(0.5f);
             foreach (string line in Pretend.Run()) { if (line.StartsWith("FAIL")) failed++; Say(line); }
-            var walk = Order("shop", "1") switch { "hands" => Hands(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), _ => Walk() };
+            var walk = Order("shop", "1") switch { "hands" => Hands(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "picker" => Picker(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), _ => Walk() };
             while (true)
             {
                 object? step;

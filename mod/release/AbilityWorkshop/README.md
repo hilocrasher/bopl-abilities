@@ -3,19 +3,27 @@
 Win coins, buy parts, and build your own abilities.
 
 - **Coins:** Every round pays 3 coins if you win and 2 if you don't.
-- **Workshop:** On the score screen, press **open the workshop** (or Tab, or Y on a controller). Pick one of your three abilities and put up to two parts on it. You can also swap abilities, give yours a name and a color, and save builds for later.
+- **Workshop:** On the score screen, press **open the workshop** (or Tab, or Y on a controller). Pick one of your three abilities at the top and put up to two parts on it. Point at a part to see it in action first. The other two tabs swap abilities and keep saved builds. You can also give yours a name and a color.
 - **Parts:** A part you own works on every ability it fits. Each one has a downside.
 
-| Part | Price | What it does | Downside |
-| --- | --- | --- | --- |
-| Quick | 6 | Ready again sooner | Smaller |
-| Big | 8 | Bigger shots and blasts | Longer cooldown |
-| Fast | 6 | Flies faster | Smaller |
-| Twin | 12 | Fires two at once | Much longer cooldown |
-| Echo | 10 | Goes off again a second later | The second one can hit you too |
-| Kick | 8 | Throws you back, good for escapes | Can throw you in the water |
-| Ghost | 10 | You're invisible for a moment | Longer cooldown |
-| Float | 6 | You fall slowly for two seconds | Easier to hit in the air |
+| Shelf | Part | Price | What it does | Downside |
+| --- | --- | --- | --- | --- |
+| Tune it | Quick | 6 | Ready again sooner | Smaller |
+| Tune it | Big | 8 | Bigger shots and blasts | Longer cooldown |
+| Tune it | Fast | 6 | Flies faster | Smaller |
+| Tune it | Combo | 8 | Your other two are ready sooner | This one takes longer |
+| Hit harder | Twin | 12 | Fires two at once | Much longer cooldown |
+| Hit harder | Echo | 10 | Goes off again a second later | The second one can hit you too |
+| Hit harder | Seeker | 12 | Bends towards the enemy | Slower, and a longer cooldown |
+| Hit harder | Boom | 10 | Leaves a small blast where you were | Get away, it can hit you too |
+| Move you | Kick | 8 | Throws you back, good for escapes | Can throw you in the water |
+| Move you | Float | 6 | You fall slowly for two seconds | Easier to hit in the air |
+| Move you | Hop | 8 | Shoots you up, even out of a fall | Everybody sees you up there |
+| Move you | Rush | 6 | You run faster for two seconds | Harder to stop at the edge |
+| Protect you | Ghost | 10 | You're invisible for a moment | Longer cooldown |
+| Protect you | Guard | 12 | Nothing can kill you for a moment | Longer cooldown, and water still can |
+| Protect you | Shock | 10 | A gust blows everyone near you away | Longer cooldown |
+| Protect you | Tiny | 6 | You're tiny for two seconds | So is what you shoot meanwhile |
 
 **Online:** Everyone in the match needs the same version of this mod. If somebody doesn't have it, the parts stay off for everyone and you play as usual. Before the next round you see what the others built.
 

@@ -166,22 +166,23 @@ namespace AbilityWorkshop.Screens
             AudioManager.Get()?.Play("navigateMenu");
         }
 
-        /// <summary>The nearest button in that direction. Being off to the side counts more than being far.</summary>
+        /// <summary>The nearest button in that direction, from edge to edge. Being off to the side counts more than being far.</summary>
         private void Step(Vector2 way)
         {
             Button? from = Focused;
             if (from == null) { if (buttons.FirstOrDefault(b => !b.Off) is { } first) Go(first.Id); return; }
-            Vector2 middle = from.Root.position;
+            Vector2 middle = from.Root.position, mine = from.Root.rect.size / 2f * from.Root.lossyScale.x;
             Button? best = null;
             float least = float.MaxValue;
             foreach (Button one in buttons)
             {
                 if (one == from || one.Off) continue;
                 Vector2 to = (Vector2)one.Root.position - middle, half = one.Root.rect.size / 2f * one.Root.lossyScale.x;
+                bool across = way.x != 0f;
                 float along = Vector2.Dot(to, way), side = Mathf.Abs(to.x * way.y - to.y * way.x);
-                if (along <= 4f) continue;
-                side = Mathf.Max(0f, side - (way.x != 0f ? half.y : half.x));
-                float cost = along + side * 3f;
+                if (along <= (across ? mine.x : mine.y) * 0.9f) continue;
+                float gap = Mathf.Max(0f, along - (across ? mine.x + half.x : mine.y + half.y));
+                float cost = gap + Mathf.Max(0f, side - (across ? mine.y + half.y : mine.x + half.x)) * 3f + side * 0.15f;
                 if (cost < least) { least = cost; best = one; }
             }
             if (best != null) Go(best.Id);

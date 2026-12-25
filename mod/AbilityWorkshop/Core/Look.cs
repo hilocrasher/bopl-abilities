@@ -12,6 +12,10 @@ namespace AbilityWorkshop
         };
 
         private static Sprite? ring, dot;
+        private static Material? plain;
+
+        /// <summary>For lines without a picture.</summary>
+        internal static Material Plain => plain != null ? plain : plain = new Material(Shader.Find("Sprites/Default"));
 
         /// <summary>One unit wide.</summary>
         internal static Sprite Ring => ring != null ? ring : ring = Disc(128, 0.8f);

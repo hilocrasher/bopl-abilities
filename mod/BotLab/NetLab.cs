@@ -1,0 +1,321 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using AbilityWorkshop.Online;
+using AbilityWorkshop.Shop;
+using GameImprovements.Bots;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Random = UnityEngine.Random;
+
+namespace GameImprovements.BotLab
+{
+    /// <summary>
+    /// Two copies of the game play an online match against each other over <see cref="PretendSteam"/>, with a bot at each
+    /// keyboard. After every single tick both compare the whole state of the match.
+    /// </summary>
+    internal sealed class NetLab : MonoBehaviour
+    {
+        private static int round, tick, compared, apart, resets, givenUp, partRounds, menus, left, swaps;
+        private static bool apartNow, told;
+        private static readonly Dictionary<(int, int), ulong> mine = new Dictionary<(int, int), ulong>(), theirs = new Dictionary<(int, int), ulong>();
+        private static readonly Dictionary<int, string> trail = new Dictionary<int, string>();
+        private static readonly HashSet<string> usedAbilities = new HashSet<string>(), usedParts = new HashSet<string>();
+        private static Brain? brain;
+        private static bool mash;
+        private static byte stick;
+        private static readonly bool[] held = new bool[9];
+        private static bool Host => PretendSteam.Host;
+
+        private float sayAt, wait = 2.5f, limit, speed, sceneSince, pressAt, started, worstStop, lastTickAt;
+        private int wanted, lastTick;
+        private bool met, chosen, prepared, leaving, saidDone, heardDone;
+        private string scene = "";
+
+        internal static void Install(Harmony harmony, int run)
+        {
+            PretendSteam.Lag = int.Parse(BotLab.Order("lag", "40")); PretendSteam.Jitter = int.Parse(BotLab.Order("jitter", "15")); PretendSteam.LossPercent = int.Parse(BotLab.Order("loss", "3"));
+            mash = BotLab.Order("mash", "") != "";
+            PretendSteam.Install(harmony, run);
+            foreach (Type type in new[] { typeof(AfterTick), typeof(Fingers), typeof(NoKeyboard), typeof(NewRound) }) harmony.PatchAll(type);
+        }
+
+        private void Start()
+        {
+            wanted = int.Parse(BotLab.Order("rounds", "20")); speed = float.Parse(BotLab.Order("speed", "3")); limit = float.Parse(BotLab.Order("limit", "100"));
+            Random.InitState(Environment.TickCount * (Host ? 3 : 7));
+            started = Time.unscaledTime;
+        }
+
+        // ---- the match itself
+
+        [HarmonyPatch(typeof(GameSessionHandler), nameof(GameSessionHandler.Init))]
+        private static class NewRound
+        {
+            private static void Prefix()
+            {
+                if (!GameLobby.isOnlineGame) return;
+                round++; tick = 0; apartNow = false; mine.Clear(); trail.Clear();
+                foreach (var old in theirs.Keys.Where(k => k.Item1 < round).ToList()) theirs.Remove(old);
+                Player? me = PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.IsLocalPlayer);
+                brain = me == null || mash || Random.value < 0.15f ? null : new Brain(me, Level.All[Random.Range(0, 3)], Persona.All[Random.Range(0, Persona.All.Length)]);
+                Eyes.Forget(); Roads.Forget();
+                brain?.NewRound();
+            }
+
+            private static void Postfix()
+            {
+                if (!GameLobby.isOnlineGame) return;
+                var choices = PlayerHandler.Get().PlayerList().Select(p => AbilityWorkshop.Play.Round.Choices(p).ToList()).ToList();
+                foreach (Player player in PlayerHandler.Get().PlayerList()) usedAbilities.UnionWith(player.Abilities.Select(a => a.name));
+                if (choices.Any(c => c.Any(b => b.Parts.Any()))) partRounds++;
+                foreach (Build build in choices.SelectMany(c => c)) usedParts.UnionWith(build.Parts.Select(p => p.ToString()));
+                BotLab.Say($"round {round} level {GameSession.CurrentLevel()}: " + string.Join(" vs ", PlayerHandler.Get().PlayerList().OrderBy(p => p.Id).Select((p, i) => string.Join(", ", p.Abilities.Select(a => a.name + string.Concat(AbilityWorkshop.Play.Round.Choices(p).Where(b => b.Ability == a.name).SelectMany(b => b.Parts).Select(x => "+" + x)))))));
+            }
+        }
+
+        /// <summary>The local buttons are asked for once for every tick, as with a real keyboard.</summary>
+        [HarmonyPatch(typeof(Host), nameof(global::Host.CurrentInputAsPacket))]
+        private static class Fingers
+        {
+            private static void Prefix(int hostPlayerId)
+            {
+                Player player = PlayerHandler.Get().GetPlayer(hostPlayerId);
+                if (player == null) return;
+                if (GameSession.inMenus || GameSessionHandler.HasGameEnded()) { player.ForceSetInputProfile(false, false, false, false, false, false, 0, false, false, false, false); return; }
+                try
+                {
+                    if (brain != null) { Eyes.Look(); brain.Tick(); return; }
+                }
+                catch (Exception e) { BotLab.Say("bot stumbled " + e); brain = null; }
+                for (int i = 0; i < held.Length; i++) if (Random.value < (held[i] ? 0.09f : i < 4 ? 0.03f : 0.05f)) held[i] = !held[i];
+                if (Random.value < 0.1f) stick = (byte)Random.Range(0, 256);
+                player.UsesKeyboardAndMouse = true;
+                player.ForceSetInputProfile(false, false, held[0], held[1], held[2], held[3], stick, held[4], held[5], held[6], held[7]);
+            }
+        }
+
+        [HarmonyPatch(typeof(InputUpdater), "Update")]
+        private static class NoKeyboard { private static bool Prefix() => !GameLobby.isOnlineGame; }
+
+        private static readonly FieldInfo Dice = AccessTools.Field(typeof(Updater), "random");
+
+        [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
+        private static class AfterTick
+        {
+            private static void Postfix()
+            {
+                if (!GameLobby.isOnlineGame || GameSession.inMenus) return;
+                tick++;
+                ulong all = ((Unity.Mathematics.Random)Dice.GetValue(null)).state;
+                var lines = new List<string>();
+                foreach (FixTransform thing in FindObjectsOfType<FixTransform>())
+                {
+                    if (thing.IsDestroyed) continue;
+                    ulong one = 14695981039346656037UL;
+                    foreach (char c in thing.name) one = (one ^ c) * 1099511628211UL;
+                    foreach (long raw in new[] { thing.position.x.m_rawValue, thing.position.y.m_rawValue, thing.rotation.m_rawValue, thing.Scale.m_rawValue }) one = (one ^ (ulong)raw) * 1099511628211UL;
+                    all += one;
+                    if (tick % 3 == 0 || apart < 6) lines.Add($"{thing.name} {(float)thing.position.x:0.####} {(float)thing.position.y:0.####} r{(float)thing.rotation:0.###} s{(float)thing.Scale:0.###}");
+                }
+                foreach (Player player in PlayerHandler.Get().PlayerList())
+                {
+                    ulong one = (ulong)player.Id * 31UL + (player.IsAlive ? 7UL : 3UL) + (ulong)player.Kills * 1009UL + (ulong)player.GamesWon * 65537UL + (ulong)player.Position.x.m_rawValue * 5UL + (ulong)player.Scale.m_rawValue * 11UL;
+                    all += one * 1099511628211UL;
+                    lines.Add($"player {player.Id} alive {player.IsAlive} kills {player.Kills} won {player.GamesWon} scale {(float)player.Scale:0.###}");
+                }
+                lines.Sort(StringComparer.Ordinal);
+                trail[tick] = string.Join("\n", lines); trail.Remove(tick - 420);
+                mine[(round, tick)] = all;
+                var mail = new byte[16];
+                BitConverter.GetBytes(round).CopyTo(mail, 0); BitConverter.GetBytes(tick).CopyTo(mail, 4); BitConverter.GetBytes(all).CopyTo(mail, 8);
+                PretendSteam.SendState(mail);
+                Compare(round, tick);
+                // Nobody waits forever. Both copies do this in the same tick.
+                if (tick == 60 * 75) { givenUp++; GameSessionHandler.EndGameImmediately(); }
+            }
+        }
+
+        private static void Compare(int r, int t)
+        {
+            if (r != round || !mine.TryGetValue((r, t), out ulong a) || !theirs.TryGetValue((r, t), out ulong b)) return;
+            mine.Remove((r, t)); theirs.Remove((r, t));
+            compared++;
+            if (a == b || apartNow) return;
+            apartNow = true; apart++;
+            BotLab.Say($"APART in round {r} at tick {t}");
+            for (int i = t - 2; i <= t + 1; i++) if (trail.TryGetValue(i, out string text)) File.WriteAllText(Path.Combine(BotLab.Folder, $"apart-{r}-{i}.txt"), text);
+        }
+
+        // ---- everything between two rounds
+
+        private static readonly AccessTools.FieldRef<CharacterSelectHandler_online> Handler = AccessTools.StaticFieldRefAccess<CharacterSelectHandler_online>(AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef"));
+        private static bool Scores => WinnerTriangleCanvas.instance != null && WinnerTriangleCanvas.instance.charStatsList.isActiveAndEnabled;
+        private static readonly Type? Check = AccessTools.TypeByName("BoplAbilities.Online.SyncCheck"), Signs = AccessTools.TypeByName("BoplAbilities.Online.ModMatch");
+        private static bool Alarm => Check != null && (bool)AccessTools.Property(Check, "Reported").GetValue(null);
+        private static string Differences { get { object? signs = Signs == null ? null : AccessTools.Property(Signs, "Instance").GetValue(null); return signs == null ? "" : string.Join("; ", (IEnumerable<string>)AccessTools.Property(Signs, "Differences").GetValue(signs)); } }
+
+        private void Update()
+        {
+            AudioListener.volume = 0f;
+            global::Host.recordReplay = false;
+            QualitySettings.vSyncCount = 0;
+            while (PretendSteam.States.Count > 0)
+            {
+                byte[] mail = PretendSteam.States.Dequeue();
+                int r = BitConverter.ToInt32(mail, 1), t = BitConverter.ToInt32(mail, 5);
+                if (r < round) continue;
+                theirs[(r, t)] = BitConverter.ToUInt64(mail, 9);
+                Compare(r, t);
+            }
+            while (PretendSteam.Heard.Count > 0) Hear(PretendSteam.Heard.Dequeue());
+            float now = Time.unscaledTime;
+            if (now - started > limit || saidDone && heardDone) { End(); return; }
+            if (!met) { if (now - started > wait && Time.frameCount % 10 == 0) PretendSteam.Say("hello"); return; }
+
+            string here = GameSession.inMenus ? "menu" : Scores ? "scores" : "round";
+            if (here != scene) { scene = here; sceneSince = now; chosen = prepared = false; pressAt = now + Random.Range(0.2f, 1.2f); lastTick = -1; }
+            if (here == "round")
+            {
+                if (Time.timeScale > 0f) Time.timeScale = speed;
+                if (tick != lastTick) { lastTick = tick; lastTickAt = now; } else if (tick > 0 && !GameSessionHandler.HasGameEnded()) worstStop = Mathf.Max(worstStop, now - lastTickAt);
+                if (Alarm && !told) { told = true; BotLab.Say($"the sign says out of sync, round {round} tick {tick}"); }
+                if (leaving && tick > 200) { leaving = false; left++; BotLab.Say($"I leave in round {round}"); PretendSteam.Say("left"); GameSessionHandler.LeaveGame(true); PretendSteam.Leave(); pressAt = now + 4f; StartCoroutine(Again(4f)); }
+                return;
+            }
+            Time.timeScale = Mathf.Min(speed, 3f);
+            if (!PretendSteam.Together) return;
+            if (here == "menu") Menu(now); else ScoresShown(now);
+        }
+
+        private System.Collections.IEnumerator Again(float after)
+        {
+            yield return new WaitForSecondsRealtime(after);
+            PretendSteam.Join(); PretendSteam.TellAgain();
+            GameLobby.isOnlineGame = true;
+            BotLab.Say("back in the lobby");
+            SceneManager.LoadScene("ChSelect_online");
+            scene = "";
+        }
+
+        private void Hear(string what)
+        {
+            if (what == "hello" && !met)
+            {
+                met = true;
+                PretendSteam.Say("hello");
+                PretendSteam.Join(); PretendSteam.TellAgain();
+                GameLobby.isOnlineGame = true;
+                SceneManager.LoadScene("ChSelect_online");
+            }
+            if (what == "done") heardDone = true;
+            if (what == "left")
+            {
+                // What Steam tells everyone when somebody goes.
+                SteamManager.instance.OnLobbyMemberDisconnectedCallback(SteamManager.instance.currentLobby, new Steamworks.Friend(PretendSteam.Other));
+                PretendSteam.Leave();
+                StartCoroutine(Again(5f));
+            }
+        }
+
+        private void Menu(float now)
+        {
+            CharacterSelectHandler_online handler = Handler();
+            if (handler == null || now < pressAt) return;
+            CharacterSelectBox box = handler.characterSelectBox;
+            if (!chosen)
+            {
+                chosen = true; menus++;
+                if (box.menuState == CharSelectMenu.join) box.OnEnterSelect();
+                box.UseskeyboardMouse = true;
+                box.selectables[0].Select(Host ? Random.Range(1, 4) : Random.Range(4, 8));
+                box.selectables[1].Select(Host ? 0 : 1);
+                int[] pick = Kit();
+                for (int i = 0; i < 3; i++) box.selectables[2 + i].Select(pick[i]);
+                Shop(pick.Select(p => SteamManager.instance.abilityIcons.sprites[p].name));
+                box.UpdatePlayerInit();
+                box.OnEnterReady();
+                pressAt = now + 0.6f;
+                return;
+            }
+            if (now - sceneSince > 8f && now > sayAt)
+            {
+                sayAt = now + 8f;
+                SteamConnection other = SteamManager.instance.connectedPlayers.FirstOrDefault();
+                BotLab.Say($"stuck in the menu for {now - sceneSince:0} s: box {box.menuState}, start button {CharacterSelectHandler_online.startButtonAvailable}, the other ready {other?.lobby_isReady} team {other?.lobby_team} color {other?.lobby_color}, me team {box.playerInit.team} color {box.playerInit.color}, busy {Match.Doing}, other busy {Match.IsBusy(PretendSteam.Other)}, without {string.Join(",", Match.Without)}");
+            }
+            if (box.menuState == CharSelectMenu.select) { chosen = false; pressAt = now + 0.3f; return; } // turned down, for example because of the color
+            pressAt = now + 0.35f;
+            CharacterSelectHandler_online.TryStartGame(false);
+        }
+
+        private static int[] Kit()
+        {
+            NamedSpriteList all = SteamManager.instance.abilityIcons;
+            string[] pool = BotLab.Order("pool", "").Split(',').Where(s => s != "").ToArray();
+            return Enumerable.Range(1, all.sprites.Count - 1).Where(i => all.sprites[i].associatedGameObject != null && all.sprites[i].name != "Random" && all.sprites[i].name != "NullAbility" && (pool.Length == 0 || pool.Contains(all.sprites[i].name)))
+                .OrderBy(i => (usedAbilities.Contains(all.sprites[i].name) ? 1f : 0f) + Random.value * 1.4f).Take(3).ToArray();
+        }
+
+        /// <summary>Buys and mounts parts the way the workshop's buttons do.</summary>
+        private static void Shop(IEnumerable<string> abilities)
+        {
+            if (BotLab.Order("parts", "1") == "0") return;
+            Wallet wallet = Wallet.Of(0);
+            foreach (Build old in wallet.Active.ToList()) wallet.Use(new Build(old.Ability, Array.Empty<Part>()));
+            foreach (string ability in abilities)
+            {
+                Part[] fits = Fits.For(ability).OrderBy(p => (usedParts.Contains(p.ToString()) ? 1f : 0f) + Random.value * 1.5f).Take(Random.Range(0, 3)).ToArray();
+                foreach (Part part in fits) if (!wallet.Owns(part)) { wallet.Earn(20); wallet.Buy(part); }
+                wallet.Use(new Build(ability, fits, Random.value < 0.3f ? "My " + ability : "", Random.Range(0, 4)));
+            }
+        }
+
+        private void ScoresShown(float now)
+        {
+            if (now < pressAt || now - sceneSince < 0.4f) return;
+            CharacterStatsList list = WinnerTriangleCanvas.instance.charStatsList;
+            Player me = PlayerHandler.Get().PlayerList().First(p => p.IsLocalPlayer);
+            if (round >= wanted && !saidDone) { saidDone = true; PretendSteam.Say("done"); }
+            if (saidDone) return;
+            if (!prepared)
+            {
+                prepared = true;
+                if (BotLab.Order("parts", "1") != "0") AbilityWorkshop.Screens.Pages.Tell(Doing.Busy);
+                if (!me.WonThisRound && Random.value < 0.75f)
+                {
+                    swaps++;
+                    NamedSpriteList icons = SteamManager.instance.abilityIcons;
+                    int slot = Random.Range(0, 3), pick = Kit().First(k => me.Abilities.All(a => a.name != icons.sprites[k].name));
+                    me.Abilities[slot] = icons.sprites[pick].associatedGameObject;
+                    me.AbilityIcons[slot] = icons.sprites[pick].sprite;
+                }
+                Shop(me.Abilities.Select(a => a.name));
+                leaving = !Host && BotLab.Order("leave", "") != "" && round % int.Parse(BotLab.Order("leave", "5")) == 0;
+                pressAt = now + Random.Range(0.1f, 1.1f);
+                return;
+            }
+            AbilityWorkshop.Screens.Pages.Tell(Doing.Ready);
+            NamedSpriteList all = SteamManager.instance.abilityIcons;
+            SteamManager.instance.BroadcastAbilityChoiceUpdate(all.IndexOf(me.Abilities[0].name), all.IndexOf(me.Abilities[1].name), all.IndexOf(me.Abilities[2].name));
+            pressAt = now + Random.Range(0.3f, 0.7f);
+            if (Host && round % 7 == 0) { list.OnClick_AbilitySelect(); resets++; return; }
+            list.OnClick_NextLevel();
+        }
+
+        private void End()
+        {
+            enabled = false;
+            Time.timeScale = 1f;
+            bool enough = round >= Mathf.Min(wanted, 3);
+            BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart, sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
+            BotLab.Say($"abilities seen {usedAbilities.Count}: {string.Join(", ", usedAbilities.OrderBy(a => a))}");
+            BotLab.Say($"parts seen {usedParts.Count}: {string.Join(", ", usedParts.OrderBy(a => a))}");
+            BotLab.Finish();
+        }
+    }
+}

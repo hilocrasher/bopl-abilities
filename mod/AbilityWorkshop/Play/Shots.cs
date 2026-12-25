@@ -8,7 +8,7 @@ using UnityEngine;
 namespace AbilityWorkshop.Play
 {
     /// <summary>
-    /// Twin, Echo and Kick. Every ability that shoots does it in one method of the game. Right after that method has
+    /// Twin, Echo, Seeker and Kick. Every ability that shoots does it in one method of the game. Right after that method has
     /// run, these patches run it once more, turned a little (Twin) or a second later from the same place (Echo).
     /// </summary>
     internal static class Shots
@@ -18,7 +18,8 @@ namespace AbilityWorkshop.Play
         private static readonly Fix Along = (Fix)0.9903, Across = (Fix)0.1392;
         private static readonly Fix KickBack = (Fix)38L, KickUp = (Fix)12L;
 
-        private static readonly AccessTools.FieldRef<List<MonoUpdatable>> Newest =
+        /// <summary>What was made in this tick.</summary>
+        internal static readonly AccessTools.FieldRef<List<MonoUpdatable>> Newest =
             AccessTools.StaticFieldRefAccess<List<MonoUpdatable>>(AccessTools.Field(typeof(Updater), "toBeAddedUpdatables"));
 
         /// <summary>True while a second shot goes off, which must not set off more of them.</summary>
@@ -28,13 +29,15 @@ namespace AbilityWorkshop.Play
         /// <param name="up">Mines and missiles leave a platform straight up. The kick goes against where the player points instead.</param>
         internal static void Volley(Fitted fitted, Vec2 at, Vec2 aim, Action<Vec2> shoot, bool up = false)
         {
-            bool twin = fitted.Has(Part.Twin);
+            bool twin = fitted.Has(Part.Twin), seek = fitted.Has(Part.Seeker);
             if (twin) Again(shoot, Turned(aim));
+            if (seek) Seekers.Follow(fitted);
             if (fitted.Has(Part.Echo))
                 Echoes.Add(fitted, at, EchoTicks, () =>
                 {
                     Again(shoot, aim);
                     if (twin) Again(shoot, Turned(aim));
+                    if (seek) Seekers.Follow(fitted);
                 });
             if (fitted.Has(Part.Kick) && fitted.Slime != null) After.Of(fitted.Slime).Throw(fitted, -(up ? Pointing(fitted.Slime) : aim) * KickBack + Vec2.up * KickUp);
         }

@@ -98,10 +98,10 @@ namespace AbilityWorkshop.PartLab
                 lab.Check(Mine.Saved.Any(b => b.Name == "Saved one"), "it's in what you save: " + string.Join(",", Mine.Saved.Select(b => b.Name)));
                 yield return Type("Mix");
                 string held = Mine.For("Grenade").Named;
-                Big.Press("all Mine");
+                Big.Press("tab swap"); yield return null; yield return null; Big.Press("all Mine");
                 yield return null;
                 lab.Check(Mine.For("Mine").Named == "", $"it doesn't move to an ability you swap in: mine '{Mine.For("Mine").Named}', grenade '{Mine.For("Grenade").Named}'");
-                Big.Press("all Grenade");
+                Big.Press("tab swap"); yield return null; yield return null; Big.Press("all Grenade");
                 yield return null;
                 yield return Type(new string('w', 60));
                 yield return Tap(Key.Enter);
@@ -113,7 +113,7 @@ namespace AbilityWorkshop.PartLab
                 lab.Check(Build.Read(Mine.For("Grenade").Text)?.Text == Mine.For("Grenade").Text, "signs that could break things: '" + Mine.For("Grenade").Text + "'");
 
                 // ---- The same ability three times, and Random
-                foreach (int slot in new[] { 0, 1, 2 }) { Big.Press("slot" + slot); yield return null; Big.Press("all Random"); yield return null; }
+                foreach (int slot in new[] { 0, 1, 2 }) { Big.Press("slot" + slot); yield return null; Big.Press("tab swap"); yield return null; yield return null; Big.Press("all Random"); yield return null; }
                 Big.Press("color3"); yield return null; Big.Press("name"); yield return null; Big.Press("part Quick"); yield return null; Big.Press("save"); yield return null;
                 lab.Check(Kit.All(k => k == "Random") && Mine.For("Random").Plain, "three times Random, nothing fits it");
                 yield return lab.Shoot("random");

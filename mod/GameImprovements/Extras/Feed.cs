@@ -209,8 +209,9 @@ namespace GameImprovements.Extras
                     foreach (var pair in made) if (name.StartsWith(pair.Key, StringComparison.Ordinal)) return Named(pair.Value);
                     string plain = Letters(name);
                     if (plain.Length < 3) continue;
-                    int found = icons.FindIndex(s => s.associatedGameObject != null && Letters(s.name).Length > 2 && (plain.StartsWith(Letters(s.name)) || Letters(s.name).StartsWith(plain)));
-                    if (found >= 0) return icons[found];
+                    // The longest name wins, or everything from Rocket Rain would come from a Rock.
+                    foreach (NamedSprite one in icons.Where(s => s.associatedGameObject != null && Letters(s.name).Length > 2).OrderByDescending(s => Letters(s.name).Length))
+                        if (plain.StartsWith(Letters(one.name), StringComparison.Ordinal) || Letters(one.name).StartsWith(plain, StringComparison.Ordinal)) return one;
                 }
             }
             if (killer == null) return null;

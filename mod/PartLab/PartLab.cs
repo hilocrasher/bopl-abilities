@@ -82,7 +82,9 @@ namespace AbilityWorkshop.PartLab
         private readonly List<string> made = new List<string>();
         private float biggest, push, slowest, far;
         private Vector2 from;
-        private int ghost, exitAt, enterAt;
+        private int ghost, exitAt, enterAt, guarded, rushed, tiny;
+        private float highest, gained, bent;
+        private readonly Dictionary<BoplBody, float> ways = new Dictionary<BoplBody, float>();
 
         private static Player Me => PlayerHandler.Get().GetPlayer(1);
         private static readonly AccessTools.FieldRef<List<MonoUpdatable>> New = AccessTools.StaticFieldRefAccess<List<MonoUpdatable>>(AccessTools.Field(typeof(Updater), "toBeAddedUpdatables"));
@@ -154,6 +156,7 @@ namespace AbilityWorkshop.PartLab
         }
 
         private bool loading;
+        private float others;
 
         private void Update()
         {
@@ -213,7 +216,11 @@ namespace AbilityWorkshop.PartLab
                 made.Clear();
                 biggest = push = slowest = far = 0f;
                 from = (Vector2)slime.GetComponent<PlayerBody>().position;
-                ghost = exitAt = enterAt = 0;
+                ghost = exitAt = enterAt = guarded = rushed = tiny = 0;
+                highest = gained = bent = 0f;
+                ways.Clear();
+                Timers(slime)[1] = Timers(slime)[2] = Fix.Zero;
+                others = 0f;
             }
             clock++;
             foreach (MonoUpdatable one in New())
@@ -230,6 +237,17 @@ namespace AbilityWorkshop.PartLab
             if (inside) biggest = Mathf.Max(biggest, F(Me.Scale));
             if (!inside && enterAt > 0 && exitAt == 0) exitAt = clock;
             if (Me.isInvisible) ghost++;
+            if (slime.TryGetComponent(out After after))
+            {
+                if (after.Guarded) guarded++;
+                if (after.Rushing) rushed++;
+                if (after.Tiny) tiny++;
+            }
+            if (!inside && clock > 2) highest = Mathf.Max(highest, F(slime.GetComponent<PlayerBody>().selfImposedVelocity.y));
+            // More than a tick's worth at once is a gift from Combo.
+            float ready = F(Timers(slime)[1]);
+            if (ready - others > 0.1f) gained += ready - others;
+            others = ready;
             if (body != null && (exitAt == 0 || clock <= exitAt + 1)) far = Mathf.Max(far, Vector2.Distance(from, (Vector2)body.position));
             else if (body == null && inside && slime.abilities[slot] != null) far = Mathf.Max(far, Vector2.Distance(from, slime.abilities[slot].transform.position));
             if (body != null && clock < 100) push = Mathf.Max(push, Mathf.Abs(F(body.externalVelocity.x)));
@@ -263,7 +281,7 @@ namespace AbilityWorkshop.PartLab
             Case now = round[slot];
             string cooldown = slime != null && slime.abilities.Count > slot && slime.abilities[slot] != null ? F(slime.abilities[slot].GetCooldown()).ToString("0.00") : "?";
             string all = string.Join(" ", made.Select(m => m.Split(new[] { ':' }, 2)).GroupBy(m => m[1]).Select(g => $"{g.Key}x{g.Count()}@{string.Join(",", g.Select(m => m[0]).Distinct())}"));
-            PartLab.Log.WriteLine($"CASE {now} cd {cooldown} size {biggest:0.00} after {F(Me.Scale):0.00} in {enterAt} out {exitAt} push {push:0} ghost {ghost} fall {slowest:0} far {far:0} {note}made {all}");
+            PartLab.Log.WriteLine($"CASE {now} cd {cooldown} size {biggest:0.00} after {F(Me.Scale):0.00} in {enterAt} out {exitAt} push {push:0} ghost {ghost} guard {guarded} rush {rushed} tiny {tiny} up {highest:0} combo {gained:0.0} fall {slowest:0} far {far:0} {note}made {all}");
             slot++;
             clock = -1;
             waited = 0;

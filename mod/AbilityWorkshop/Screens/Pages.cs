@@ -90,7 +90,7 @@ namespace AbilityWorkshop.Screens
             {
                 bool typing = WorkshopPage.Typing;
                 bool back = big!.Listen(typing);
-                if (Page == Page.Workshop) WorkshopPage.Tick();
+                if (Page == Page.Workshop) WorkshopPage.Tick(big);
                 if (Page == Page.Versus) VersusPage.Tick();
                 if (back && Busy) { AudioManager.Get()?.Play("return3"); if (Page == Page.Versus) Go(Page.Workshop); else Go(Page.Card); return; }
             }

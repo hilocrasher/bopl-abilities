@@ -12,6 +12,8 @@ namespace GameImprovements.Looks
         /// <summary>Below 54 pictures per second, or a bit below what the screen can show. A 60 or 50 Hz screen must not count as slow.</summary>
         private static float TooSlow => 1f / (0.9f * Mathf.Clamp(Screen.currentResolution.refreshRate, 30, 60));
         internal static bool WatchAlways; // for tests
+        /// <summary>Blurry things like shadows and glow get a new picture at most this often, in seconds. At 60 pictures per second that's still every one.</summary>
+        internal const float Soft = 1f / 75f;
         private static int step = -1;
         internal static float Size => Sizes[Mathf.Max(0, step)];
         /// <summary>This computer is too slow for a sharper picture.</summary>

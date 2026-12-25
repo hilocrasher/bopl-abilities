@@ -58,6 +58,7 @@ namespace GameImprovements.BotLab
             harmony.PatchAll(typeof(CoilFire));
             BotMatch.CheerFor = int.Parse(Order("cheer", "108"));
             Rounds.Hook(harmony);
+            if (Order("net", "") != "") NetLab.Install(harmony, int.Parse(run));
             SceneManager.sceneLoaded += Begin;
         }
 
@@ -65,7 +66,7 @@ namespace GameImprovements.BotLab
         {
             if (scene.name != "MainMenu") return;
             SceneManager.sceneLoaded -= Begin;
-            var runner = Order("look", "") != "" ? new GameObject("look lab").AddComponent<LookLab>() : Order("mouse", "") != "" ? (MonoBehaviour) new GameObject("mouse lab").AddComponent<MouseLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
+            var runner = Order("net", "") != "" ? new GameObject("net lab").AddComponent<NetLab>() : Order("look", "") != "" ? (MonoBehaviour)new GameObject("look lab").AddComponent<LookLab>() : Order("mouse", "") != "" ? (MonoBehaviour) new GameObject("mouse lab").AddComponent<MouseLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
             DontDestroyOnLoad(runner.gameObject);
         }
 

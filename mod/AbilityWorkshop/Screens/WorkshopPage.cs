@@ -10,18 +10,23 @@ using UnityEngine.InputSystem;
 namespace AbilityWorkshop.Screens
 {
     /// <summary>
-    /// Where parts go on abilities. On the left your three and what to swap them for, in the middle the one you're
-    /// working on, on the right the parts. Every change counts at once, there is nothing to confirm.
+    /// Where parts go on abilities. Your three at the top, the one you're working on at the left, and at the right what
+    /// you can do with it: put parts on, swap it, or take a build you saved. Pointing at a part shows what it would be
+    /// like with it. Every change counts at once, there is nothing to confirm.
     /// </summary>
     internal static class WorkshopPage
     {
-        private const float Low = 1032f;
+        private enum View { Parts, Swap, Saved }
+
+        private const float Low = 1040f, Side = 60f, Under = 240f, Right = 904f, RightWide = 956f;
+        private static readonly string[] ShelfNames = { "tune it", "hit harder", "move you", "protect you" };
+        private static readonly Color[] ShelfColors = { new Color32(0x6A, 0xA9, 0xDD, 255), new Color32(0xF0, 0x6A, 0x4F, 255), new Color32(0x5F, 0xD0, 0x6A, 255), new Color32(0xB7, 0x8B, 0xF2, 255) };
 
         private static Player player = null!;
         private static Wallet wallet = null!;
         private static int slot;
-        private static bool showSaved;
-        private static string typed = "";
+        private static View view;
+        private static string typed = "", pointed = "";
         private static int typingSince;
         private static TextMeshProUGUI? nameText;
 
@@ -38,156 +43,122 @@ namespace AbilityWorkshop.Screens
 
         internal static void Begin(Player who)
         {
-            if (player != who) { showSaved = false; slot = Order(who)[0]; }
+            if (player != who) slot = Order(who)[0];
+            view = View.Parts;
             player = who;
             wallet = Seats.Wallet(who);
             if (!Order(who).Contains(slot)) slot = Order(who)[0];
             StopTyping();
         }
 
-        internal static void Tick()
+        internal static void Tick(Board board)
         {
             Preview.Tick();
             if (Typing) Type();
+            if (!Typing && board.Focus != pointed && (Describes(board.Focus) || Describes(pointed))) Pages.Redraw();
         }
+
+        /// <summary>Buttons that change what the page says while you point at them.</summary>
+        private static bool Describes(string button) => button.StartsWith("part ") || button.StartsWith("all ");
 
         internal static void Paint(Board board)
         {
+            pointed = board.Focus;
             board.Clear();
             board.Backdrop(Draw.Deep);
-            Draw.Words(board.Root, 60f, 34f, 1200f, 74f, "build your ability", 62f, Draw.White);
-            Draw.Words(board.Root, 60f, 104f, 1290f, 36f, "pick one of your three abilities, then put up to two parts on it. every part has a downside.", 28f, Draw.Pale);
-            Draw.Coins(board.Root, 1660f, 40f, 66f, wallet.Coins, Draw.White);
-            Left(board);
-            Middle(board);
-            Parts(board);
-            if (board.Focused == null) board.Focus = "slot" + slot;
+            Draw.Words(board.Root, Side, 26f, 900f, 74f, "ability workshop", 62f, Draw.White);
+            Draw.Coins(board.Root, 1660f, 32f, 62f, wallet.Coins, Draw.White);
+            Three(board);
+            Working(board, Pointed());
+            Tabs(board);
+            if (view == View.Parts) Parts(board, Pointed()); else if (view == View.Swap) Swap(board); else Saved(board);
+            board.Add("next", board.Root, Right + 300f, Low - 84f, RightWide - 300f, 84f, "use it next round", 42f, Draw.Orange, () => { AudioManager.Get()?.Play("accept"); Pages.Go(Page.Versus); });
+            if (board.Focused == null) board.Focus = pointed = "slot" + slot;
         }
 
-        // ---- Left
+        /// <summary>The part under the mouse or the focus.</summary>
+        private static PartInfo? Pointed() => view == View.Parts && pointed.StartsWith("part ") ? PartInfo.All.FirstOrDefault(p => "part " + p.Name == pointed) : null;
 
-        private static void Left(Board board)
+        // ---- Top: your three
+
+        private static void Three(Board board)
         {
-            const float X = 60f, Wide = 400f;
-            float y = 158f;
-            foreach (int i in Order(player))
+            const float Gap = 18f, High = 104f;
+            int[] order = Order(player);
+            float wide = (1920f - 2f * Side - Gap * (order.Length - 1)) / order.Length, x = Side;
+            foreach (int i in order)
             {
                 int mine = i;
                 Build build = wallet.For(player.Abilities[i].name);
-                RectTransform row = board.Add("slot" + i, board.Root, X, y, Wide, 100f, 34f, i == slot ? Draw.Chosen : Draw.White, Draw.Ink, () => { slot = mine; StopTyping(); Pages.Redraw(); });
-                Slimes.Ability(row, 14f, 12f, 76f, Slimes.Icon(player, i));
-                if (!build.Plain) Draw.Box(Draw.Box(row, 70f, 66f, 26f, 26f, 13f, Draw.Ink).transform, 4f, 4f, 18f, 18f, 9f, Look.Colors[build.Color]);
-                Draw.Words(row, 106f, 12f, Wide - 122f, 44f, build.Name, 34f, Draw.Ink);
-                Draw.Words(row, 106f, 53f, Wide - 122f, 32f, PartsOf(build), 24f, Draw.Ink);
-                y += 110f;
-            }
-            y += 6f;
-            for (int i = 0; i < 2; i++)
-            {
-                bool saved = i == 1;
-                board.Add(saved ? "tab saved" : "tab all", board.Root, X + i * 204f, y, 196f, 52f, saved ? "saved by you" : "swap it for", 26f, showSaved == saved ? Draw.Chosen : Draw.Pale, () => { showSaved = saved; StopTyping(); Pages.Redraw(); });
-            }
-            y += 66f;
-            if (showSaved) Saved(board, X, y, Wide); else All(board, X, y, Wide);
-        }
-
-        private static void All(Board board, float x, float y, float wide)
-        {
-            const int Across = 6;
-            List<NamedSprite> all = Icons.sprites.Skip(1).ToList(); // the first one is "nothing"
-            int rows = (all.Count + Across - 1) / Across;
-            float step = Mathf.Min(wide / Across, (Low - y) / rows), size = step - 4f, left = x + (wide - step * Across) / 2f;
-            for (int i = 0; i < all.Count; i++)
-            {
-                NamedSprite one = all[i];
-                RectTransform spot = board.Add("all " + one.name, board.Root, left + i % Across * step, y + i / Across * step, size, size, size * 0.3f, one.name == Ability ? Draw.Chosen : Draw.Navy, Draw.Clear, () =>
+                RectTransform tab = board.Add("slot" + i, board.Root, x, 114f, wide, High, 34f, i == slot ? Draw.Chosen : Draw.White, Draw.Ink, () => { slot = mine; StopTyping(); Pages.Redraw(); });
+                Slimes.Ability(tab, 16f, 12f, 80f, Slimes.Icon(player, i));
+                Draw.Words(tab, 114f, 10f, wide - 134f, 46f, build.Name, 36f, Draw.Ink);
+                float at = 114f;
+                foreach (Part part in build.Parts)
                 {
-                    AudioManager.Get()?.Play("navigateMenu2");
-                    Pages.Swap(player, slot, one);
-                    StopTyping();
-                    Pages.Redraw();
-                });
-                Draw.Picture(spot, 3f, 3f, size - 6f, size - 6f, one.sprite);
+                    Draw.Box(tab, at, 58f, 34f, 34f, 17f, Look.Colors[build.Color]);
+                    Draw.Picture(tab, at + 5f, 63f, 24f, 24f, Draw.Icon(part)).color = Draw.Ink;
+                    at += 40f;
+                }
+                Draw.Words(tab, at + (at > 114f ? 4f : 0f), 58f, wide - at - 24f, 34f, PartsOf(build), 25f, Draw.Ink);
+                x += wide + Gap;
             }
         }
 
-        private static void Saved(Board board, float x, float y, float wide)
-        {
-            if (wallet.Saved.Count == 0)
-            {
-                Draw.Words(board.Root, x + 6f, y, wide - 12f, 120f, "nothing yet. press \"save for later\" to keep a build here.", 26f, Draw.Pale, TextAlignmentOptions.TopLeft, wrap: true);
-                return;
-            }
-            float step = (Low - y) / Wallet.MostSaved;
-            foreach (Build build in wallet.Saved.ToList())
-            {
-                int at = Icons.IndexOf(build.Ability);
-                RectTransform row = board.Add("saved " + build.Text, board.Root, x, y, wide - 58f, step - 6f, 22f, Draw.Navy, Draw.Clear, () =>
-                {
-                    AudioManager.Get()?.Play("navigateMenu2");
-                    if (build.Ability != Ability) Pages.Swap(player, slot, Icons.sprites[at]);
-                    wallet.Use(build);
-                    StopTyping();
-                    Pages.Redraw();
-                }, off: at < 0); // from a mod that isn't there any more
-                float high = step - 6f;
-                if (at >= 0) Draw.Picture(row, 8f, 4f, high - 8f, high - 8f, Icons.GetSprite(at));
-                Draw.Words(row, high + 8f, 0f, wide - 58f - high - 20f, high, build.Name, 26f, Draw.White);
-                RectTransform bin = board.Add("forget " + build.Text, board.Root, x + wide - 50f, y, 50f, high, 22f, Draw.Navy, Draw.Clear, () => { wallet.Forget(build); Pages.Redraw(); });
-                Draw.Words(bin, 0f, 0f, 50f, high, "x", 28f, Draw.Pale, TextAlignmentOptions.Center);
-                y += step;
-            }
-        }
+        // ---- Left: the one you're working on
 
-        // ---- Middle
-
-        private static void Middle(Board board)
+        private static void Working(Board board, PartInfo? trying)
         {
+            const float Wide = 820f, In = 20f;
             Build now = Now;
-            const float Wide = 830f, In = 20f;
-            Transform area = Draw.Framed(board.Root, 500f, 158f, Wide, Low - 158f, 40f, Draw.White, Draw.Ink, 6f).transform;
+            bool tries = trying != null && !now.Has(trying.Part) && Fits.Can(Ability, trying.Part) && now.Parts.Length < PartInfo.Most;
+            Build shown = tries ? now.With(parts: now.Parts.Append(trying!.Part)) : now;
+            Transform area = Draw.Framed(board.Root, Side, Under, Wide, Low - Under, 40f, Draw.White, Draw.Ink, 6f).transform;
             float wide = Wide - 12f - 2f * In;
-            Preview.Paint(area, In, In, wide, 350f, player, now, Slimes.Icon(player, slot));
 
-            float y = 388f;
-            RectTransform box = board.Add("name", area, In, y, 490f, 66f, 22f, Typing ? Draw.White : Draw.Pale, Draw.Ink, () => { if (Typing) StopTyping(); else StartTyping(); Pages.Redraw(); }, off: Fits.For(Ability).Length == 0, thick: 4f);
-            nameText = Draw.Words(box, 20f, 0f, 350f, 66f, now.Name, 38f, Draw.Ink);
-            if (Typing) Draw.Words(box, 372f, 0f, 100f, 66f, "enter", 24f, Draw.Ink, TextAlignmentOptions.Right);
-            else Draw.Words(box, 372f, 0f, 100f, 66f, player.UsesKeyboardAndMouse ? "rename" : now.Named.Length > 0 ? "reset" : "", 24f, Draw.Ink, TextAlignmentOptions.Right);
+            float y = 18f;
+            RectTransform box = board.Add("name", area, In, y, 470f, 62f, 22f, Typing ? Draw.White : Draw.Pale, Draw.Ink, () => { if (Typing) StopTyping(); else StartTyping(); Pages.Redraw(); }, off: Fits.For(Ability).Length == 0, thick: 4f);
+            nameText = Draw.Words(box, 20f, 0f, 330f, 62f, now.Name, 36f, Draw.Ink);
+            Draw.Words(box, 352f, 0f, 100f, 62f, Typing ? "enter" : player.UsesKeyboardAndMouse ? "rename" : now.Named.Length > 0 ? "reset" : "", 24f, Draw.Ink, TextAlignmentOptions.Right);
             for (int i = 0; i < Build.Colors; i++)
             {
                 int color = i;
-                RectTransform dot = board.Add("color" + i, area, In + 506f + i * 54f, y + 9f, 48f, 48f, 24f, Look.Colors[i], Draw.Ink, () => { wallet.Use(Now.With(color: color)); Pages.Redraw(); }, thick: now.Color == i ? 9f : 3f);
+                RectTransform dot = board.Add("color" + i, area, In + 494f + i * 54f, y + 7f, 48f, 48f, 24f, Look.Colors[i], Draw.Ink, () => { wallet.Use(Now.With(color: color)); Pages.Redraw(); }, thick: now.Color == i ? 9f : 3f);
                 if (now.Color == i) Draw.Box(dot, 17f, 17f, 14f, 14f, 7f, Draw.Ink);
             }
 
-            y += 84f;
+            y += 76f;
+            Preview.Paint(area, In, y, wide, 356f, player, shown, Slimes.Icon(player, slot), Order(player).Where(i => i != slot).Select(i => Slimes.Icon(player, i)).ToArray());
+            if (tries)
+            {
+                Transform tag = Draw.Box(area, In + wide / 2f - 170f, y + 306f, 340f, 42f, 21f, Draw.Gold).transform;
+                Draw.Words(tag, 16f, 0f, 308f, 42f, "this is it with " + trying!.Name, 25f, Draw.Ink, TextAlignmentOptions.Center);
+            }
+
+            y += 372f;
             float half = (wide - 14f) / 2f;
             bool fits = Fits.For(Ability).Length > 0;
             for (int i = 0; i < PartInfo.Most; i++)
             {
-                bool has = i < now.Parts.Length;
-                Part part = has ? now.Parts[i] : Part.None;
-                RectTransform socket = board.Add("socket" + i, area, In + i * (half + 14f), y, half, 88f, 30f, has ? Draw.Chosen : Draw.Pale, has ? Draw.Ink : Draw.Same, () => TakeOff(part), off: !has, thick: 4f);
-                if (has) Draw.Picture(socket, 18f, 18f, 52f, 52f, Draw.Icon(part)).color = Draw.Ink;
-                Draw.Words(socket, has ? 86f : 20f, has ? 10f : 0f, half - (has ? 100f : 40f), has ? 42f : 88f, has ? part.ToString() : fits ? "room for a part" : "no part fits this one", has ? 36f : 28f, Draw.Ink, has ? TextAlignmentOptions.Left : TextAlignmentOptions.Center);
-                if (has) Draw.Words(socket, 86f, 48f, half - 100f, 30f, "press to take it off", 22f, Draw.Ink);
+                bool has = i < now.Parts.Length, next = tries && i == now.Parts.Length;
+                Part part = has ? now.Parts[i] : next ? trying!.Part : Part.None;
+                RectTransform socket = board.Add("socket" + i, area, In + i * (half + 14f), y, half, 84f, 30f, has ? Draw.Chosen : next ? Draw.Gold : Draw.Pale, has || next ? Draw.Ink : Draw.Same, () => TakeOff(part), off: !has, thick: 4f);
+                if (has || next) Draw.Picture(socket, 18f, 17f, 50f, 50f, Draw.Icon(part)).color = Draw.Ink;
+                Draw.Words(socket, has || next ? 84f : 20f, has ? 8f : 0f, half - (has || next ? 98f : 40f), has ? 42f : 84f, has ? part.ToString() : next ? part + "?" : fits ? "room for a part" : "no part fits this one", has || next ? 36f : 28f, Draw.Ink, has || next ? TextAlignmentOptions.Left : TextAlignmentOptions.Center);
+                if (has) Draw.Words(socket, 84f, 46f, half - 98f, 28f, "press to take it off", 22f, Draw.Ink);
             }
 
-            y += 104f;
+            y += 98f;
             float cooldown = 1f, size = 1f, speed = 1f;
-            foreach (PartInfo part in now.Parts.Select(PartInfo.Of)) { cooldown *= (float)part.Cooldown; size *= (float)part.Size; speed *= (float)part.Speed; }
+            foreach (PartInfo part in shown.Parts.Select(PartInfo.Of)) { cooldown *= (float)part.Cooldown; size *= (float)part.Size; speed *= (float)part.Speed; }
             float seconds = Seconds(player.Abilities[slot]);
             Stat(area, In, y, wide, "cooldown", cooldown, seconds > 0f ? (seconds * cooldown).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " seconds" : Change(cooldown), true);
-            Stat(area, In, y + 50f, wide, "size", size, Change(size), false);
-            Stat(area, In, y + 100f, wide, "speed", speed, Change(speed), false);
-            Draw.Words(area, In, y + 146f, wide, 30f, "the dark line is the ability without parts.", 22f, Draw.Ink);
+            Stat(area, In, y + 46f, wide, "size", size, Change(size), false);
+            Stat(area, In, y + 92f, wide, "speed", speed, Change(speed), false);
 
-            y += 184f;
-            float big = wide * 0.62f;
             bool saved = wallet.Saved.Any(b => b.Text == now.Text), empty = now.Plain && now.Named.Length == 0;
-            board.Add("next", area, In, y, big, 82f, "use it next round", 40f, Draw.Orange, () => { AudioManager.Get()?.Play("accept"); Pages.Go(Page.Versus); });
-            board.Add("save", area, In + big + 14f, y, wide - big - 14f, 82f, saved ? "saved" : "save for later", 30f, Draw.White, () => { AudioManager.Get()?.Play("accept2"); wallet.Keep(Now); Pages.Redraw(); }, off: saved || empty);
+            Draw.Words(area, In, y + 150f, wide - 330f, 60f, "the dark line is the ability without parts.", 22f, Draw.Ink, wrap: true);
+            board.Add("save", area, In + wide - 310f, y + 148f, 310f, 64f, saved ? "saved" : "save this build", 28f, Draw.White, () => { AudioManager.Get()?.Play("accept2"); wallet.Keep(Now); Pages.Redraw(); }, off: saved || empty);
         }
 
         private static string Change(float times) => Mathf.Abs(times - 1f) < 0.01f ? "normal" : times.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x";
@@ -210,27 +181,145 @@ namespace AbilityWorkshop.Screens
             return 0f;
         }
 
-        // ---- Right
+        // ---- Right: what you can do with it
 
-        private static void Parts(Board board)
+        private const float Inside = Under + 70f, TellAt = 812f, TellHigh = 128f;
+
+        private static void Tabs(Board board)
         {
-            const float X = 1360f, Wide = 244f, Gap = 12f;
-            Build now = Now;
-            float high = (Low - 158f - 44f - 3f * Gap) / 4f;
-            for (int i = 0; i < PartInfo.All.Length; i++)
+            const float Gap = 14f, Wide = (RightWide - 2f * Gap) / 3f;
+            string[] names = { "put parts on", "swap ability", wallet.Saved.Count > 0 ? $"saved builds ({wallet.Saved.Count})" : "saved builds" };
+            for (int i = 0; i < names.Length; i++)
             {
-                PartInfo part = PartInfo.All[i];
-                bool on = now.Has(part.Part), own = wallet.Owns(part.Part), fits = Fits.Can(Ability, part.Part), full = now.Parts.Length >= PartInfo.Most, poor = wallet.Coins < part.Price;
-                string label = !fits ? "doesn't fit" : on ? "take off" : own ? full ? "two parts max" : "put on" : poor ? "costs " + part.Price : "buy for " + part.Price;
-                bool off = !fits || !on && (own ? full : poor);
-                Transform card = Draw.Box(board.Root, X + i % 2 * (Wide + Gap), 158f + i / 2 * (high + Gap), Wide, high, 28f, on ? Draw.Chosen : own ? Draw.White : Draw.Pale).transform;
-                Draw.Picture(card, 14f, 9f, 36f, 36f, Draw.Icon(part.Part)).color = Draw.Ink;
-                Draw.Words(card, 60f, 7f, Wide - 72f, 40f, part.Name, 33f, Draw.Ink);
-                Draw.Words(card, 14f, 48f, Wide - 24f, 46f, part.Good, 20f, Draw.Ink, TextAlignmentOptions.TopLeft, wrap: true);
-                Draw.Words(card, 14f, 95f, Wide - 24f, 46f, part.Bad, 20f, Draw.Warn, TextAlignmentOptions.TopLeft, wrap: true);
-                board.Add("part " + part.Name, card, 10f, high - 50f, Wide - 20f, 42f, label, 24f, on ? Draw.White : own ? Draw.Chosen : Draw.Orange, () => Act(part.Part), off);
+                var goal = (View)i;
+                board.Add("tab " + goal.ToString().ToLower(), board.Root, Right + i * (Wide + Gap), Under, Wide, 56f, names[i], 29f, view == goal ? Draw.Chosen : Draw.Pale, () => { view = goal; StopTyping(); Pages.Redraw(); });
             }
-            Draw.Words(board.Root, X, Low - 36f, 2f * Wide + Gap, 36f, "a part you own works on every ability it fits.", 22f, Draw.Pale, TextAlignmentOptions.Center);
+        }
+
+        /// <summary>The box under the parts and the abilities that says more about what you point at.</summary>
+        private static Transform Tell(Board board) => Draw.Framed(board.Root, Right, TellAt, RightWide, TellHigh, 30f, Draw.White, Draw.Ink, 5f).transform;
+
+        private static void Parts(Board board, PartInfo? pointedAt)
+        {
+            const float Label = 148f, Gap = 10f, High = 116f, Wide = (RightWide - Label - 4f * Gap) / 4f;
+            Build now = Now;
+            for (int shelf = 0; shelf < ShelfNames.Length; shelf++)
+            {
+                float y = Inside + shelf * (High + Gap);
+                Draw.Box(board.Root, Right, y, Label, High, 24f, ShelfColors[shelf]);
+                Draw.Words(board.Root, Right + 12f, y, Label - 24f, High, ShelfNames[shelf], 33f, Draw.Ink, TextAlignmentOptions.Center, wrap: true);
+                int across = 0;
+                foreach (PartInfo part in PartInfo.All.Where(p => (int)p.Shelf == shelf))
+                {
+                    bool on = now.Has(part.Part), own = wallet.Owns(part.Part), fits = Fits.Can(Ability, part.Part);
+                    RectTransform tile = board.Add("part " + part.Name, board.Root, Right + Label + Gap + across++ * (Wide + Gap), y, Wide, High, 26f, !fits ? Draw.Navy : on ? Draw.Chosen : own ? Draw.White : Draw.Pale, fits ? Draw.Ink : Draw.Clear, () => Act(part.Part), thick: 4f);
+                    Color ink = fits ? Draw.Ink : Draw.Same;
+                    Draw.Picture(tile, 14f, 14f, 44f, 44f, Draw.Icon(part.Part)).color = ink;
+                    Draw.Words(tile, 66f, 12f, Wide - 78f, 48f, part.Name, 34f, ink);
+                    if (!fits) Draw.Words(tile, 14f, 66f, Wide - 28f, 36f, "doesn't fit", 24f, ink);
+                    else if (on || own) Draw.Words(tile, 14f, 66f, Wide - 28f, 36f, on ? "on" : "yours", 24f, ink);
+                    else Draw.Coins(tile, 14f, 70f, 28f, part.Price, wallet.Coins < part.Price ? Draw.Warn : Draw.Ink);
+                }
+            }
+
+            Transform tell = Tell(board);
+            if (pointedAt == null)
+            {
+                Draw.Words(tell, 26f, 0f, RightWide - 62f, TellHigh - 10f, Fits.For(Ability).Length == 0 ? "no part fits this one. swap it, or pick another of your three." : "point at a part to see what it does. two fit on one ability, every part has a downside, and what you own works on every ability it fits.", 28f, Draw.Ink, wrap: true);
+                return;
+            }
+            Draw.Picture(tell, 22f, 24f, 70f, 70f, Draw.Icon(pointedAt.Part)).color = Draw.Ink;
+            Draw.Words(tell, 112f, 8f, 210f, 54f, pointedAt.Name, 42f, Draw.Ink);
+            Draw.Words(tell, 112f, 62f, 210f, 44f, Can(pointedAt), 25f, Draw.Brown, wrap: true);
+            Draw.Words(tell, 336f, 12f, 26f, 48f, "+", 38f, Draw.Better);
+            Draw.Words(tell, 366f, 12f, RightWide - 396f, 48f, pointedAt.Good, 31f, Draw.Ink);
+            Draw.Words(tell, 336f, 60f, 26f, 48f, "-", 38f, Draw.Worse);
+            Draw.Words(tell, 366f, 60f, RightWide - 396f, 48f, pointedAt.Bad, 31f, Draw.Warn);
+        }
+
+        /// <summary>What pressing it does right now.</summary>
+        private static string Can(PartInfo part)
+        {
+            Build now = Now;
+            if (!Fits.Can(Ability, part.Part)) return "doesn't fit";
+            if (now.Has(part.Part)) return "press to take off";
+            bool full = now.Parts.Length >= PartInfo.Most;
+            if (wallet.Owns(part.Part)) return full ? "take one off first" : "press to put on";
+            if (wallet.Coins < part.Price) return $"{part.Price - wallet.Coins} more {(part.Price - wallet.Coins == 1 ? "coin" : "coins")}";
+            return "press to buy";
+        }
+
+        private static void Swap(Board board)
+        {
+            const float Label = 124f;
+            List<Groups.Group> groups = Groups.All();
+            float high = (TellAt - 10f - Inside) / groups.Count, x = Right + Label + 10f;
+            float step = Mathf.Min((RightWide - Label - 10f) / groups.Max(g => g.Abilities.Count), high - 14f), size = step - 5f;
+            foreach (Groups.Group group in groups)
+            {
+                float y = Inside + groups.IndexOf(group) * high;
+                Draw.Box(board.Root, Right, y, Label, high - 10f, 22f, group.Color);
+                Draw.Words(board.Root, Right + 8f, y, Label - 16f, high - 10f, group.Name, 30f, Draw.Ink, TextAlignmentOptions.Center);
+                Draw.Box(board.Root, Right + Label + 4f, y, RightWide - Label - 4f, high - 10f, 22f, Draw.Navy);
+                for (int i = 0; i < group.Abilities.Count; i++)
+                {
+                    NamedSprite one = group.Abilities[i];
+                    bool mine = one.name == Ability;
+                    RectTransform spot = board.Add("all " + one.name, board.Root, x + i * step, y + (high - 10f - size) / 2f, size, size, size * 0.3f, mine ? Draw.Chosen : Draw.Navy, Draw.Clear, () =>
+                    {
+                        AudioManager.Get()?.Play("navigateMenu2");
+                        Pages.Swap(player, slot, one);
+                        view = View.Parts;
+                        board.Focus = "slot" + slot;
+                        StopTyping();
+                        Pages.Redraw();
+                    });
+                    Draw.Picture(spot, -3f, -3f, size + 6f, size + 6f, one.sprite);
+                }
+            }
+            Transform tell = Tell(board);
+            NamedSprite? at = pointed.StartsWith("all ") ? Icons.sprites.Skip(1).Cast<NamedSprite?>().FirstOrDefault(a => "all " + a!.Value.name == pointed) : null;
+            if (at is not { } found)
+            {
+                Draw.Words(tell, 26f, 0f, RightWide - 62f, TellHigh - 10f, "pick what you want to play instead of " + Ability + ".", 30f, Draw.Ink, wrap: true);
+                return;
+            }
+            Build has = wallet.For(found.name);
+            string more = Groups.About(found.name);
+            Slimes.Ability(tell, 18f, 12f, 94f, found.sprite);
+            Draw.Words(tell, 132f, 8f, 460f, 54f, found.name, 42f, Draw.Ink);
+            Draw.Words(tell, 600f, 14f, RightWide - 640f, 46f, Fits.For(found.name).Length == 0 ? "no part fits it" : has.Plain ? "" : "yours has " + PartsOf(has), 25f, Draw.Brown, TextAlignmentOptions.Right);
+            Draw.Words(tell, 132f, 62f, RightWide - 172f, 46f, more, 30f, Draw.Ink);
+        }
+
+        private static void Saved(Board board)
+        {
+            if (wallet.Saved.Count == 0)
+            {
+                Draw.Words(board.Root, Right + 10f, Inside + 10f, RightWide - 20f, 120f, "nothing here yet. put parts on an ability and press \"save this build\" to keep it.", 32f, Draw.Pale, TextAlignmentOptions.TopLeft, wrap: true);
+                return;
+            }
+            float step = (Low - 100f - Inside) / Wallet.MostSaved, high = step - 10f, y = Inside;
+            foreach (Build build in wallet.Saved.ToList())
+            {
+                int at = Icons.IndexOf(build.Ability);
+                RectTransform row = board.Add("saved " + build.Text, board.Root, Right, y, RightWide - 80f, high, 24f, Draw.White, Draw.Ink, () =>
+                {
+                    AudioManager.Get()?.Play("navigateMenu2");
+                    if (build.Ability != Ability) Pages.Swap(player, slot, Icons.sprites[at]);
+                    wallet.Use(build);
+                    view = View.Parts;
+                    board.Focus = "slot" + slot;
+                    StopTyping();
+                    Pages.Redraw();
+                }, off: at < 0, thick: 4f); // from a mod that isn't there any more
+                if (at >= 0) Slimes.Ability(row, 14f, 6f, high - 12f, Icons.GetSprite(at));
+                Draw.Words(row, high + 16f, 0f, 420f, high, build.Name, 32f, Draw.Ink);
+                Draw.Words(row, high + 446f, 0f, RightWide - 80f - high - 466f, high, build.Named.Length > 0 ? build.Ability + ", " + PartsOf(build) : PartsOf(build), 25f, Draw.Ink, TextAlignmentOptions.Right);
+                RectTransform bin = board.Add("forget " + build.Text, board.Root, Right + RightWide - 70f, y, 70f, high, 24f, Draw.Navy, Draw.Clear, () => { wallet.Forget(build); Pages.Redraw(); });
+                Draw.Words(bin, 0f, 0f, 70f, high, "x", 32f, Draw.Pale, TextAlignmentOptions.Center);
+                y += step;
+            }
         }
 
         private static void Act(Part part)
@@ -238,6 +327,7 @@ namespace AbilityWorkshop.Screens
             Build now = Now;
             StopTyping();
             if (now.Has(part)) { TakeOff(part); return; }
+            if (!Fits.Can(Ability, part) || wallet.Owns(part) && now.Parts.Length >= PartInfo.Most) { AudioManager.Get()?.Play("smallError"); return; }
             bool bought = false;
             if (!wallet.Owns(part))
             {

@@ -54,6 +54,7 @@ namespace BoplAbilities
                 harmony.PatchAll(typeof(SnapKey));
                 StoneBar.Install();
             }
+            harmony.PatchAll(typeof(SameKits));
             harmony.PatchAll(typeof(SyncCheck.Begin));
             harmony.PatchAll(typeof(SyncCheck.Send));
             harmony.PatchAll(typeof(SyncCheck.Check));

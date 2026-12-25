@@ -23,7 +23,8 @@ namespace GameImprovements.Looks
         private Material add = null!, copy = null!;
         private readonly List<Renderer> extras = new List<Renderer>();
         private readonly CommandBuffer drawing = new CommandBuffer { name = "shining things" };
-        private float scanAt;
+        private readonly Dictionary<int, bool> known = new Dictionary<int, bool>(); // asking for names makes garbage, so only once per thing and material
+        private float scanAt, drawnAt;
 
         internal static Glow? Make(Camera main)
         {
@@ -44,10 +45,17 @@ namespace GameImprovements.Looks
             return glow;
         }
 
-        private static bool Shines(Renderer r)
+        private bool Shines(Renderer r)
         {
             Material m = r.sharedMaterial;
             if (m == null || r.gameObject.layer == 20) return false;
+            int id = r.GetInstanceID() * 397 ^ m.GetInstanceID();
+            if (!known.TryGetValue(id, out bool shines)) known[id] = shines = Named(r, m);
+            return shines;
+        }
+
+        private static bool Named(Renderer r, Material m)
+        {
             if (shiny.Contains(m.shader.name)) return true;
             string own = r.name, root = r.transform.root.name;
             foreach (string name in names) if (own.StartsWith(name, StringComparison.Ordinal) || root.StartsWith(name, StringComparison.Ordinal)) return true;
@@ -57,6 +65,10 @@ namespace GameImprovements.Looks
         private void LateUpdate()
         {
             if (main == null) return;
+            // Light is soft, so on a fast screen it doesn't need a new picture every time.
+            eye.enabled = Time.unscaledTime - drawnAt > Lens.Soft;
+            if (!eye.enabled) return;
+            drawnAt = Time.unscaledTime;
             eye.orthographicSize = main.orthographicSize;
             int height = Screen.height / 2, width = Screen.width / 2;
             if (seen == null || seen.width != width || seen.height != height) Size(width, height);
@@ -65,6 +77,7 @@ namespace GameImprovements.Looks
             {
                 scanAt = Time.unscaledTime + Rescan;
                 extras.Clear();
+                if (known.Count > 6000) known.Clear();
                 int mask = eye.cullingMask;
                 foreach (Renderer r in FindObjectsOfType<Renderer>()) if ((mask >> r.gameObject.layer & 1) == 0 && Shines(r)) extras.Add(r);
             }

@@ -14,6 +14,7 @@ namespace GameImprovements.Looks
         private Transform sheet = null!;
         private Mesh shape = null!;
         private Color sun;
+        private float drawnAt, cutNow = -1f;
 
         internal static Depth? Make(Camera main)
         {
@@ -91,6 +92,8 @@ namespace GameImprovements.Looks
         private void LateUpdate()
         {
             if (main == null || sheet == null) return;
+            eye.enabled = Time.unscaledTime - drawnAt > Lens.Soft;
+            if (eye.enabled) drawnAt = Time.unscaledTime;
             eye.orthographicSize = main.orthographicSize;
             int height = Screen.height / 4, width = Screen.width / 4;
             if (seen == null || seen.width != width || seen.height != height)
@@ -105,9 +108,12 @@ namespace GameImprovements.Looks
             Vector3 at = main.transform.position;
             // It ends at the water, or shadows would lie on the reflections.
             float drop = 1.5f, low = at.y - tall / 2f, cut = Mathf.Clamp01(((float)SceneBounds.WaterHeight + drop * 0.4f - (low - drop)) / tall);
-            Vector3[] points = { new Vector3(-0.5f, cut - 0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, cut - 0.5f) };
-            shape.vertices = points;
-            shape.uv = new[] { new Vector2(0f, cut), Vector2.up, Vector2.one, new Vector2(1f, cut) };
+            if (Mathf.Abs(cut - cutNow) > 0.0005f)
+            {
+                cutNow = cut;
+                shape.vertices = new[] { new Vector3(-0.5f, cut - 0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, cut - 0.5f) };
+                shape.uv = new[] { new Vector2(0f, cut), Vector2.up, Vector2.one, new Vector2(1f, cut) };
+            }
             sheet.position = new Vector3(at.x + 0.9f, at.y - drop, 0f);
             sheet.localScale = new Vector3(tall * main.aspect, tall, 1f);
         }

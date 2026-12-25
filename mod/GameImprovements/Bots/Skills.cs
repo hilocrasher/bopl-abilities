@@ -77,6 +77,7 @@ namespace GameImprovements.Bots
                 if (!me.CanUse(slot)) continue;
                 var use = new Use(me, slot);
                 use.Score = Think(me, use);
+                Equip(me, use);
                 if (use.Score < 0.85f && me.HasFoe && me.FoeAway < 30f && (me.Foe.Doing == "Phase" || me.Foe.Doing == "Payback" && me.Foe.DoingFor < 0.7f)) use.Score *= 0.3f; // nothing can hurt them now
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
                 if (use.Score > 0f && use.Score < 0.9f && !Stays(me, use.Name)) continue;
@@ -88,6 +89,59 @@ namespace GameImprovements.Bots
                 best = use;
             }
             return best;
+        }
+
+        /// <summary>Over in a moment, also in the middle of a fall, and harmless for whoever uses them.</summary>
+        private static readonly HashSet<string> Short = new HashSet<string> { "Bow", "Smoke", "Web Shot", "Repulsor", "Shrink ray", "Growth ray", "Duplicator", "Blink gun", "Push", "Swap Shot", "Shield", "Invisibility", "Storm Cloud", "Rocket Rain", "Sky Beam", "Sentry", "Ant Swarm", "Hawkeye's Bow" };
+        private const float KickBack = 38f, KickUp = 12f, HopUp = 60f;
+
+        /// <summary>What the parts from the Ability Workshop change about an ability: some are worth more than the ability itself for a moment.</summary>
+        private static void Equip(Brain me, Use use)
+        {
+            Gear gear = Gear.Of(me.Player.Id, use.Name);
+            if (!gear.Any) return;
+            Body my = me.Me;
+            bool lost = me.Doomed && !my.Ground, quick = Short.Contains(use.Name);
+
+            // Off right away, no matter where it goes.
+            void Now(float score, Vector2 way, float close)
+            {
+                use.Aim = () => me.Me.At + way * 12f;
+                use.AimFirst = close < 1f; use.Close = close; use.HoldMin = 2; use.HoldMax = 5;
+                use.LetGo = () => true; use.StillGood = null; use.Drive = null; use.Shot = null; use.Steady = false;
+                use.Score = score;
+            }
+
+            if (lost && quick && use.Score < 0.97f)
+            {
+                if (gear.Has("Hop") && Landing(me, my.At, new Vector2(my.Speed.x, HopUp))) { Now(0.97f, Vector2.up, 4f); return; }
+                if (gear.Has("Kick"))
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float angle = i * Mathf.PI / 6f;
+                        var way = new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle)); // straight down first
+                        if (!Landing(me, my.At, my.Speed + my.Push - way * KickBack + Vector2.up * KickUp)) continue;
+                        Now(0.96f, way, 0.3f);
+                        return;
+                    }
+                if (gear.Has("Float")) { Now(0.9f, Vector2.up, 4f); return; }
+            }
+            if (quick && gear.Has("Guard") && use.Score < 0.8f && me.Fear > 0.45f && Coming(me)) { Now(0.8f, me.HasFoe ? (me.Ahead(0f) - my.At).normalized : Vector2.up, 4f); return; }
+            if (quick && gear.Has("Shock") && use.Score < 0.55f && me.HasFoe && me.FoeAway < 6.5f) { Now(0.55f, (me.Ahead(0f) - my.At).normalized, 1.2f); return; }
+            if (use.Score <= 0f) return;
+
+            if (gear.Has("Guard") || gear.Has("Ghost") || gear.Has("Tiny")) use.Score += 0.15f * me.Fear;
+            if (gear.Has("Shock") && me.FoeAway < 9f) use.Score += 0.12f;
+            if (gear.Has("Boom") && me.FoeAway < 6f) use.Score += 0.12f;
+            if (gear.Has("Seeker")) { use.Close *= 1.5f; use.Score += 0.04f; }
+            if (gear.Has("Combo")) for (int i = 0; i < 3; i++) if (i != use.Slot && !me.IsReady(i) && me.Has(i) != "") use.Score += 0.05f;
+            // These send the slime flying, so there has to be somewhere to come down.
+            if (lost || use.Score >= 0.95f) return;
+            Vector2 speed = my.Ground ? Vector2.zero : my.Speed + my.Push;
+            bool lands = true;
+            if (gear.Has("Kick") && use.Aim != null) lands = Landing(me, my.At + my.Up * 0.1f, speed - (use.Aim() - my.At).normalized * KickBack + Vector2.up * KickUp);
+            if (lands && gear.Has("Hop")) lands = Landing(me, my.At + my.Up * 0.1f, new Vector2(speed.x, HopUp));
+            if (!lands) use.Score *= 0.3f;
         }
 
         /// <summary>
@@ -135,12 +189,12 @@ namespace GameImprovements.Bots
                     if (!foe || away > 48f) return 0f;
                     bool close = away < 6.5f;
                     if (use.Name != "Bow" && away < 9f) return 0f; // those explode
-                    float speed = close ? 32f : 72f, fall = Fall(1f);
+                    float quick = Gear.Of(me.Player.Id, use.Name).Speed, speed = (close ? 32f : 72f) * quick, fall = Fall(1f);
                     if (!Lob(me, my.At, speed, fall, out Vector2 way, 0.6f)) return 0f;
                     use.Aim = () => my.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * Mathf.Max(6f, me.FoeAway) + (me.Me.At - my.At);
                     use.HoldMin = close ? 5 : 20; use.HoldMax = close ? 40 : 150; use.Close = close ? 0.25f : 0.07f;
                     use.LetGo = () => (close || Drawn(me) >= 4) && me.Hands.Off(use.From, use.Goal) < use.Close;
-                    if (!close && use.Name != "Bow") { use.Shot = () => 15f * (Drawn(me) + 1f); use.ShotFall = fall; }
+                    if (!close && use.Name != "Bow") { use.Shot = () => 15f * quick * (Drawn(me) + 1f); use.ShotFall = fall; }
                     return (close ? 0.85f : 0.72f) * Range(away, 0f, 34f, 14f);
                 }
                 case "Repulsor":
@@ -187,11 +241,11 @@ namespace GameImprovements.Bots
                     if (!foe || away > 36f || use.Name == "Grenade" && (away < 9f || Meeting(me) < 9f)) return 0f;
                     bool web = use.Name == "Web Shot", smoke = use.Name == "Smoke";
                     float strong = web ? 1f : Mathf.Clamp01((away - 6f) / 20f);
-                    float speed = web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong), fall = Fall(1f);
+                    float quick = Gear.Of(me.Player.Id, use.Name).Speed, speed = quick * (web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong)), fall = Fall(1f);
                     if (!Lob(me, my.At + Vector2.up * 0.7f, speed, fall, out Vector2 way, 0.6f)) return 0f;
                     use.Aim = () => me.Me.At + (Lob(me, me.Me.At + Vector2.up * 0.7f, speed, fall, out Vector2 now, 0.6f) ? now : way) * 12f;
                     use.HoldMin = web ? 8 : Mathf.Max(8, (int)(strong * 40f)); use.HoldMax = use.HoldMin + 14; use.Close = 0.12f;
-                    if (use.Name == "Grenade") { use.Shot = () => Mathf.Lerp(18f, 52f, use.Time / 40f); use.ShotFall = fall; use.ShotLasts = 2.6f; use.ShotBounces = true; }
+                    if (use.Name == "Grenade") { use.Shot = () => quick * Mathf.Lerp(18f, 52f, use.Time / 40f); use.ShotFall = fall; use.ShotLasts = 2.6f; use.ShotBounces = true; }
                     return smoke ? 0.34f + 0.15f * me.Persona.Tricky : web ? 0.6f : 0.68f;
                 }
                 case "Missile":
@@ -417,7 +471,7 @@ namespace GameImprovements.Bots
                 case "Swap Shot":
                 {
                     if (!foe || away > 34f) return 0f;
-                    float speed = 46f, fall = Fall(0.35f);
+                    float speed = 46f * Gear.Of(me.Player.Id, use.Name).Speed, fall = Fall(0.35f);
                     if (!Lob(me, my.At, speed, fall, out Vector2 way)) return 0f;
                     use.Aim = () => me.Me.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * 12f;
                     use.HoldMin = 5; use.HoldMax = lost ? 14 : 40; use.Close = 0.09f;

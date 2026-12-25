@@ -88,7 +88,7 @@ namespace AbilityWorkshop.PartLab
         {
             yield return Wait(0.5f);
             foreach (string line in Pretend.Run()) { if (line.StartsWith("FAIL")) failed++; Say(line); }
-            var walk = Order("shop", "1") switch { "hands" => Hands(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "picker" => Picker(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), _ => Walk() };
+            var walk = Order("shop", "1") switch { "hands" => Hands(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "picker" => Picker(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), "tour" => Tour(), _ => Walk() };
             while (true)
             {
                 object? step;
@@ -132,7 +132,7 @@ namespace AbilityWorkshop.PartLab
             // Keyboard
             yield return Tap(Key.Tab);
             Check(Pages.Page == Page.Workshop, "tab opens the workshop");
-            string was = Big.Focus;
+            string was = Big.Focus = "slot0"; // the real mouse may lie anywhere
             yield return Tap(Key.RightArrow);
             Check(Big.Focus != was, $"right goes from {was} to {Big.Focus}");
             Big.Focus = "name";
@@ -158,7 +158,7 @@ namespace AbilityWorkshop.PartLab
             yield return Tap(pad, GamepadButton.Y);
             Check(Pages.Page == Page.Workshop, "Y opens the workshop on a controller");
             was = Big.Focus = "slot0";
-            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(0f, -1f) });
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(1f, 0f) });
             yield return Wait(0.1f);
             InputSystem.QueueStateEvent(pad, new GamepadState());
             yield return Wait(0.1f);
@@ -190,6 +190,28 @@ namespace AbilityWorkshop.PartLab
             Check(Foe.Abilities.Sum(a => BotParts.For(Foe, a.name).Parts.Length) >= mine, "the bot kept its parts: " + (Slime(Foe) == null ? "(already gone)" : Worn(Foe)));
         }
 
+        /// <summary>Points at every part and takes a picture in the middle of its little scene.</summary>
+        private IEnumerator Tour()
+        {
+            Match(Order("kit", "Swap Shot,Bow,Ant Swarm").Split(','), new[] { "Grenade", "Missile", "Bow" }, true);
+            yield return EndRound(true);
+            for (float t = 0f; t < 10f && Pages.Page != Page.Card; t += Time.unscaledDeltaTime) yield return null;
+            yield return Wait(0.5f);
+            Mine.Earn(17);
+            Card.Press("open1");
+            yield return Shoot("empty");
+            Big.Press("part Hop");
+            yield return Wait(0.2f);
+            foreach (PartInfo part in PartInfo.All)
+            {
+                Big.Focus = "part " + part.Name;
+                yield return Wait(Order("at", "0.75") is var at ? float.Parse(at, System.Globalization.CultureInfo.InvariantCulture) : 0f);
+                yield return Shoot(part.Name.ToLower());
+            }
+            Check(Pages.Page == Page.Workshop && Big.Focus.StartsWith("part "), "pointing at parts changes nothing");
+            Check(Mine.For(Me.Abilities[0].name).Parts.Length == 1, "and puts nothing on");
+        }
+
         private IEnumerator Walk()
         {
             bool ours = SteamManager.instance.abilityIcons.IndexOf("Shield") >= 0;
@@ -197,7 +219,7 @@ namespace AbilityWorkshop.PartLab
             int before = Mine.Coins;
             Check(before == 0, "a new wallet is empty");
             yield return EndRound(true);
-            Check(Mine.Coins == before + 3, $"winning pays 3 (now {Mine.Coins})");
+            Check(Mine.Coins == before + 3, $"winning pays 3 (now {Mine.Coins}), I won {Me.IsMostRecentWinner}, alive {Me.IsAlive}, the bot won {Foe.IsMostRecentWinner}, alive {Foe.IsAlive}");
             yield return Wait(1.5f);
             for (float t = 0f; t < 8f && Pages.Page != Page.Card; t += Time.unscaledDeltaTime) yield return null;
             Check(Pages.Page == Page.Card, "the card shows up after the replay");
@@ -230,10 +252,13 @@ namespace AbilityWorkshop.PartLab
             Big.Press("socket0");
             yield return null; yield return null;
             Check(Mine.For(mine).Parts.Length == 1 && Mine.Coins == coins, "taking a part off costs nothing");
-            Big.Press("tab all");
+            Big.Press("tab swap");
+            yield return Shoot("swap");
             yield return null; yield return null;
             Big.Press("slot2");
             yield return null; yield return null;
+            Big.Focus = "all Meteor";
+            yield return Shoot("swap-about");
             string other = ours ? "Mjolnir" : "Meteor";
             Big.Press("all " + other);
             yield return null; yield return null;

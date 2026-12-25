@@ -88,6 +88,7 @@ namespace GameImprovements.Bots
             alive = planAge = nextLook = nextTarget = nextMood = nextSpot = 0;
             nextThink = Random.Range(0, 14); // not everybody at once: four plans in one tick are a hitch
             HasFoe = false;
+            Gear.Forget();
             held = heading = headingFor = cheerAt = 0; restless = bored = 0f;
             weapon = -1;
             Hands.LetGo();
@@ -288,9 +289,13 @@ namespace GameImprovements.Bots
 
         // ---- moving
 
+        /// <summary>Nobody overlooks these, and everybody remembers their own.</summary>
+        private static readonly HashSet<string> Bright = new HashSet<string> { "Coils loading", "Tesla coil", "Coil", "Black hole", "Beam" };
+
         private bool Notices(int threat)
         {
             int id = guess[threat].Id;
+            if (guess[threat].Owner == Player.Id || Bright.Contains(guess[threat].What)) return true;
             if (!noticed.TryGetValue(id, out float roll)) noticed[id] = roll = Random.value;
             return roll >= Level.Overlook;
         }

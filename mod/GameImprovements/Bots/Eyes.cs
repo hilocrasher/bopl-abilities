@@ -62,7 +62,7 @@ namespace GameImprovements.Bots
             }
             try { Stones.Look(now, view.Bodies); }
             catch (Exception e) { Plugin.Once("stones", e); }
-            try { Omens.Look(view); }
+            try { Omens.Look(view); Gear.Warn(view); }
             catch (Exception e) { Plugin.Once("omens", e); }
             foreach (Vector2 stone in Stones.Lying) view.Prizes.Add(new Prize { At = stone, Worth = 0.55f });
             for (int i = 0; i < view.Threats.Count; i++)

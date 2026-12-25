@@ -46,6 +46,8 @@
     <Reference Include="UnityEngine.UI" HintPath="$(Managed)/UnityEngine.UI.dll" Private="false" />
     <Reference Include="UnityEngine.AudioModule" HintPath="$(Managed)/UnityEngine.AudioModule.dll" Private="false" />
     <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(Managed)/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="Facepunch.Steamworks.Win64" HintPath="$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
+    <Reference Include="Unity.Mathematics" HintPath="$(Managed)/Unity.Mathematics.dll" Private="false" />
     <ProjectReference Include="../GameImprovements/GameImprovements.csproj" Private="false" />
     <ProjectReference Include="../AbilityWorkshop/AbilityWorkshop.csproj" Private="false" />
   </ItemGroup>

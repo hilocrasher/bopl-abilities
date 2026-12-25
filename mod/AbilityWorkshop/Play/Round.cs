@@ -22,7 +22,7 @@ namespace AbilityWorkshop.Play
             Ours.Install();
             foreach (Type patch in new[]
             {
-                typeof(Start), typeof(Copies), typeof(EveryTick), typeof(Entering), typeof(Leaving), typeof(AtOnce), typeof(After.OnlyTheRealOne),
+                typeof(Between), typeof(Start), typeof(Copies), typeof(EveryTick), typeof(Entering), typeof(Leaving), typeof(AtOnce), typeof(After.OnlyTheRealOne), typeof(After.Saved),
                 typeof(Shots.Bows), typeof(Shots.Guns), typeof(Shots.Throws), typeof(Shots.Mines), typeof(Shots.Missiles), typeof(Shots.Holes), typeof(Shots.Gusts), typeof(Shots.Boulders),
             }) harmony.PatchAll(patch);
         }
@@ -36,14 +36,28 @@ namespace AbilityWorkshop.Play
             catch (Exception e) { Plugin.Once("rings", e); }
         }
 
+        private static void Forget()
+        {
+            Sizes.Clear();
+            After.Clear();
+            Echoes.Clear();
+            Blasts.Clear();
+            Seekers.Clear();
+        }
+
+        /// <summary>The game gives everyone their own size back before a new level. Whoever was tiny then must not grow a second time.</summary>
+        [HarmonyPatch(typeof(Updater), nameof(Updater.PreLevelLoad))]
+        internal static class Between
+        {
+            private static void Prefix() => Forget();
+        }
+
         [HarmonyPatch(typeof(GameSessionHandler), "SpawnPlayers")]
         internal static class Start
         {
             private static void Prefix()
             {
-                Sizes.Clear();
-                After.Clear();
-                Echoes.Clear();
+                Forget();
                 table = new Dictionary<int, Dictionary<string, Build>>();
                 if (TutorialGameHandler.isInTutorial || GameLobby.isPlayingAReplay) return;
                 try
@@ -92,6 +106,8 @@ namespace AbilityWorkshop.Play
                     Sizes.Tick();
                     After.Tick();
                     Echoes.Tick();
+                    Blasts.Tick();
+                    Seekers.Tick();
                 }
                 catch (Exception e) { Plugin.Once("tick", e); }
             }
@@ -102,6 +118,7 @@ namespace AbilityWorkshop.Play
         {
             private static void Prefix(Ability __instance, ref PlayerInfo playerInfo)
             {
+                if (playerInfo.slimeController.TryGetComponent(out After after)) after.Form = __instance.transform;
                 if (!__instance.TryGetComponent(out Fitted fitted)) return;
                 fitted.Slime = playerInfo.slimeController;
                 After.Of(playerInfo.slimeController).Using = fitted;

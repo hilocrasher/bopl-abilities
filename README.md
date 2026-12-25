@@ -2,7 +2,7 @@
 
 Three mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
 
-- **BoplAbilities:** eight Avengers-inspired abilities and six Infinity Stones.
+- **BoplAbilities:** eight Avengers-inspired abilities, twelve more of our own, and six Infinity Stones.
 - **Game Improvements:** bots that play like people, easier mouse aiming, a final kill replay, and nicer graphics.
 - **Ability Workshop:** win coins, buy parts, and build your own abilities.
 
@@ -42,6 +42,20 @@ On a Mac you also need Windows Steam in [Sikarugir](https://github.com/Sikarugir
 | Hulk Smash | Get huge and smash everyone you touch for 5 seconds |
 | Web Shot | A ball of web. Wraps up whoever it hits, or leaves a sticky web on a platform |
 | Sling Ring | Two linked portals. Players, grenades and arrows go through |
+| Ant Swarm | Flying ants that chase the nearest enemy. Any blast scatters them |
+| Rocket Rain | Mark a place, and rockets come down on it. A roof helps |
+| Sentry | A little turret that shoots slowly at enemies it can see, until something hits it |
+| Force Dome | A bubble that throws shots back and pushes enemies out |
+| Storm Cloud | A cloud that drifts on and sends lightning straight down |
+| Rewind | Go back to where you were a moment ago, also out of a fall |
+| Decoy | A copy of you hops away while you can't be seen. Touching it is a bad idea |
+| Payback | Nothing hurts you for a moment, and whoever tries gets a blast back |
+| Phase | Turn into a ghost and glide through platforms and everything deadly except water |
+| Swap Shot | Change places with whatever it hits, speed included |
+| Sky Beam | A column of light that lifts everything in it and then throws it down |
+| Upside Down | Everybody else around you falls up instead of down for a moment |
+
+The list where you pick abilities is split into sections: shoot, up close, place, escape and tricks, so you find things quickly.
 
 ## The Infinity Stones
 
@@ -74,7 +88,7 @@ It changes nothing about the rules of a match, so everyone can set it up the way
 
 ## Ability Workshop
 
-Every round pays 3 coins if you win and 2 if you don't. On the score screen you can open the workshop, buy parts, and put up to two of them on each ability: make it bigger, faster or ready sooner, fire two at once, let it go off again, and more. Every part has a downside. You can also swap abilities, name and color them, and save builds.
+Every round pays 3 coins if you win and 2 if you don't. On the score screen you can open the workshop, buy parts, and put up to two of them on each ability: make it bigger, faster or ready sooner, fire two at once, follow the enemy, leave a blast behind, shoot you up into the air, protect you for a moment, and more. There are 16 parts on four shelves, and every one has a downside. Point at a part to see it on your ability before you buy it. You can also swap abilities, name and color them, and save builds.
 
 Online, everyone needs the same version of it. If somebody doesn't have it, the parts stay off for everyone. Before each round you see what the others built. [All parts and prices](mod/release/AbilityWorkshop/README.md)
 

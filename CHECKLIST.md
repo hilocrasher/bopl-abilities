@@ -270,6 +270,27 @@ Each of these is easy to drop: switch it off in the launcher under **Tune**, or 
 | Opening a new pair closes the old one. No room for two: nothing opens | Pass | |
 | They wait during Time Stop | Pass | |
 
+## The twelve of our own
+
+Switch any of them off under **Tune**, like the others.
+
+| What should happen | Auto | You |
+|---|---|---|
+| **Swap Shot**: trades places and speed with an enemy, a boulder or a grenade. A platform just makes it fizzle | Pass | |
+| **Rewind**: puts me back where I was, also out of a fall, and shoves enemies away where I left. What I used in between is ready again | Pass | |
+| **Decoy**: a copy hops off while I'm invisible. Touching or shooting it sets it off | Pass | |
+| **Sentry**: unfolds on a platform and shoots at enemies it sees. A blast breaks it, a second one replaces the first | Pass | |
+| **Ant Swarm**: finds an enemy, is scattered by a blast, and leaves me alone | Pass | |
+| **Force Dome**: shots fly back, enemies are pushed out | Pass | |
+| **Payback**: something that would kill me sets off a blast instead. If nothing comes, the wait is longer. Water still kills | Pass | |
+| **Storm Cloud**: drifts on, four strikes straight down, then it's gone | Pass | |
+| **Sky Beam**: lifts everyone in it, me too, and slams them down | Pass | |
+| **Phase**: through platforms and blasts. Let go inside a platform, I come out at its edge. Water still kills | Pass | |
+| **Upside Down**: enemies and loose things fall up, then come down again | Pass | |
+| **Rocket Rain**: five rockets on the marked place. Into the water they only splash | Pass | |
+| All of them at once with every other ability, four long messes | Pass | |
+| The list to pick abilities from has sections, on the select screen and between rounds | Pass | |
+
 ## Between the new abilities
 
 | What should happen | Auto | You |
@@ -312,6 +333,9 @@ These need two computers. My tests only cover the parts one Mac can check.
 | A friend without the mod, with another version or other settings: a red sign says who and why | Sign checked, not a real lobby | |
 | A match that comes apart shows **This match is out of sync** | Logic checked, not a real match | |
 | Public matchmaking stays blocked | Not checked | |
+| A full match stays the same on both sides in every tick, with lag and lost messages | Pass between two games on one Mac with a pretend connection | |
+| Somebody leaves in the middle of a round and comes back | Pass, the same way | |
+| Changing an ability at the very moment the next round starts | Came apart until now, also without mods. Fixed | |
 | A full match, Mac against Windows, with every ability | Not possible here | |
 
 ## Ability Workshop
@@ -324,12 +348,13 @@ These need two computers. My tests only cover the parts one Mac can check.
 | Typing a name works, and Escape only ends the typing | Pass | |
 | Swapping an ability, saving and using a build | Pass | |
 | A changed ability has a ring in its color in the round | Pass | |
-| Every part works on every ability it fits, alone and in pairs | Pass: 218 single cases played twice with the same result, 459 pairs | |
+| Every part works on every ability it fits, alone and in pairs | Pass: 653 single cases, 3,253 pairs | |
+| Pointing at a part shows it on my ability before I buy it | Pass | |
 | Bots wear parts and buy new ones | Pass | |
 | Coins and parts are still there after a restart | Pass | |
-| Online: both see what the other built, and the round starts when both are ready | Pretend lobbies only, not a real one | |
+| Online: both see what the other built, and the round starts when both are ready | Pass between two games on one Mac with a pretend connection. Not over Steam | |
 | Online: one of you doesn't have the mod, so parts are off for both | Pretend lobbies only, not a real one | |
-| A full online match with parts that stays in sync | Not possible here | |
+| A full online match with parts that stays in sync, with lag and lost messages | Pass between two games on one Mac. Not over Steam | |
 
 ## Launcher on the Mac
 

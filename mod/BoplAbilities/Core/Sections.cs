@@ -62,7 +62,7 @@ namespace BoplAbilities.Core
             ["Push"] = (Section.Escape, "Shove the platform you stand on."),
             ["Sling Ring"] = (Section.Escape, "Two portals. In here, out over there."),
 
-            ["Rewind"] = (Section.Escape, "Go back to where you were, even out of a fall."),
+            ["Rewind"] = (Section.Escape, "Go back in time. What you just used is ready again."),
             ["Decoy"] = (Section.Escape, "You vanish, a copy hops on. Don't touch the copy."),
             ["Payback"] = (Section.Escape, "Take a hit without a scratch and give it back."),
             ["Phase"] = (Section.Escape, "Be a ghost. Glide through platforms and danger."),

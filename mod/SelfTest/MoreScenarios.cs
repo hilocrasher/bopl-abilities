@@ -64,6 +64,12 @@ namespace BoplAbilities.SelfTest
             yield return Stage(Left, Away); me = Place; yield return 60; Walk = 1; yield return 70; Walk = 0; Vec2 far = Place; yield return Press(At(1, 0)); yield return 12; Check(far.x - me.x > (Fix)8L && Close(Place, me), $"walked to {F(far.x):0.0}, back at {F(Place.x):0.0}"); yield return 30; Check(IsSlime(Me), "and a slime again");
             yield return Stage(Left, Away); me = Place; yield return 60; TestArena.Do(() => Crowd.Put(Form(Me)!, OverWater, Vec2.zero)); yield return 18; float low = F(Place.y); yield return Press(At(1, 0), 5); yield return 20; Check(low < 5.9f && Me.IsAlive && Close(Place, me), $"falling towards the water ({low:0.0}) it saves me: {Place}");
             yield return Stage(Left, At(-9, -3)); yield return Press(At(1, 0)); yield return 14; Check(FoeAt.x > (Fix)(-7), $"the shock shoves an enemy away to {F(FoeAt.x):0.0}");
+            var waits = (Fix[])HarmonyLib.AccessTools.Field(typeof(SlimeController), "abilityCooldownTimers").GetValue(Slime(Me)); if (waits.Length > 1 && Slime(Me)!.abilities.Count > 1)
+            {
+                yield return Stage(Left, Away); waits = (Fix[])HarmonyLib.AccessTools.Field(typeof(SlimeController), "abilityCooldownTimers").GetValue(Slime(Me)); waits[1] = (Fix)500L; yield return 40; waits[1] = Fix.Zero; yield return 20; Fix used = waits[1]; yield return Press(At(1, 0)); yield return 8;
+                Check(used < (Fix)100L && waits[1] >= (Fix)500L, $"what I used in the meantime is ready again: {F(used):0.0} -> {F(waits[1]):0.0}"); yield return 200; waits[1] = Fix.Zero; yield return 5; waits[1] = Fix.Zero; Fix gone = waits[1]; yield return Press(At(1, 0)); yield return 6; Check(waits[1] < (Fix)100L, $"used before that it stays used: {F(gone):0.0} -> {F(waits[1]):0.0}");
+            }
+            else Say("only one ability here, so the others can't be tested");
 
             MyAbility = Decoy.Name; Say("-- decoy");
             yield return Stage(Middle, At(12, -3)); yield return Press(At(1, 0)); yield return 12; Check(Count<DecoySlime>() == 1 && Me.isInvisible, "a copy hops off and I'm invisible"); yield return 110; Check(!Me.isInvisible, "after two seconds I'm back"); yield return WaitFor(() => Count<DecoySlime>() == 0, 300); yield return 5; Check(!Foe.IsAlive && Me.IsAlive || Foe.IsAlive, $"copy is gone, foe alive {Foe.IsAlive}, blasts {Blasts}");

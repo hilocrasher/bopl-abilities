@@ -56,6 +56,8 @@ namespace GameImprovements.Bots
             Hands = new Hands(player, level);
         }
 
+        /// <summary>Without its newest tricks, so the lab can see if they are any good.</summary>
+        internal bool Plain;
         internal string LastShot = "";
         internal Step Move => plan; // for tests
         internal float Best => best;
@@ -206,6 +208,15 @@ namespace GameImprovements.Bots
             }
         }
 
+        /// <summary>Is there an ability that was used between so and so many seconds ago, and still has a while to wait?</summary>
+        internal bool JustUsed(float least, float most)
+        {
+            Fix[] times = timers(Me.Slime);
+            for (int i = 0; i < 3 && i < Me.Slime.abilities.Count; i++)
+                if (names[i] != "" && names[i] != "Rewind" && !IsReady(i) && (float)times[i] is var ago && ago > least && ago < most && (float)Me.Slime.abilities[i].GetCooldown() - ago > 1.5f && alive > 200) return true;
+            return false;
+        }
+
         internal bool IsReady(int slot) => readySince[slot] >= 0f;
         internal float Waiting(int slot) => IsReady(slot) ? Now - readySince[slot] : 0f;
         internal bool CanUse(int slot) => IsReady(slot) && slot < Me.Slime.abilities.Count && (Me.Ground || !Me.Slime.abilities[slot].OnlyCastableOnGround);
@@ -295,7 +306,7 @@ namespace GameImprovements.Bots
         private bool Notices(int threat)
         {
             int id = guess[threat].Id;
-            if (guess[threat].Owner == Player.Id || Bright.Contains(guess[threat].What)) return true;
+            if (!Plain && (guess[threat].Owner == Player.Id || Bright.Contains(guess[threat].What))) return true;
             if (!noticed.TryGetValue(id, out float roll)) noticed[id] = roll = Random.value;
             return roll >= Level.Overlook;
         }
@@ -503,6 +514,7 @@ namespace GameImprovements.Bots
             float score = place / Mathf.Max(0.4f, weight) - risk * 2.2f;
             if (step.JumpAt < 900) score -= Mathf.Lerp(0.1f, 0.01f, Persona.Hops);
             if (!legs.Ground) score -= 0.3f;
+            if (!Plain) score -= Mathf.Min(1.5f, legs.Tight * 0.025f);
             return score;
         }
 

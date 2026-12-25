@@ -359,6 +359,7 @@ namespace GameImprovements.BotLab
                 string level = levels[i % levels.Length];
                 if (i < int.Parse(BotLab.Order("dummy", "0"))) { player.IsLocalPlayer = false; player.UsesKeyboardAndMouse = true; continue; } // just stands there
                 BotMatch.Add(player, Level.All.First(l => l.Name == level), Persona.All[UnityEngine.Random.Range(0, Persona.All.Length)]);
+                if (BotLab.Order("plain", "") != "" && i == played % 2) BotMatch.Of(player)!.Plain = true;
             }
             if (BotLab.Order("parts", "") != "") Worn.NewMatch(players);
             GameSession.Init();
@@ -658,6 +659,7 @@ namespace GameImprovements.BotLab
                 if (death.killer == death.victim) suicides++;
                 if (killer == null) falls++;
                 story.Add($"{ticks / 60f:0.0} P{death.victim} DIED {cause} by {(killer == null ? "nobody" : "P" + death.killer)} while '{victim?.Me.Doing}' at {victim?.Me.At} doomed {victim?.Doomed} fear {victim?.Fear:0.0} near: {Near(victim)} LEFT {(LetsGo.Why.TryGetValue(death.victim, out string why) ? why : "")}{(LetsGo.Last.TryGetValue(death.victim, out var left) && left != null && !left.IsDestroyed ? " NOW at " + Eyes.V(left.rr.position) : "")}");
+                if (cause.Contains("Squished") && victim != null) Pressed(death.victim);
                 if (cause.Contains("Accident") && killer == null && victim != null && LeapOf(death.victim, Eyes.Now) is { Length: > 0 } leap) story.Add("   " + leap);
                 if (killer != null && killer != victim) Add(kills, lastUsed.TryGetValue(killer.Player.Id, out string with) ? with : "nothing");
                 if (killer == victim && victim != null) story.Add("          last shot: " + victim.LastShot);
@@ -678,6 +680,25 @@ namespace GameImprovements.BotLab
                 if (BotLab.Order("trail", "") is var kind && kind != "" && cause.Contains(kind) && trails++ < 60 && trail.TryGetValue(death.victim, out var last)) story.AddRange(last.Select(l => "        " + l));
             }
             Deaths.Now.Clear();
+        }
+
+        /// <summary>The last two thirds of a second before a platform squashed somebody, the way bots saw it.</summary>
+        private void Pressed(int id)
+        {
+            BotLab.Say($"PRESSED round {played + 1} level {GameSession.CurrentLevel()} tick {ticks} P{id}");
+            for (int ago = 45; ago >= 0; ago -= 5)
+            {
+                View then = Eyes.Ago(ago);
+                foreach (Body body in then.Bodies)
+                {
+                    if (body.Player != id || body.Clone) continue;
+                    string line = $"   -{ago}: at {body.At} v {body.Speed} {body.Doing}{(body.Ground ? " ground" : " air")} size {body.Size:0.0}";
+                    for (int i = 0; i < then.Blocks.Count; i++)
+                        if (then.Blocks[i].Distance(body.At) is var d && (d < 5f || then.Blocks[i].Id == body.BlockId))
+                            line += $" | {(then.Blocks[i].Id == body.BlockId ? "ON " : "")}{d:0.0} n {then.Blocks[i].Normal(body.At)} v {then.Blocks[i].Speed} mid {then.Blocks[i].Middle} half {then.Blocks[i].Half} r {then.Blocks[i].Round:0.0}{(then.Blocks[i].Boulder ? " boulder" : "")}";
+                    BotLab.Say(line);
+                }
+            }
         }
 
         private static string OwnRoom(View view, Body body)
@@ -719,6 +740,7 @@ namespace GameImprovements.BotLab
             // One line per round that a script can count: who won, what everybody had, and what the kill feed said.
             Extras.Feed.Tick();
             BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}{(BotLab.Order("parts", "") != "" ? " | PARTS " + Worn.Told : "")}");
+            foreach (Brain one in BotMatch.Brains) if (one.Plain) BotLab.Say($"PLAIN {one.Player.Id} {(winner == null || ticks > 6000 ? 0 : winner.Player.Id)}");
             toldBefore = Extras.Feed.Told.Count;
             Time.captureDeltaTime = 0f;
             if (played >= wanted) { running = false; enabled = false; BotLab.Finish(); return; }

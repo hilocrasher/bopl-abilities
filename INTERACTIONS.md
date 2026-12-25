@@ -103,7 +103,7 @@ Details to remember:
 | Sentry | Holds on to platforms like a mine does and moves with them. Its bolt is a small `Explosion`, any other one breaks the turret |
 | Force Dome | Turns the speed of every loose body around and switches on the game's own `Projectile.canHurtOwner`, so a shot can come back to whoever fired it |
 | Storm Cloud | The bolt is a real `Explosion` with a box shape, like the Tesla coil's line, down to the first platform or the water |
-| Rewind | Remembers the last 2.5 seconds of positions. The landing is checked like after the Blink Gun, so nobody ends up inside a platform |
+| Rewind | Remembers the last 2.5 seconds of positions, and how long the other abilities had been waiting. Afterwards they are at least as ready as back then. A second Rewind right after the first finds nothing to go back to. The landing is checked like after the Blink Gun, so nobody ends up inside a platform |
 | Decoy | The game's own invisibility for its owner. The copy hops by itself and blows up with the grenade's explosion |
 | Payback | Stops `PlayerCollision.killPlayer` while it's up. Water and holes ask it to ignore protection, so they still count |
 | Phase | The same stop in `killPlayer` as Payback, and it's moved without asking the platforms |

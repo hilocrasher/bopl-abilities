@@ -98,7 +98,7 @@ namespace GameImprovements.Bots
         /// <summary>What the parts from the Ability Workshop change about an ability: some are worth more than the ability itself for a moment.</summary>
         private static void Equip(Brain me, Use use)
         {
-            Gear gear = Gear.Of(me.Player.Id, use.Name);
+            Gear gear = Gear.Of(me, use.Name);
             if (!gear.Any) return;
             Body my = me.Me;
             bool lost = me.Doomed && !my.Ground, quick = Short.Contains(use.Name);
@@ -189,7 +189,7 @@ namespace GameImprovements.Bots
                     if (!foe || away > 48f) return 0f;
                     bool close = away < 6.5f;
                     if (use.Name != "Bow" && away < 9f) return 0f; // those explode
-                    float quick = Gear.Of(me.Player.Id, use.Name).Speed, speed = (close ? 32f : 72f) * quick, fall = Fall(1f);
+                    float quick = Gear.Of(me, use.Name).Speed, speed = (close ? 32f : 72f) * quick, fall = Fall(1f);
                     if (!Lob(me, my.At, speed, fall, out Vector2 way, 0.6f)) return 0f;
                     use.Aim = () => my.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * Mathf.Max(6f, me.FoeAway) + (me.Me.At - my.At);
                     use.HoldMin = close ? 5 : 20; use.HoldMax = close ? 40 : 150; use.Close = close ? 0.25f : 0.07f;
@@ -241,7 +241,7 @@ namespace GameImprovements.Bots
                     if (!foe || away > 36f || use.Name == "Grenade" && (away < 9f || Meeting(me) < 9f)) return 0f;
                     bool web = use.Name == "Web Shot", smoke = use.Name == "Smoke";
                     float strong = web ? 1f : Mathf.Clamp01((away - 6f) / 20f);
-                    float quick = Gear.Of(me.Player.Id, use.Name).Speed, speed = quick * (web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong)), fall = Fall(1f);
+                    float quick = Gear.Of(me, use.Name).Speed, speed = quick * (web ? 52f : Mathf.Lerp(18f, smoke ? 50f : 52f, strong)), fall = Fall(1f);
                     if (!Lob(me, my.At + Vector2.up * 0.7f, speed, fall, out Vector2 way, 0.6f)) return 0f;
                     use.Aim = () => me.Me.At + (Lob(me, me.Me.At + Vector2.up * 0.7f, speed, fall, out Vector2 now, 0.6f) ? now : way) * 12f;
                     use.HoldMin = web ? 8 : Mathf.Max(8, (int)(strong * 40f)); use.HoldMax = use.HoldMin + 14; use.Close = 0.12f;
@@ -471,7 +471,7 @@ namespace GameImprovements.Bots
                 case "Swap Shot":
                 {
                     if (!foe || away > 34f) return 0f;
-                    float speed = 46f * Gear.Of(me.Player.Id, use.Name).Speed, fall = Fall(0.35f);
+                    float speed = 52f * Gear.Of(me, use.Name).Speed, fall = Fall(0.35f);
                     if (!Lob(me, my.At, speed, fall, out Vector2 way)) return 0f;
                     use.Aim = () => me.Me.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * 12f;
                     use.HoldMin = 5; use.HoldMax = lost ? 14 : 40; use.Close = 0.09f;
@@ -485,6 +485,8 @@ namespace GameImprovements.Bots
                     use.HoldMin = 1; use.HoldMax = 4; use.LetGo = () => true;
                     if (lost) return 1f;
                     if (me.Fear > 0.75f) return 0.6f;
+                    // What was used just now is ready again afterwards, so that's a second shot for free.
+                    if (foe && calm > 0.4f && me.JustUsed(0.35f, 2f)) return 0.66f;
                     return foe && away < 4.5f && my.Ground ? 0.45f : 0f;
                 case "Decoy":
                     if (!foe || away > 32f || !my.Ground) return 0f;

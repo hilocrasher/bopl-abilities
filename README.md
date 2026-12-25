@@ -47,7 +47,7 @@ On a Mac you also need Windows Steam in [Sikarugir](https://github.com/Sikarugir
 | Sentry | A little turret that shoots slowly at enemies it can see, until something hits it |
 | Force Dome | A bubble that throws shots back and pushes enemies out |
 | Storm Cloud | A cloud that drifts on and sends lightning straight down |
-| Rewind | Go back to where you were a moment ago, also out of a fall |
+| Rewind | Go back to where you were a moment ago, also out of a fall. What you used in between is ready again |
 | Decoy | A copy of you hops away while you can't be seen. Touching it is a bad idea |
 | Payback | Nothing hurts you for a moment, and whoever tries gets a blast back |
 | Phase | Turn into a ghost and glide through platforms and everything deadly except water |

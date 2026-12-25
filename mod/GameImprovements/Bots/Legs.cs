@@ -13,6 +13,8 @@ namespace GameImprovements.Bots
         internal Vector2 At, Speed, Push;
         internal bool Ground, Dead, Landed;
         internal int Block, Pinched;
+        /// <summary>Ticks it touches a second platform. Whoever keeps pushing into a narrowing gap gets squashed there.</summary>
+        internal int Tight;
         internal float Along, Run, Radius;
         private Physique can;
         private int clear; // ticks for which nothing can be close enough to matter
@@ -68,6 +70,7 @@ namespace GameImprovements.Bots
                 At = block.PointAt(next, Radius, later);
                 if (clear-- > 0) { Along = next; return; }
                 int other = Nearest(view, later, Block, 6f, out float room);
+                if (other >= 0 && room < Radius + 0.12f) Tight++;
                 if (other < 0) { clear = 4; Along = next; }
                 else if (room < 0.15f && Pinched++ > 1) Dead = true; // two platforms on one slime
                 else if (room < Radius + 0.04f && Run != 0f && view.Blocks[other].Distance(before, later) > room)

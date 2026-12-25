@@ -148,7 +148,7 @@ namespace BoplAbilities.Core
             SnapKey = file.Bind("Controls", "SnapKey", Key.E, "Hold this key to snap once you have all six stones. On a controller it's Select.").Value;
 
             const string r = "Repulsor";
-            Repulsor.Cooldown = Number(file, r, "Cooldown", 4f, 0f, 60f, "Seconds before it can be used again.");
+            Repulsor.Cooldown = Number(file, r, "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
             Repulsor.Range = Number(file, r, "Range", 17f, 2f, 200f, "How far the blast reaches. A slime is about 2.7 wide.");
             Repulsor.ExplosionSize = Number(file, r, "ExplosionSize", 0.42f, 0.1f, 5f, "Size of the explosion at the end. 1 is a normal grenade.");
             Repulsor.BlastWidth = Number(file, r, "BlastWidth", 0.5f, 0f, 5f, "How close smoke must be to the blast to catch fire.");
@@ -159,7 +159,7 @@ namespace BoplAbilities.Core
             Repulsor.WhiteHoleBend = Number(file, r, "WhiteHoleBend", 0.5f, 0f, 5f, "How strongly white holes push the end of the blast away.");
 
             const string s = "Shield";
-            Shield.Cooldown = Number(file, s, "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again. Starts when you turn back.");
+            Shield.Cooldown = Number(file, s, "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again. Starts when you turn back.");
             Shield.Speed = Number(file, s, "Speed", 38f, 5f, 200f, "How fast it flies out.");
             Shield.FlightTime = Number(file, s, "FlightTime", 0.5f, 0.1f, 5f, "Seconds it flies before turning around. Every bounce starts this again.");
             Shield.Bounces = file.Bind(s, "Bounces", 2, new ConfigDescription("How often it bounces before it flies back.", new AcceptableValueRange<int>(0, 20))).Value;
@@ -168,12 +168,12 @@ namespace BoplAbilities.Core
             Shield.ThrownTime = Number(file, s, "ThrownTime", 1.5f, 0.1f, 10f, "Seconds you stay a shield after a Magnet Gun throws you.");
 
             const string b = "Batons";
-            Batons.Cooldown = Number(file, b, "Cooldown", 4f, 0f, 60f, "Seconds before it can be used again.");
+            Batons.Cooldown = Number(file, b, "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
             Batons.WindUp = Number(file, b, "WindUp", 0.07f, 0f, 2f, "Seconds between pressing the button and dashing.");
             Batons.DashSpeed = Number(file, b, "DashSpeed", 55f, 5f, 200f, "How fast you dash.");
             Batons.DashTime = Number(file, b, "DashTime", 0.2f, 0.05f, 2f, "Seconds the dash lasts.");
             Batons.EndSpeed = Number(file, b, "EndSpeed", 20f, 0f, 200f, "The speed you have left after the dash.");
-            Batons.Reach = Number(file, b, "Reach", 3.4f, 1f, 20f, "How far the baton reaches from the middle of the slime. A slime is about 2.7 wide.");
+            Batons.Reach = Number(file, b, "Reach", 3.2f, 1f, 20f, "How far the baton reaches from the middle of the slime. A slime is about 2.7 wide.");
             Batons.SwingTime = Number(file, b, "SwingTime", 0.18f, 0.02f, 2f, "Seconds the swing takes. Only the swing kills.");
             Batons.PushSpeed = Number(file, b, "PushSpeed", 80f, 0f, 200f, "How fast a Rock or Shield flies off when you hit it. Slower than your dash and you run into it.");
             Batons.Recover = Number(file, b, "Recover", 0.3f, 0f, 2f, "Seconds after the dash before you are a normal slime again.");
@@ -249,10 +249,10 @@ namespace BoplAbilities.Core
             SlingRing.Lasts = Number(file, o, "Lasts", 5f, 0.5f, 60f, "Seconds the portals stay open.");
             SlingRing.Size = Number(file, o, "Size", 2.1f, 0.8f, 8f, "Radius of the portals. A slime is about 2.7 wide.");
 
-            SwapShot.Cooldown = Number(file, "Swap Shot", "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
-            SwapShot.Speed = Number(file, "Swap Shot", "Speed", 46f, 5f, 150f, "How fast the ball flies.");
+            SwapShot.Cooldown = Number(file, "Swap Shot", "Cooldown", 4f, 0f, 60f, "Seconds before it can be used again.");
+            SwapShot.Speed = Number(file, "Swap Shot", "Speed", 52f, 5f, 150f, "How fast the ball flies.");
 
-            Rewind.Cooldown = Number(file, "Rewind", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
+            Rewind.Cooldown = Number(file, "Rewind", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
             Rewind.Back = Number(file, "Rewind", "Back", 2.5f, 0.3f, 9f, "How many seconds it takes you back.");
             Rewind.ShockRange = Number(file, "Rewind", "ShockRange", 6f, 0f, 50f, "How far time snapping shut reaches where you vanish.");
             Rewind.ShockPush = Number(file, "Rewind", "ShockPush", 3f, 0f, 50f, "How hard that shoves players and loose things.");
@@ -272,8 +272,8 @@ namespace BoplAbilities.Core
             Sentry.BoltSpeed = Number(file, "Sentry", "BoltSpeed", 26f, 5f, 150f, "How fast its shots fly. A slime runs at 19.");
 
             AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
-            AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 15f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
-            AntSwarm.Lasts = Number(file, "Ant Swarm", "Lasts", 4f, 0.3f, 30f, "Seconds they last.");
+            AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 14f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
+            AntSwarm.Lasts = Number(file, "Ant Swarm", "Lasts", 3.6f, 0.3f, 30f, "Seconds they last.");
             AntSwarm.Size = Number(file, "Ant Swarm", "Size", 0.75f, 0.1f, 5f, "Half the width of the swarm.");
             AntSwarm.Sight = Number(file, "Ant Swarm", "Sight", 40f, 1f, 300f, "How far away they notice an enemy.");
 

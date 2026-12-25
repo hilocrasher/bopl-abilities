@@ -21,9 +21,6 @@ namespace GameImprovements.Bots
         private Physique can;
         private int clear; // ticks for which nothing can be close enough to matter
 
-        /// <summary>For comparing: the way it was before the bots knew about steering in the air and platforms that go in circles.</summary>
-        internal static bool Rough;
-
         internal static Legs From(View view, Body body)
         {
             var legs = new Legs { At = body.At, Speed = body.Speed, Push = body.Push, Radius = 0.76f * body.Size, Block = -1, can = body.Can };
@@ -88,7 +85,7 @@ namespace GameImprovements.Bots
             else
             {
                 float pull = can.Fall * view.Pull;
-                Speed.y = Rough ? Speed.y - pull - pull / can.FallSpeed * Speed.y : (Speed.y - pull) * (1f - pull / can.FallSpeed);
+                Speed.y = (Speed.y - pull) * (1f - pull / can.FallSpeed);
                 Vector2 fall = (Speed + Push) * Tick; // the game feels for the ground before and after it steers
                 Speed.x = can.Glide(Speed.x, move);
                 Vector2 from = At, way = (Speed + Push) * Tick;

@@ -57,26 +57,16 @@ namespace GameImprovements.BotLab
                 if (!brain.Player.IsAlive || me.Ground || me.Transformed || me.Hidden || me.Push.magnitude > 0.5f || me.Slime == null) { air.Past.Clear(); continue; }
                 air.Past.Add((me, brain.Hands.Way));
                 if (air.Past.Count < 26) continue;
-                for (int early = 0; early < 2; early++)
-                {
-                    float[] off = new float[2];
-                    for (int rough = 0; rough < 2; rough++)
-                    {
-                        Legs.Rough = rough == 1;
-                        Legs legs = Legs.Flying(air.Past[0].body, air.Past[0].body.At, air.Past[0].body.Speed);
-                        for (int t = 0; t < 25; t++) legs.Step(view, air.Past[t + early].way, false, 0f);
-                        off[rough] = (legs.At - me.At).magnitude;
-                    }
-                    Legs.Rough = false;
-                    Add($"~ slime 25 ticks in the air, keys {early} later", off[0], off[1], (me.At - air.Past[0].body.At).magnitude);
-                }
+                Legs legs = Legs.Flying(air.Past[0].body, air.Past[0].body.At, air.Past[0].body.Speed);
+                for (int t = 0; t < 25; t++) legs.Step(view, air.Past[t].way, false, 0f);
+                Add("~ slime 25 ticks in the air", (legs.At - me.At).magnitude, 0f, (me.At - air.Past[0].body.At).magnitude);
                 air.Past.Clear();
             }
         }
 
         internal static void Tell()
         {
-            foreach (var pair in sums) BotLab.Say($"GUESS {pair.Key}: {pair.Value.Count} times, off by {pair.Value.New / pair.Value.Count:0.00}, before {pair.Value.Old / pair.Value.Count:0.00}, moved {pair.Value.Moved / pair.Value.Count:0.0}");
+            foreach (var pair in sums) BotLab.Say($"GUESS {pair.Key}: {pair.Value.Count} times, off by {pair.Value.New / pair.Value.Count:0.00}, straight on {pair.Value.Old / pair.Value.Count:0.00}, moved {pair.Value.Moved / pair.Value.Count:0.0}");
         }
     }
 }

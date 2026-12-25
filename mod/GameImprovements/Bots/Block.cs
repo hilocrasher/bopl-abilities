@@ -20,7 +20,7 @@ namespace GameImprovements.Bots
         /// <summary>Straight on is only a good guess for a moment, so after that it stays put.</summary>
         internal Vector2 MiddleAt(float later)
         {
-            if (Path == null || Legs.Rough) return Middle + Speed * Mathf.Min(later, 0.667f);
+            if (Path == null) return Middle + Speed * Mathf.Min(later, 0.667f);
             int tick = (int)(later * 60f + 0.5f);
             return Path[tick < Path.Length ? tick : Path.Length - 1];
         }

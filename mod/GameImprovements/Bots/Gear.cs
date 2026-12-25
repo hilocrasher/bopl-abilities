@@ -37,7 +37,7 @@ namespace GameImprovements.Bots
             blasts = (Action<Action<string, int, Vector2, float, float>>?)told?.GetMethod("Blasts", any)?.CreateDelegate(typeof(Action<Action<string, int, Vector2, float, float>>));
         }
 
-        internal static Gear Of(Brain me, string ability) => me.Plain ? none : Of(me.Player.Id, ability);
+        internal static Gear Of(Brain me, string ability) => Of(me.Player.Id, ability);
 
         private static Gear Of(int player, string ability)
         {

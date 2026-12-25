@@ -24,7 +24,7 @@ namespace GameImprovements.Bots
         internal static readonly Physique Slime = new Physique { Run = 19f, Gain = 3f, Jump = 45f, Sideways = 0.6f, Kept = 1f, Hop = 0.01f, Steer = 3f, Fall = 1.7f, FallSpeed = 45f };
 
         /// <summary>Steering in the air for one tick. The game pushes first and slows down after that, so it never gets faster than running.</summary>
-        internal float Glide(float speed, int move) => Legs.Rough ? speed + move * Steer - Steer / (Run + Steer) * speed : (speed + move * Steer) * (1f - Steer / (Run + Steer));
+        internal float Glide(float speed, int move) => (speed + move * Steer) * (1f - Steer / (Run + Steer));
     }
 
     /// <summary>A slime, or whatever that player has turned into.</summary>

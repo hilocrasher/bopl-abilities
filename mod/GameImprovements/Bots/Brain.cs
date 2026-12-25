@@ -56,8 +56,6 @@ namespace GameImprovements.Bots
             Hands = new Hands(player, level);
         }
 
-        /// <summary>Without its newest tricks, so the lab can see if they are any good.</summary>
-        internal bool Plain;
         internal string LastShot = "";
         internal Step Move => plan; // for tests
         internal float Best => best;
@@ -98,7 +96,6 @@ namespace GameImprovements.Bots
 
         internal void Tick()
         {
-            Legs.Rough = Plain;
             View = Eyes.Now;
             if (!FindMe()) { Hands.LetGo(); Hands.Apply(); Using = null; return; }
             if (alive++ == 0) Hands.Rest(Me.At + Random.insideUnitCircle * 6f);
@@ -307,7 +304,7 @@ namespace GameImprovements.Bots
         private bool Notices(int threat)
         {
             int id = guess[threat].Id;
-            if (!Plain && (guess[threat].Owner == Player.Id || Bright.Contains(guess[threat].What))) return true;
+            if (guess[threat].Owner == Player.Id || Bright.Contains(guess[threat].What)) return true;
             if (!noticed.TryGetValue(id, out float roll)) noticed[id] = roll = Random.value;
             return roll >= Level.Overlook;
         }
@@ -495,7 +492,7 @@ namespace GameImprovements.Bots
             int horizon = Level.Foresight, airborne = 0;
             float safe = 1f, place = 0f, weight = 0f, close = 0f;
             bool jumped = !legs.Ground;
-            int longest = horizon + (View.Space && !Plain ? 160 : 60); // jumps take twice as long out there
+            int longest = horizon + (View.Space ? 160 : 60); // jumps take twice as long out there
             for (int t = 0; t < longest; t++)
             {
                 if (t >= horizon && legs.Ground) break;
@@ -518,7 +515,7 @@ namespace GameImprovements.Bots
             float score = place / Mathf.Max(0.4f, weight) - risk * 2.2f;
             if (step.JumpAt < 900) score -= Mathf.Lerp(0.1f, 0.01f, Persona.Hops);
             if (!legs.Ground) score -= 0.3f;
-            if (!Plain) score -= Mathf.Min(1.5f, legs.Tight * 0.025f) + close * 0.6f;
+            score -= Mathf.Min(1.5f, legs.Tight * 0.025f) + close * 0.6f;
             return score;
         }
 

@@ -81,7 +81,7 @@ namespace GameImprovements.Bots
                 if (use.Score < 0.85f && me.HasFoe && me.FoeAway < 30f && (me.Foe.Doing == "Phase" || me.Foe.Doing == "Payback" && me.Foe.DoingFor < 0.7f)) use.Score *= 0.3f; // nothing can hurt them now
                 if ((me.Doomed && !me.Me.Ground || !footing) && use.Score < 0.85f) continue;
                 if (use.Score > 0f && use.Score < 0.9f && !Stays(me, use.Name)) continue;
-                if (!me.Plain && !me.Me.Ground && use.Score < 0.85f)
+                if (!me.Me.Ground && use.Score < 0.85f)
                 {
                     if (!Hangs(me)) continue;
                     System.Func<bool>? good = use.StillGood;
@@ -700,8 +700,8 @@ namespace GameImprovements.Bots
             for (int steer = -1; steer <= 1; steer++)
             {
                 Legs legs = Legs.Flying(me.Me, at, speed);
-                int most = me.View.Space && !me.Plain ? 200 : 110;
-                for (int t = 0; t < most && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, me.Plain ? 0f : (t + wait) / 60f);
+                int most = me.View.Space ? 200 : 110;
+                for (int t = 0; t < most && !legs.Dead && !legs.Ground; t++) legs.Step(me.View, steer, false, (t + wait) / 60f);
                 if (legs.Ground) return true;
             }
             return false;

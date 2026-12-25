@@ -359,7 +359,6 @@ namespace GameImprovements.BotLab
                 string level = levels[i % levels.Length];
                 if (i < int.Parse(BotLab.Order("dummy", "0"))) { player.IsLocalPlayer = false; player.UsesKeyboardAndMouse = true; continue; } // just stands there
                 BotMatch.Add(player, Level.All.First(l => l.Name == level), Persona.All[UnityEngine.Random.Range(0, Persona.All.Length)]);
-                if (BotLab.Order("plain", "") != "" && i == played % 2) BotMatch.Of(player)!.Plain = true;
             }
             if (BotLab.Order("parts", "") != "") Worn.NewMatch(players);
             GameSession.Init();
@@ -754,7 +753,6 @@ namespace GameImprovements.BotLab
             Extras.Feed.Tick();
             BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}{(BotLab.Order("parts", "") != "" ? " | PARTS " + Worn.Told : "")}");
             if (BotLab.Order("guess", "") != "" && played % 5 == 0) GuessLab.Tell();
-            foreach (Brain one in BotMatch.Brains) if (one.Plain) BotLab.Say($"PLAIN {one.Player.Id} {(winner == null || ticks > 6000 ? 0 : winner.Player.Id)}");
             toldBefore = Extras.Feed.Told.Count;
             Time.captureDeltaTime = 0f;
             if (played >= wanted) { running = false; enabled = false; BotLab.Finish(); return; }

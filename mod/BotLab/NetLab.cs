@@ -78,6 +78,7 @@ namespace GameImprovements.BotLab
                 foreach (Player player in PlayerHandler.Get().PlayerList()) usedAbilities.UnionWith(player.Abilities.Select(a => a.name));
                 if (choices.Any(c => c.Any(b => b.Parts.Any()))) partRounds++;
                 foreach (Build build in choices.SelectMany(c => c)) usedParts.UnionWith(build.Parts.Select(p => p.ToString()));
+                Watchdog.Doing = $"online round {round} level {GameSession.CurrentLevel()}";
                 BotLab.Say($"round {round} level {GameSession.CurrentLevel()}: " + string.Join(" vs ", PlayerHandler.Get().PlayerList().OrderBy(p => p.Id).Select((p, i) => string.Join(", ", p.Abilities.Select(a => a.name + string.Concat(AbilityWorkshop.Play.Round.Choices(p).Where(b => b.Ability == a.name).SelectMany(b => b.Parts).Select(x => "+" + x)))))));
             }
         }
@@ -114,7 +115,7 @@ namespace GameImprovements.BotLab
             private static void Postfix()
             {
                 if (!GameLobby.isOnlineGame || GameSession.inMenus) return;
-                tick++;
+                Watchdog.Tick = ++tick;
                 ulong all = ((Unity.Mathematics.Random)Dice.GetValue(null)).state;
                 var lines = new List<string>();
                 foreach (FixTransform thing in FindObjectsOfType<FixTransform>())

@@ -615,7 +615,7 @@ namespace GameImprovements.Bots
         {
             Brain me = use.Me;
             Vector2 way = (me.Hands.Mouse - use.From).normalized, at = use.From + way * 1.3f, speed = way * use.Shot!();
-            float dt = Mathf.Min(1f / 40f, 0.6f / speed.magnitude);
+            float dt = Mathf.Clamp(0.6f / speed.magnitude, 1f / 400f, 1f / 40f);
             for (float t = 0f; t < use.ShotLasts; t += dt)
             {
                 speed.y -= use.ShotFall * dt;
@@ -678,7 +678,7 @@ namespace GameImprovements.Bots
 
         private static bool Open(View view, Vector2 at, Vector2 speed, float fall, float time, float width)
         {
-            float dt = Mathf.Min(1f / 40f, 0.7f / speed.magnitude);
+            float dt = Mathf.Clamp(0.7f / speed.magnitude, 1f / 400f, 1f / 40f);
             for (float t = 0f; t < time - 0.05f; t += dt)
             {
                 speed.y -= fall * dt;

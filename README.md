@@ -94,7 +94,7 @@ Online, everyone needs the same version of it. If somebody doesn't have it, the 
 
 ## For developers
 
-- `mod/`: the BepInEx 5 plugins, and `BotLab` and `PartLab`, which play test matches by themselves and never ship. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities`, `mod/GameImprovements` and `mod/AbilityWorkshop`. They need the game's own files, so they can't be built on GitHub.
+- `mod/`: the BepInEx 5 plugins, and `BotLab` and `PartLab`, which play test matches by themselves and never ship. `Shared` belongs to two of them. Copy `mod/local.props.example` to `mod/local.props`, set your folders, then run `dotnet build -c Release` in `mod/BoplAbilities`, `mod/GameImprovements` and `mod/AbilityWorkshop`. They need the game's own files, so they can't be built on GitHub.
 - `launcher/`: the Electron app. `npm ci`, `npx install-electron`, then `npm start`. Tests: `npm test` and `npm run test:app`.
 - `art/`: every drawing, as code.
 - [INTERACTIONS.md](INTERACTIONS.md): how the game's systems work and what each ability does with them.

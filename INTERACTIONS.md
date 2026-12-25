@@ -108,7 +108,7 @@ Details to remember:
 | Payback | Stops `PlayerCollision.killPlayer` while it's up. Water and holes ask it to ignore protection, so they still count |
 | Phase | The same stop in `killPlayer` as Payback, and it's moved without asking the platforms |
 | Swap Shot | Two positions and two speeds change places in the same tick |
-| Sky Beam, Upside Down | Only speeds: they change what gravity does to players and loose things, platforms stay where they are |
+| Sky Beam, Upside Down | Only speeds: they change what gravity does to players and loose things, platforms stay where they are. In the beam the others are also slower sideways |
 
 ## 5. How abilities work inside the game
 

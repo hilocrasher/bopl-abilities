@@ -7,6 +7,7 @@ Makes Bopl Battle nicer to play, with a mouse and alone.
 - **Final kill replay:** Every round ends with its last hit again, in slow motion and close up. Jump skips it.
 - **Graphics:** Full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
 - **Extras:** Your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
+- **Online:** If your friend presses next just after you started the round, the match no longer gets stuck.
 
 Every part can be switched off in `BepInEx/config/gameimprovements.cfg`, or in BoplLauncher under Settings.
 

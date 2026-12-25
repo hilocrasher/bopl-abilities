@@ -68,6 +68,8 @@ namespace GameImprovements.BotLab
             SceneManager.sceneLoaded -= Begin;
             var runner = Order("net", "") != "" ? new GameObject("net lab").AddComponent<NetLab>() : Order("look", "") != "" ? (MonoBehaviour)new GameObject("look lab").AddComponent<LookLab>() : Order("mouse", "") != "" ? (MonoBehaviour) new GameObject("mouse lab").AddComponent<MouseLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
             DontDestroyOnLoad(runner.gameObject);
+            runner.gameObject.AddComponent<Watchdog>();
+            Watchdog.Install(Folder);
         }
 
         internal static void Finish()
@@ -364,6 +366,7 @@ namespace GameImprovements.BotLab
             GameSession.Init();
             string levelNumber = BotLab.Order("level", "");
             GameSession.SetCurrentLevel((byte)(levelNumber != "" ? int.Parse(levelNumber) : UnityEngine.Random.Range(0, SceneManager.sceneCountInBuildSettings - 6)));
+            Watchdog.Doing = $"duel {played + 1}, level {GameSession.CurrentLevel()}: " + string.Join(" vs ", players.Select(p => string.Join(", ", p.Abilities.Select(a => a.name))));
             Load();
             if (!WinnerTriangleCanvas.HasBeenSpawned) SceneManager.LoadScene("winnerTriangle", LoadSceneMode.Additive);
         }
@@ -585,6 +588,8 @@ namespace GameImprovements.BotLab
         {
             if (GameSession.inMenus) return;
             ticks++;
+            Watchdog.Tick = ticks;
+            if (ticks == 300 && BotLab.Order("freeze", "") != "") while (Watchdog.Tick == ticks) { }
             Stopwatch(ticks);
             if (ticks == 1) GuessLab.Forget();
             if (BotLab.Order("guess", "") != "" && Eyes.Now != null && !GameTime.IsTimeStopped()) GuessLab.Tick(ticks);

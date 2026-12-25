@@ -168,7 +168,7 @@ namespace BoplAbilities.Core
             Shield.ThrownTime = Number(file, s, "ThrownTime", 1.5f, 0.1f, 10f, "Seconds you stay a shield after a Magnet Gun throws you.");
 
             const string b = "Batons";
-            Batons.Cooldown = Number(file, b, "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
+            Batons.Cooldown = Number(file, b, "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
             Batons.WindUp = Number(file, b, "WindUp", 0.07f, 0f, 2f, "Seconds between pressing the button and dashing.");
             Batons.DashSpeed = Number(file, b, "DashSpeed", 55f, 5f, 200f, "How fast you dash.");
             Batons.DashTime = Number(file, b, "DashTime", 0.2f, 0.05f, 2f, "Seconds the dash lasts.");

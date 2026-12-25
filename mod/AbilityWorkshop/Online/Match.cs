@@ -28,6 +28,7 @@ namespace AbilityWorkshop.Online
         internal static void Install(Harmony harmony)
         {
             Stage.Every("sharing parts", Tick);
+            BoplShared.OneStart.Install(harmony);
             harmony.PatchAll(typeof(NextRound));
             harmony.PatchAll(typeof(Suggested));
             harmony.PatchAll(typeof(FirstRound));
@@ -64,7 +65,7 @@ namespace AbilityWorkshop.Online
             sharing.Tell(Wallet.Of(0).Active, Doing);
             sharing.Tick();
             if (!sharing.Hosting) { wish = Wish.None; return; }
-            if (wish == Wish.None && OnScoreScreen && sharing.AllReady && GameAgrees) { wish = Wish.NextRound; wishedAt = Time.unscaledTime; }
+            if (wish == Wish.None && OnScoreScreen && !BoplShared.OneStart.TooLate && sharing.AllReady && GameAgrees) { wish = Wish.NextRound; wishedAt = Time.unscaledTime; }
             if (wish == Wish.None || !Fine) return;
             // The game checks once more whether everyone is ready, and then asks us again.
             Wish now = wish;
@@ -104,6 +105,7 @@ namespace AbilityWorkshop.Online
         {
             private static bool Prefix(bool allReady)
             {
+                if (BoplShared.OneStart.TooLate) return false;
                 // A guest's button only reaches the owner while the owner looks at the score, not from inside the
                 // workshop. So the guest also counts as ready, and the round starts as soon as the owner is too.
                 if (InLobby && !SteamManager.LocalPlayerIsLobbyOwner && !ListOpen) Doing = Doing.Ready;
@@ -114,7 +116,7 @@ namespace AbilityWorkshop.Online
         [HarmonyPatch(typeof(CharacterStatsList), nameof(CharacterStatsList.OnNextLevelWasSuggested))]
         private static class Suggested
         {
-            private static bool Prefix() => GameSessionHandler.GameIsPaused || MayStart(Wish.NextRound);
+            private static bool Prefix() => !BoplShared.OneStart.TooLate && (GameSessionHandler.GameIsPaused || MayStart(Wish.NextRound));
         }
 
         [HarmonyPatch(typeof(CharacterSelectHandler_online), nameof(CharacterSelectHandler_online.TryStartGame))]

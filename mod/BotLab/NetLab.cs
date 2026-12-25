@@ -27,6 +27,7 @@ namespace GameImprovements.BotLab
         private static readonly HashSet<string> usedAbilities = new HashSet<string>(), usedParts = new HashSet<string>();
         private static Brain? brain;
         private static bool mash;
+        private static int longest = 60 * 75;
         private static byte stick;
         private static readonly bool[] held = new bool[9];
         private static bool Host => PretendSteam.Host;
@@ -41,8 +42,10 @@ namespace GameImprovements.BotLab
         {
             PretendSteam.Lag = int.Parse(BotLab.Order("lag", "40")); PretendSteam.Jitter = int.Parse(BotLab.Order("jitter", "15")); PretendSteam.LossPercent = int.Parse(BotLab.Order("loss", "3"));
             mash = BotLab.Order("mash", "") != "";
+            longest = int.Parse(BotLab.Order("ticks", "4500"));
             PretendSteam.Install(harmony, run);
             foreach (Type type in new[] { typeof(AfterTick), typeof(Fingers), typeof(NoKeyboard), typeof(NewRound) }) harmony.PatchAll(type);
+            Diary.Install(harmony);
         }
 
         private void Start()
@@ -137,7 +140,7 @@ namespace GameImprovements.BotLab
                 PretendSteam.SendState(mail);
                 Compare(round, tick);
                 // Nobody waits forever. Both copies do this in the same tick.
-                if (tick == 60 * 75) { givenUp++; GameSessionHandler.EndGameImmediately(); }
+                if (tick == longest) { givenUp++; GameSessionHandler.EndGameImmediately(); }
             }
         }
 
@@ -150,6 +153,37 @@ namespace GameImprovements.BotLab
             apartNow = true; apart++;
             BotLab.Say($"APART in round {r} at tick {t}");
             for (int i = t - 2; i <= t + 1; i++) if (trail.TryGetValue(i, out string text)) File.WriteAllText(Path.Combine(BotLab.Folder, $"apart-{r}-{i}.txt"), text);
+        }
+
+        /// <summary>Who asked for the next round when. Only told if a match gets stuck.</summary>
+        private static class Diary
+        {
+            private static readonly Queue<string> lines = new Queue<string>();
+            internal static int Late;
+
+            internal static void Install(Harmony harmony)
+            {
+                var note = new HarmonyMethod(typeof(Diary), nameof(Note)) { priority = Priority.First };
+                foreach (MethodInfo one in new[] {
+                    AccessTools.Method(typeof(SteamManager), nameof(SteamManager.HostNextLevel)), AccessTools.Method(typeof(SteamManager), nameof(SteamManager.ForceLoadNextLevel)),
+                    AccessTools.Method(typeof(SteamManager), nameof(SteamManager.SendStartSuggest)), AccessTools.Method(typeof(CharacterStatsList), nameof(CharacterStatsList.OnNextLevelWasSuggested)),
+                    AccessTools.Method(typeof(CharacterStatsList), nameof(CharacterStatsList.ForceNextLevelImmediately)), AccessTools.Method(typeof(GameSessionHandler), nameof(GameSessionHandler.LoadNextLevelScene)),
+                    AccessTools.Method(typeof(GameSessionHandler), nameof(GameSessionHandler.Init)) }) harmony.Patch(one, note);
+            }
+
+            private static void Note(MethodBase __originalMethod)
+            {
+                Write(__originalMethod.Name);
+                if (__originalMethod.Name == nameof(CharacterStatsList.OnNextLevelWasSuggested) && !GameSessionHandler.GameIsPaused) Late++;
+            }
+
+            internal static void Write(string what)
+            {
+                lines.Enqueue($"   {Time.unscaledTime:0.00} round {round} tick {tick}{(GameSessionHandler.GameIsPaused ? " (score)" : "")}: {what}");
+                while (lines.Count > 40) lines.Dequeue();
+            }
+
+            internal static void Tell(string why) { BotLab.Say(why + "\n" + string.Join("\n", lines)); lines.Clear(); }
         }
 
         // ---- everything between two rounds
@@ -190,6 +224,13 @@ namespace GameImprovements.BotLab
             }
             Time.timeScale = Mathf.Min(speed, 3f);
             if (!PretendSteam.Together) return;
+            if (here == "scores" && now - sceneSince > 12f && now > sayAt)
+            {
+                sayAt = now + 60f;
+                SteamConnection other = SteamManager.instance.connectedPlayers.FirstOrDefault();
+                Diary.Tell($"stuck on the score screen for {now - sceneSince:0} s in round {round}: loading {AccessTools.Field(typeof(CharacterStatsList), "isLoading").GetValue(null)}, paused {GameSessionHandler.GameIsPaused}, the other ready {other?.lobby_isReady}, "
+                    + $"open lists {string.Join(",", PlayerHandler.Get().PlayerList().Select(p => p.HasAbilitySelectOpenend))}, won {string.Join(",", PlayerHandler.Get().PlayerList().Select(p => p.WonThisRound))}, workshop {Workshop()}");
+            }
             if (here == "menu") Menu(now); else ScoresShown(now);
         }
 
@@ -291,6 +332,13 @@ namespace GameImprovements.BotLab
             }
         }
 
+        private static string Workshop()
+        {
+            object? Of(string name) => AccessTools.Field(typeof(Match), name)?.GetValue(null);
+            var sharing = (Sharing)Of("sharing")!;
+            return $"wish {Of("wish")}, doing {Match.Doing}, settled {sharing.Settled}, busy {sharing.Busy.Count()}, all ready {sharing.AllReady}, frozen {AccessTools.Field(typeof(Sharing), "frozen").GetValue(sharing)}";
+        }
+
         private void ScoresShown(float now)
         {
             if (now < pressAt || now - sceneSince < 0.4f) return;
@@ -318,7 +366,7 @@ namespace GameImprovements.BotLab
             AbilityWorkshop.Screens.Pages.Tell(Doing.Ready);
             NamedSpriteList all = SteamManager.instance.abilityIcons;
             SteamManager.instance.BroadcastAbilityChoiceUpdate(all.IndexOf(me.Abilities[0].name), all.IndexOf(me.Abilities[1].name), all.IndexOf(me.Abilities[2].name));
-            pressAt = now + Random.Range(0.3f, 0.7f);
+            pressAt = now + (!Host && BotLab.Order("hammer", "") != "" ? 0.05f : Random.Range(0.3f, 0.7f));
             if (Host && round % 7 == 0) { list.OnClick_AbilitySelect(); resets++; return; }
             list.OnClick_NextLevel();
         }
@@ -328,7 +376,7 @@ namespace GameImprovements.BotLab
             enabled = false;
             Time.timeScale = 1f;
             bool enough = round >= Mathf.Min(wanted, 3);
-            BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart, sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
+            BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart, sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {Diary.Late} late presses, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
             BotLab.Say($"abilities seen {usedAbilities.Count}: {string.Join(", ", usedAbilities.OrderBy(a => a))}");
             BotLab.Say($"parts seen {usedParts.Count}: {string.Join(", ", usedParts.OrderBy(a => a))}");
             BotLab.Finish();

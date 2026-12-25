@@ -32,6 +32,7 @@ namespace GameImprovements
             Options.Load(Config);
             var harmony = new Harmony(Id);
             harmony.PatchAll(typeof(FriendsOnly));
+            BoplShared.OneStart.Install(harmony);
             if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); }
             Note.Install();
             if (Options.Remember) Memory.Install(harmony);

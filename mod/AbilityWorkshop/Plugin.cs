@@ -21,7 +21,7 @@ namespace AbilityWorkshop
     {
         public const string Id = "abilityworkshop";
         public const string Name = "AbilityWorkshop";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ManualLogSource Log = null!;
         private static readonly HashSet<string> said = new HashSet<string>();

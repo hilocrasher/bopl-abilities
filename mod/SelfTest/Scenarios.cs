@@ -355,9 +355,14 @@ namespace BoplAbilities.SelfTest
             {
                 Speed = 1; yield return 2;
                 PlayerHandler.Get().PlayerList().ForEach(p => p.Scale = Fix.One);
+                // Local matches catch up after a slow picture. Ticks left over from that would count for the next level before it's there.
+                foreach (Updater clock in UnityEngine.Object.FindObjectsOfType<Updater>()) HarmonyLib.Traverse.Create(clock).Field("autoUpdateAccum").SetValue(0f);
+                Updater.HitStop(0); // and the short pause after somebody dies would go on there
                 Scenes.LoadLevel(99);
                 yield return 1;
+                for (int i = 0; i < 600 && Updater.SimTimeSinceLevelLoaded > (Fix)3L; i++) yield return 1; // still the level before
                 for (int i = 0; i < 600 && Updater.SimTimeSinceLevelLoaded < (Fix)4L; i++) yield return 1;
+                Say($"  run {run + 1} starts {Updater.SimTimeSinceLevelLoaded} s after the level, tick {Updater.SimulationTicks}, pickup timer {PickupTimer()}");
                 Speed = run == 0 ? 5 : 11; // different frame rates must not matter
                 Updater.InitSeed(1234);
                 var sums = runs[run] = new List<ulong>(); var text = states[run] = new List<string>();
@@ -378,6 +383,9 @@ namespace BoplAbilities.SelfTest
             if (same < runs[0].Count)
                 for (int r = 0; r < 2; r++) System.IO.File.WriteAllText(System.IO.Path.Combine(Folder, $"sync{r}.txt"), states[r][System.Math.Min(states[r].Count - 1, same / 60)]);
         }
+
+        /// <summary>The game drops an ability 40 seconds after a level starts, so both runs have to begin at the same moment.</summary>
+        private static string PickupTimer() => string.Join(",", UnityEngine.Object.FindObjectsOfType<AbilitySpawner>().Select(a => HarmonyLib.Traverse.Create(a).Field("time").GetValue()));
 
         private static IEnumerator SyncPlay()
         {

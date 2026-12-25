@@ -307,9 +307,9 @@ namespace BoplAbilities.Core
             Phase.Lasts = Number(file, "Phase", "Lasts", 1.1f, 0.1f, 10f, "Longest time you can be a ghost, in seconds.");
             Phase.Speed = Number(file, "Phase", "Speed", 24f, 1f, 100f, "How fast you glide. A slime runs at 19.");
 
-            UpsideDown.Cooldown = Number(file, "Upside Down", "Cooldown", 9f, 0f, 60f, "Seconds before it can be used again.");
+            UpsideDown.Cooldown = Number(file, "Upside Down", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
             UpsideDown.Lasts = Number(file, "Upside Down", "Lasts", 2f, 0.2f, 20f, "Seconds it lasts.");
-            UpsideDown.Size = Number(file, "Upside Down", "Size", 11f, 2f, 80f, "How far it reaches.");
+            UpsideDown.Size = Number(file, "Upside Down", "Size", 12f, 2f, 80f, "How far it reaches.");
 
             RocketRain.Cooldown = Number(file, "Rocket Rain", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
             RocketRain.Range = Number(file, "Rocket Rain", "Range", 24f, 1f, 150f, "How far away you can mark.");

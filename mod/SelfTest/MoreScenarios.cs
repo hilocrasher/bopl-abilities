@@ -66,8 +66,8 @@ namespace BoplAbilities.SelfTest
             yield return Stage(Left, At(-9, -3)); yield return Press(At(1, 0)); yield return 14; Check(FoeAt.x > (Fix)(-7), $"the shock shoves an enemy away to {F(FoeAt.x):0.0}");
             var waits = (Fix[])HarmonyLib.AccessTools.Field(typeof(SlimeController), "abilityCooldownTimers").GetValue(Slime(Me)); if (waits.Length > 1 && Slime(Me)!.abilities.Count > 1)
             {
-                yield return Stage(Left, Away); waits = (Fix[])HarmonyLib.AccessTools.Field(typeof(SlimeController), "abilityCooldownTimers").GetValue(Slime(Me)); waits[1] = (Fix)500L; yield return 40; waits[1] = Fix.Zero; yield return 20; Fix used = waits[1]; yield return Press(At(1, 0)); yield return 8;
-                Check(used < (Fix)100L && waits[1] >= (Fix)500L, $"what I used in the meantime is ready again: {F(used):0.0} -> {F(waits[1]):0.0}"); yield return 200; waits[1] = Fix.Zero; yield return 5; waits[1] = Fix.Zero; Fix gone = waits[1]; yield return Press(At(1, 0)); yield return 6; Check(waits[1] < (Fix)100L, $"used before that it stays used: {F(gone):0.0} -> {F(waits[1]):0.0}");
+                yield return Stage(Left, Away); waits = (Fix[])HarmonyLib.AccessTools.Field(typeof(SlimeController), "abilityCooldownTimers").GetValue(Slime(Me)); waits[1] = (Fix)500L; yield return 170; waits[1] = Fix.Zero; yield return 20; Fix used = waits[1]; yield return Press(At(1, 0)); yield return 8;
+                Check(used < (Fix)100L && waits[1] >= (Fix)500L, $"what I used in the meantime is ready again: {F(used):0.0} -> {F(waits[1]):0.0}"); yield return 60; waits[1] = Fix.Zero; yield return 175; Fix gone = waits[1]; yield return Press(At(1, 0)); yield return 6; Check(waits[1] < (Fix)100L, $"used before that it stays used: {F(gone):0.0} -> {F(waits[1]):0.0}");
             }
             else Say("only one ability here, so the others can't be tested");
 

@@ -494,7 +494,8 @@ namespace GameImprovements.Bots
             int horizon = Level.Foresight, airborne = 0;
             float safe = 1f, place = 0f, weight = 0f;
             bool jumped = !legs.Ground;
-            for (int t = 0; t < horizon + 60; t++)
+            int longest = horizon + (View.Space && !Plain ? 160 : 60); // jumps take twice as long out there
+            for (int t = 0; t < longest; t++)
             {
                 if (t >= horizon && legs.Ground) break;
                 int move = legs.Ground ? (jumped ? 0 : t < step.StopAt ? step.Walk : 0) : airborne < step.TurnAt ? step.Steer : step.Steer2;

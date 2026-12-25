@@ -544,7 +544,7 @@ namespace GameImprovements.Bots
                     return lost ? 0.97f : 0.86f;
                 }
                 case "Upside Down":
-                    if (!foe || away > 9.5f || !me.Foe.Ground || me.Foe.Up.y < 0.5f) return 0f;
+                    if (!foe || away > 10.5f || !me.Foe.Ground || me.Foe.Up.y < 0.5f) return 0f;
                     use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
                     return me.View.Free(me.Foe.At + Vector2.up * 1.5f, Vector2.up, 30f, 0.5f) > 20f ? 0.66f : 0.5f;
                 case "Rocket Rain":

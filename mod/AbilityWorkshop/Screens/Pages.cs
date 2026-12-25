@@ -121,7 +121,9 @@ namespace AbilityWorkshop.Screens
             }
             card.Shown = page == Page.Card;
             big.Shown = page == Page.Workshop || page == Page.Versus;
-            if (was != page && !big.Shown) quietUntil = Time.unscaledTime + 0.25f;
+            // The button that closed a big page shouldn't also start the next round. The small card closes nothing, so from then on the game listens.
+            if ((was == Page.Workshop || was == Page.Versus) && !big.Shown) quietUntil = Time.unscaledTime + 0.25f;
+            else if (was == Page.None && page == Page.Card) held = true;
             if (Who != null && big.Shown)
             {
                 big.Pad = Who.UsesKeyboardAndMouse ? null : Who.inputDevice as Gamepad;

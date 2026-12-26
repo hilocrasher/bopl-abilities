@@ -23,14 +23,15 @@ namespace GameImprovements.BotLab
             ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, "fit.png"));
             yield return new WaitForSecondsRealtime(0.5f);
             Settings settings = Settings.Get();
+            settings.FullScreen = 1; // windows are left alone
             void Pick(int wide, int high) { settings.ResolutionWidth = wide; settings.ResolutionHeight = high; settings.Save(); Screen.SetResolution(wide, high, FullScreenMode.FullScreenWindow); }
             Pick(1280, 720);
             yield return new WaitForSecondsRealtime(3f);
             Tell("picked a smaller size");
-            Pick(1512, 982);
-            PlayerPrefs.SetString("GameImprovements screen", "1512x982");
+            // As if the game was last played on another screen: now it has to take this one's size.
+            PlayerPrefs.SetString("GameImprovements screen", "800x600");
             yield return new WaitForSecondsRealtime(3f);
-            Tell("came from the laptop");
+            Tell("came from another screen");
         }
 
         private IEnumerator Start()

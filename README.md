@@ -53,7 +53,7 @@ Already have Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikar
 | Hulk Smash | Get huge and smash everyone you touch for 5 seconds |
 | Web Shot | A ball of web. Wraps up whoever it hits, or leaves a sticky web on a platform |
 | Sling Ring | Two linked portals. Players, grenades and arrows go through |
-| Ant Swarm | Three flying ants that chase the nearest enemy. A shot takes one of them, a blast all |
+| Ant Swarm | Six flying ants that chase the nearest enemy. A shot takes two of them, a blast all |
 | Rocket Rain | Mark a place, and rockets come down on it. Hold longer and they land closer together. A roof helps |
 | Sentry | A little turret that shoots slowly at enemies it can see and aims ahead of them, until something hits it |
 | Force Dome | A bubble that throws shots back and pushes enemies out. Press again to burst it and throw everybody near it away |

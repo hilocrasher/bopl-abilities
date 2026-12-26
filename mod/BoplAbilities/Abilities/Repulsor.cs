@@ -32,7 +32,9 @@ namespace BoplAbilities.Abilities
             Ray ray = Ray.Cast(body.position, Aim, Tuning.Repulsor.Range * scale, gameObject.GetInstanceID());
             ray.BendAwayFromWhiteHoles(Tuning.Repulsor.WhiteHoleBend);
             Effects.LightSmoke(ray, Tuning.Repulsor.BlastWidth * scale);
-            Effects.Shove(ray.Hit, ray.Direction, Tuning.Repulsor.PushSpeed * scale);
+            // The blast comes one tick later. A grenade that gets shoved would already be out of its reach.
+            bool goesOff = ray.Hit && ray.Hit.pp.fixTrans != null && ray.Hit.pp.fixTrans.GetComponent<GrenadeExplode>() != null;
+            if (!goesOff) Effects.Shove(ray.Hit, ray.Direction, Tuning.Repulsor.PushSpeed * scale);
             HeldExplosion.Spawn(ray.End, Tuning.Repulsor.ExplosionSize * scale, PlayerId, Name);
             if (!Repeating) KickBack();
 

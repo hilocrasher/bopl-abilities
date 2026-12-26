@@ -102,7 +102,7 @@ namespace BoplAbilities.SelfTest
             Button = 1; Aim = Vec2.right; yield return 30;
             Check(Active != null && Blasts == 0, "holding the button aims without firing");
             Button = 0; yield return 3;
-            Check(Blasts == 1 && Near(BlastAt.x - from.x, 22) && Near(BlastAt.y, F(from.y)), $"open shot ends in a blast at full range ({F(BlastAt.x - from.x):0.0})");
+            Check(Blasts == 1 && Near(BlastAt.x - from.x, F(Tuning.Repulsor.Range)) && Near(BlastAt.y, F(from.y)), $"open shot ends in a blast at full range ({F(BlastAt.x - from.x):0.0})");
             yield return 40;
             Check(IsSlime(Me) && Me.IsAlive, "turns back into a slime after firing");
             Check(Body(Me)!.position.x < from.x - (Fix)0.3, $"recoil slides me back ({F(Body(Me)!.position.x - from.x):0.0})");
@@ -125,11 +125,11 @@ namespace BoplAbilities.SelfTest
 
             TestArena.NoCooldowns = false;
             yield return Stage(Left, Away); yield return 200; Blasts = 0;
-            yield return Shoot(Vec2.right); yield return 60;
+            yield return Shoot(Vec2.right); float shotAt = F(Updater.SimTimeSinceLevelLoaded); yield return 60;
             yield return Shoot(Vec2.right); yield return 20;
-            Check(Blasts == 1, "can't fire again during the cooldown"); yield return 120;
-            yield return Shoot(Vec2.right); yield return 5;
-            Check(Blasts == 2, "can fire again after 3 seconds");
+            Check(Blasts == 1, "can't fire again during the cooldown");
+            float ready = -1f; for (int n = 0; n < 40 && ready < 0f; n++) { yield return Shoot(Vec2.right); yield return 2; if (Blasts > 1) ready = F(Updater.SimTimeSinceLevelLoaded); yield return 4; }
+            float waited = ready - shotAt; Check(waited > F(Tuning.Repulsor.Cooldown) - 0.1f && waited < F(Tuning.Repulsor.Cooldown) + 2.5f, $"can fire again after {F(Tuning.Repulsor.Cooldown):0.#} seconds (it took {waited:0.0})");
             TestArena.NoCooldowns = true;
 
             yield return Stage(Left, Right);
@@ -173,17 +173,27 @@ namespace BoplAbilities.SelfTest
         private static IEnumerator Objects()
         {
             Say("-- objects");
+            string grid = "", missed = "";
+            foreach (float size in new[] { 0.3f, 0.42f, 0.6f, 1f })
+                foreach (float off in new[] { 0.3f, 0.9f, 1.6f })
+                {
+                    yield return Stage(Left, Away); Spawner.Place("Grenade", At(0, -3)); yield return 30;
+                    Grenade it = Find<Grenade>(); if (it == null) { missed += " no grenade"; continue; }
+                    TestArena.Do(() => HeldExplosion.Spawn(it.GetComponent<FixTransform>().position + At(-off, 0), (Fix)size, Me.Id, "Test")); yield return 6;
+                    bool went = it == null || it.IsDestroyed; grid += $" {size}@{off}:{(went ? "boom" : "kicked")}"; if (!went && off + 0.5f < 3.8f * size) missed += $" {size}@{off}";
+                }
+            Say($"  a blast next to a grenade:{grid}"); Check(missed == "", $"small blasts set off grenades too ({(missed == "" ? "all" : "not" + missed)})");
             foreach (string name in new[] { "Grenade", "Mine", "Missile", "Boulder" })
             {
                 yield return Stage(Left, Away);
-                Spawner.Place(name, At(0, name == "Missile" ? 0 : -3)); yield return name == "Mine" ? 150 : 8;
+                Spawner.Place(name, At(0, name == "Missile" ? 0 : -3)); yield return name == "Mine" ? 150 : name == "Grenade" ? 30 : 8;
                 FixTransform thing = name == "Grenade" ? Find<Grenade>().GetComponent<FixTransform>() : name == "Mine" ? Find<Mine>().GetComponent<FixTransform>()
                     : name == "Missile" ? Find<Missile>().GetComponent<FixTransform>() : Find<Boulder>().GetComponent<FixTransform>();
                 Vec2 was = thing.position;
-                yield return ShootAt(thing); yield return 25;
+                string trace = ""; yield return ShootAt(thing); for (int n = 0; n < 25; n++) { yield return 1; if (name == "Grenade" && n < 8) trace += $" {(thing == null || thing.IsDestroyed ? "gone" : thing.position.ToString())}/{string.Join("+", Object.FindObjectsOfType<Explosion>().Where(e => !e.IsDestroyed).Select(e => $"{e.name} {e.transform.position.x:0.0},{e.transform.position.y:0.0} x{F(e.GetComponent<IPhysicsCollider>().Scale):0.00}"))}"; } if (trace != "") Say("  " + trace);
                 bool gone = thing == null || thing.IsDestroyed || !thing.gameObject.activeInHierarchy;
                 if (name == "Boulder") Check(!gone && thing!.position.x > was.x, $"boulder is shoved away ({(gone ? 0 : F(thing!.position.x - was.x)):0.0})");
-                else Check(gone, $"{name} is set off");
+                else Check(gone, $"{name} is set off (blast at {BlastAt}, it was at {was})");
             }
 
             yield return Stage(Left, Away);
@@ -277,7 +287,7 @@ namespace BoplAbilities.SelfTest
                 Vec2 from = Body(Me)!.position; Blasts = 0;
                 yield return Shoot(At(1, 0.02));
                 Fix length = Vec2.Magnitude(BlastAt - from);
-                Check(scale != Fix.One && Near(length, 22 * F(scale), 1) && Near(BlastSize, 0.6 * F(scale), 0.02), $"{gun}: size {F(scale):0.00}, range {F(length):0.0}, explosion {F(BlastSize):0.00}");
+                Check(scale != Fix.One && Near(length, F(Tuning.Repulsor.Range) * F(scale), 1) && Near(BlastSize, F(Tuning.Repulsor.ExplosionSize) * F(scale), 0.02), $"{gun}: size {F(scale):0.00}, range {F(length):0.0}, explosion {F(BlastSize):0.00}");
                 yield return 30;
             }
         }

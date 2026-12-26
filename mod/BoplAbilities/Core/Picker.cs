@@ -63,8 +63,8 @@ namespace BoplAbilities.Core
             screen = (RectTransform)new GameObject("film", typeof(RectTransform)) { layer = gameObject.layer }.transform;
             screen.SetParent(transform, worldPositionStays: false);
             screen.sizeDelta = new Vector2(772f, 356f);
-            screen.localScale = Vector3.one * 0.72f;
-            screen.anchoredPosition = new Vector2(0f, -432f);
+            screen.localScale = Vector3.one * 0.86f;
+            screen.anchoredPosition = new Vector2(0f, -462f);
             grid.selectionCircle.SetAsLastSibling();
             Arrange(); // closed pickers wait right above the screen, and all abilities in one long list would hang down into it
         }
@@ -205,8 +205,8 @@ namespace BoplAbilities.Core
         {
             marked += Time.deltaTime;
             bool room = Film != null && ability != "Random";
-            about.rectTransform.anchoredPosition = new Vector2(0f, room ? -690f : -505f);
-            about.rectTransform.sizeDelta = new Vector2(600f, room ? 200f : 250f);
+            about.rectTransform.anchoredPosition = new Vector2(0f, room ? -724f : -505f);
+            about.rectTransform.sizeDelta = new Vector2(600f, room ? 180f : 250f);
             if (!room) return;
             try
             {

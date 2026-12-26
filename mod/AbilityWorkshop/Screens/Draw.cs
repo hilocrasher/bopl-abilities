@@ -44,6 +44,23 @@ namespace AbilityWorkshop.Screens
             return image;
         }
 
+        private static Sprite? rim;
+
+        /// <summary>Only the edge of a round box, 7 thick with corners of 32. It lies on top and hides the hard edge of a mask.</summary>
+        internal static Image Rim(Transform parent, float x, float y, float wide, float high, Color color)
+        {
+            const float Thick = 7f / 32f * Corner;
+            Image image = At(parent, "rim", x, y, wide, high).gameObject.AddComponent<Image>();
+            float Out(float px, float py) => Vector2.Distance(new Vector2(px, py), Vector2.one * 64f) - Corner;
+            image.sprite = rim != null ? rim : rim = Shape((px, py) => Mathf.Min(1f - Out(px, py), Out(px, py) + Thick), 128, new Vector4(Corner, Corner, Corner, Corner));
+            image.type = Image.Type.Sliced;
+            image.fillCenter = false;
+            image.pixelsPerUnitMultiplier = Corner / 32f;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
         /// <summary>A filled box with a thick edge.</summary>
         internal static Image Framed(Transform parent, float x, float y, float wide, float high, float round, Color fill, Color edge, float thick = 5f)
         {

@@ -288,6 +288,9 @@ Switch any of them off under **Tune**, like the others.
 | **Phase**: through platforms and blasts. Let go inside a platform, I come out at its edge. Coming out next to an enemy throws them up. Water still kills | Pass | |
 | **Upside Down**: enemies and loose things fall up, then come down again, or hard and at once when I press again | Pass | |
 | **Rocket Rain**: five rockets on the marked place, closer together when I hold longer. Into the water they only splash | Pass | |
+| Lightning through a **Force Dome** makes it yellow, and the next enemy who touches it gets zapped | Pass | |
+| Rockets bounce off a **Force Dome** | Pass | |
+| The ability screen plays a small film of the marked ability, and the workshop's preview shows the same one with my parts | Pass | |
 | All of them at once with every other ability, four long messes | Pass | |
 | The list to pick abilities from has sections, on the select screen and between rounds | Pass | |
 

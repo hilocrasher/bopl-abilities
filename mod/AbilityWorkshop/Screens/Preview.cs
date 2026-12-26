@@ -93,6 +93,7 @@ namespace AbilityWorkshop.Screens
         private float wide, high, size, speed, began;
         private string shown = "";
         private Color tone;
+        internal Color Edge = Draw.Ink;
 
         internal void Paint(Transform parent, float x, float y, float w, float h, Player player, Build now, Sprite icon, Sprite[] rest)
         {
@@ -132,6 +133,7 @@ namespace AbilityWorkshop.Screens
             back = new Pen(Draw.At(frame.transform, "back", 0f, 0f, w, h), floor);
             Draw.Picture(frame.transform, 0f, h * (1f - Strip), w, h * Strip, front).preserveAspect = false;
             pen = new Pen(Draw.At(frame.transform, "scene", 0f, 0f, w, h), floor);
+            Draw.Rim(parent, x - 4f, y - 4f, w + 8f, h + 8f, Edge);
             Tick();
         }
 

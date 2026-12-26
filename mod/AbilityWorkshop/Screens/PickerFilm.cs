@@ -23,7 +23,7 @@ namespace AbilityWorkshop.Screens
             SelectColor? colors = grid.csb.GetComponentInChildren<SelectColor>(true);
             if (colors == null) return null;
             int mine = Mathf.Clamp(colors.selectedIndex, 0, colors.playerColors.Length - 1);
-            var film = new Preview();
+            var film = new Preview { Edge = grid.borderImage.color };
             Sprite icon = grid.abilityIcons.sprites.First(s => s.name == ability).sprite;
             film.Paint(place, 0f, 0f, Wide, High, colors.playerColors[mine].playerMaterial, colors.playerColors[(mine + colors.playerColors.Length / 2) % colors.playerColors.Length].playerMaterial,
                 new Build(ability, Array.Empty<Part>()), icon, Array.Empty<Sprite>());

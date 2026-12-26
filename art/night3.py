@@ -99,3 +99,23 @@ if __name__ == "__main__":  # one sheet to look at
     from render import shoot
     cells = "".join(f'<div style="display:inline-block;margin:6px;text-align:center;font:12px sans-serif">{f().replace("<svg ", "<svg style=max-height:150px;width:auto;height:auto;max-width:190px ", 1)}<br>{n}</div>'.replace('id="', f'id="{n}_').replace('url(#', f'url(#{n}_') for n, (f, w, h) in THINGS.items())
     shoot(f'<body style="background:#4aa8ea;width:1300px">{cells}', sys.argv[1], 1320, 1000)
+
+# ---- icons that follow the new look: flat, no ink
+def icon_sentry():
+    foot = flat("M84 14H136L146 74H74Z", SLATE) + flat("M18 112Q20 70 70 68H150Q200 70 202 112Z", STEEL) + flat("M23 109Q28 92 50 90H170Q192 92 197 109Z", STEELD)
+    body = ell(82, 77, 66, 66, YEL, 0) + flat("M20 92Q82 130 144 92Q136 143 82 143Q28 143 20 92Z", YELD) + ell(94, 70, 40, 42, WHITE, 0) + ell(106, 70, 18, 21, INK, 0) + ell(100, 61, 6, 7, WHITE, 0)
+    return icon(group(foot, "translate(0 142) scale(.98)") + group(sentry_gun(0), "translate(26 26) rotate(-8 82 77)") + group(body, "translate(26 26)"))
+def flat_ant():
+    wings = group(ell(38, 34, 13, 26, "#DDF4FF", 0), "rotate(-30 46 66)") + group(ell(56, 32, 12, 25, "#BCE6FA", 0), "rotate(10 52 66)")
+    legs = line("M46 74L36 96M60 78L58 100M74 76L84 96", 7, ANTD)
+    b = wings + legs + ell(34, 58, 27, 22, ANT, 0) + flat("M10 64Q32 82 58 66Q50 79 34 79Q16 78 10 64Z", ANTD) + ell(84, 52, 34, 31, ANT, 0) + flat("M54 62Q82 86 115 60Q106 81 84 82Q62 81 54 62Z", ANTD)
+    b += line("M74 24Q72 8 58 8M94 23Q100 8 114 10", 6, ANTD) + ell(76, 48, 11, 14, WHITE, 0) + ell(100, 48, 10, 13, WHITE, 0) + ell(79, 50, 5, 7, INK, 0) + ell(102, 50, 5, 7, INK, 0)
+    return b + line("M62 30L83 38M114 31L94 38", 7, INK) + flat("M80 68Q90 76 101 67L97 77L91 70L86 78Z", WHITE)
+def icon_ant_swarm(): return icon("".join(group(flat_ant(), t) for t in ("translate(4 20) scale(.98)", "translate(150 4) scale(.94)", "translate(52 112) scale(1.52)")))
+def icon_sky_beam():
+    tones, b = ("#F0504A", "#FFD945", "#4BCB62", "#A566EE"), ""
+    b += flat("M66 8H214V262H66Z", WHITE, 'opacity=".4"') + flat("M100 8H180V262H100Z", WHITE, 'opacity=".6"')
+    way = lambda k: "M" + "L".join(f"{140 + 66*math.sin(y*.0245 + k*math.pi/2):.1f} {y}" for y in range(8, 264, 5))
+    b += "".join(line(way(k), 21, c) for k, c in enumerate(tones))
+    return icon(b + group(blob(YEL, YELD) + eyes(), "translate(70 62) rotate(-10 125 110) scale(.58)"))
+night.ICONS.update({"sentry": icon_sentry, "ant_swarm": icon_ant_swarm, "sky_beam": icon_sky_beam})

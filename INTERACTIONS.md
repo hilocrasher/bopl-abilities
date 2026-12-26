@@ -110,6 +110,8 @@ Details to remember:
 | Swap Shot | Mirrors its speed at the first platform. Two positions and two speeds change places in the same tick |
 | Sky Beam, Upside Down | Only speeds: they change what gravity does to players and loose things, platforms stay where they are. In the beam the others are also slower sideways |
 | Second press | Decoy, Force Dome and Upside Down read the same synced button as the ability itself. It counts while the ability isn't ready yet and only after the button was let go once |
+| Lightning and Force Dome | A bolt of a Storm Cloud or Mjolnir that crosses the bubble charges it, whoever sent it. The next enemy at the rim gets a real `Explosion` in the shape of a line, then the charge is gone |
+| Rocket Rain and Force Dome or Sky Beam | The rockets turn around and leave at the top |
 
 ## 5. How abilities work inside the game
 

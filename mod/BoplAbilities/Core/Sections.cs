@@ -75,7 +75,7 @@ namespace BoplAbilities.Core
             ["Magnet gun"] = (Section.Tricks, "Pull things in, then shoot them away."),
 
             ["Swap Shot"] = (Section.Tricks, "Change places with what it hits. Bounces once."),
-            ["Sky Beam"] = (Section.Tricks, "Lifts everything up, then slams it down."),
+            ["Sky Beam"] = (Section.Tricks, "Sweeps along, lifts everything, slams it down."),
             ["Upside Down"] = (Section.Tricks, "They fall up. Press again to drop them hard."),
 
             ["Random"] = (Section.Shoot, "Something else every round."),

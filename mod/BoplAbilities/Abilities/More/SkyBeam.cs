@@ -8,7 +8,8 @@ namespace BoplAbilities.Abilities.More
 {
     /// <summary>
     /// A column of light comes down where you aim. It lifts everybody and everything in it, you too, and when it goes out
-    /// it throws them back down hard and shakes the ground below. Platforms stay where they are.
+    /// it throws them back down hard and shakes the ground below. It sweeps slowly the way you aimed and carries them along;
+    /// aimed straight up it stays. Platforms stay where they are.
     /// </summary>
     internal sealed class SkyBeam : HandAbility
     {
@@ -28,7 +29,7 @@ namespace BoplAbilities.Abilities.More
         {
             Fix range = Tuning.SkyBeam.Range * body.fixtrans.Scale;
             RaycastInformation wall = Ray.First(body.position, Aim, range, 1 << LayerMask.NameToLayer("wall"), 0);
-            Column.Open(wall ? wall.nearPos : body.position + Aim * range, Tuning.SkyBeam.Width * body.fixtrans.Scale, PlayerId);
+            Column.Open(wall ? wall.nearPos : body.position + Aim * range, Tuning.SkyBeam.Width * body.fixtrans.Scale, PlayerId, Aim.x * Tuning.SkyBeam.Sweep);
             AudioManager.Get().Play("swapIndicator");
         }
     }
@@ -41,13 +42,13 @@ namespace BoplAbilities.Abilities.More
         private static Column? template;
 
         private FixTransform place = null!;
-        private Fix age, half, level;
+        private Fix age, half, level, sweep;
         private int owner;
 
         internal float Age => (float)age;
         internal float Half => (float)half;
 
-        internal static void Open(Vec2 at, Fix half, int owner)
+        internal static void Open(Vec2 at, Fix half, int owner, Fix sweep = default)
         {
             if (template == null)
             {
@@ -61,6 +62,7 @@ namespace BoplAbilities.Abilities.More
             Column column = FixTransform.InstantiateFixed(template, new Vec2(at.x, (Fix)10L));
             column.level = at.y + Fix.One;
             column.half = half;
+            column.sweep = sweep;
             column.owner = owner;
             All.RemoveAll(c => c == null || c.IsDestroyed); // from earlier rounds
             All.Add(column);
@@ -89,15 +91,17 @@ namespace BoplAbilities.Abilities.More
             age += dt;
             Fix on = Tuning.SkyBeam.Warning, off = on + Tuning.SkyBeam.Lasts;
             if (age < on) return;
-            if (before < on) { AudioManager.Get().Play("blackholeNoClap"); LiftOff(); }
+            if (before < on) AudioManager.Get().Play("blackholeNoClap");
             bool last = age >= off;
+            place.position += new Vec2(sweep * dt, Fix.Zero);
+            if (!last) LiftOff();
             Fix speed = last ? -Tuning.SkyBeam.Slam : Tuning.SkyBeam.Rise, share = last ? Fix.One : Lift;
 
             foreach (BoplBody thing in Crowd.Loose(Things))
             {
                 if (!Inside(thing.position)) continue;
                 Vec2 now = thing.velocity;
-                thing.velocity = new Vec2(now.x * (Fix)0.96, now.y + (speed - now.y) * share);
+                thing.velocity = new Vec2(sweep + (now.x - sweep) * (Fix)0.96, now.y + (speed - now.y) * share);
             }
             foreach (FixTransform body in Crowd.Players())
             {
@@ -106,7 +110,7 @@ namespace BoplAbilities.Abilities.More
                 Vec2 now = player.selfImposedVelocity;
                 // Its owner can leave as they like. The others have to struggle, or everybody would just step aside.
                 bool mine = body.TryGetComponent(out IPlayerIdHolder who) && who.GetPlayerId() == owner;
-                player.selfImposedVelocity = new Vec2(mine ? now.x : now.x * (Fix)0.9, now.y + (speed - now.y) * share);
+                player.selfImposedVelocity = new Vec2(mine ? now.x : sweep + (now.x - sweep) * (Fix)0.9, now.y + (speed - now.y) * share);
             }
             if (!last) return;
             ColumnView.Slam(this, (float)half, transform.GetChild(2).GetComponent<SpriteRenderer>());
@@ -124,7 +128,7 @@ namespace BoplAbilities.Abilities.More
 
         private bool Inside(Vec2 at) => Fix.Abs(at.x - place.position.x) < half;
 
-        /// <summary>Whoever stands in it when it starts loses the ground under their feet. Those who hang below a platform don't.</summary>
+        /// <summary>Whoever stands in it or walks into it loses the ground under their feet. Those who hang below a platform don't.</summary>
         private void LiftOff()
         {
             foreach (FixTransform body in Crowd.Players().ToArray())

@@ -63,7 +63,7 @@ Already have Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikar
 | Payback | Nothing hurts you for a moment, and whoever tries gets a blast back. The more hits, the bigger it is |
 | Phase | Turn into a ghost and glide through platforms and everything deadly except water. Come out next to somebody and they jump into the air |
 | Swap Shot | Change places with whatever it hits, speed included. It bounces off a platform once |
-| Sky Beam | A column of light that lifts everything in it, rockets too, and then throws it down so hard that the ground shakes |
+| Sky Beam | A column of light that sweeps the way you aim. It lifts everything it touches, rockets too, and then throws it down so hard that the ground shakes. Aim straight up and it stays with you |
 | Upside Down | Everybody else around you falls up instead of down for a moment. Press again to throw them down |
 
 The list where you pick abilities is split into sections: shoot, up close, place, escape and tricks, so you find things quickly.

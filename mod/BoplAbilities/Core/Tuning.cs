@@ -114,7 +114,7 @@ namespace BoplAbilities.Core
 
         internal static class SkyBeam
         {
-            internal static Fix ShockRange, ShockPush;
+            internal static Fix ShockRange, ShockPush, Sweep;
             internal static Fix Cooldown, Range, Width, Warning, Lasts, Rise, Slam;
         }
 
@@ -314,6 +314,7 @@ namespace BoplAbilities.Core
             SkyBeam.Slam = Number(file, "Sky Beam", "Slam", 48f, 0f, 150f, "How fast it throws them down at the end.");
             SkyBeam.ShockRange = Number(file, "Sky Beam", "ShockRange", 7f, 0f, 50f, "How far the ground shakes when it goes out.");
             SkyBeam.ShockPush = Number(file, "Sky Beam", "ShockPush", 3f, 0f, 50f, "How hard that shoves players and loose things.");
+            SkyBeam.Sweep = Number(file, "Sky Beam", "Sweep", 7f, 0f, 50f, "How fast the light moves on the way you aimed. A slime runs at 19.");
 
             Phase.Cooldown = Number(file, "Phase", "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
             Phase.Lasts = Number(file, "Phase", "Lasts", 1.1f, 0.1f, 10f, "Longest time you can be a ghost, in seconds.");

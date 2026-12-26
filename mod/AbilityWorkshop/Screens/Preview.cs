@@ -551,6 +551,7 @@ namespace AbilityWorkshop.Screens
         private void Sky(Pen p, float s, float hit, float x)
         {
             float half = 2.9f * size;
+            x += 2.6f * Mathf.Clamp01(hit) - 1.3f; // it sweeps the way it was aimed
             if (hit < 0f) { p.Glow(Props.Ours("beam_glow"), x, 0.9f * half, high + 1f, 0.7f); p.Put(Props.Ours("ground_ring"), x, 0.1f, half * Mathf.Lerp(1.7f, 1f, s / took), 0f, 1f, null, false, 0.8f); return; }
             float on = Mathf.Clamp01(hit * 9f) * Mathf.Clamp01((1.12f - hit) * 9f);
             if (on > 0f)

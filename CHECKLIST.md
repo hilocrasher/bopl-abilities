@@ -284,7 +284,7 @@ Switch any of them off under **Tune**, like the others.
 | **Force Dome**: shots fly back, enemies are pushed out. Pressing again bursts it and throws enemies away | Pass | |
 | **Payback**: something that would kill me sets off a blast instead. If nothing comes, the wait is longer. More hits make the blast bigger. Water still kills | Pass | |
 | **Storm Cloud**: follows the nearest enemy slowly, four strikes straight down, then it's gone | Pass | |
-| **Sky Beam**: lifts everyone in it, me too, and slams them down with a shock on the ground. Rockets that fall into it turn around | Pass | |
+| **Sky Beam**: sweeps slowly the way I aim, lifts everyone it touches, me too, and slams them down with a shock on the ground. Aimed straight up it stays. Rockets that fall into it turn around | Pass | |
 | **Phase**: through platforms and blasts. Let go inside a platform, I come out at its edge. Coming out next to an enemy throws them up. Water still kills | Pass | |
 | **Upside Down**: enemies and loose things fall up, then come down again, or hard and at once when I press again | Pass | |
 | **Rocket Rain**: five rockets on the marked place, closer together when I hold longer. Into the water they only splash | Pass | |

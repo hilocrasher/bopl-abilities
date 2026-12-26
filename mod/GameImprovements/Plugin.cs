@@ -21,7 +21,7 @@ namespace GameImprovements
     {
         public const string Id = "gameimprovements";
         public const string Name = "GameImprovements";
-        public const string Version = "0.1.9";
+        public const string Version = "0.1.10";
 
         internal static ManualLogSource Log = null!;
         private static readonly HashSet<string> said = new HashSet<string>();
@@ -34,6 +34,7 @@ namespace GameImprovements
             harmony.PatchAll(typeof(FriendsOnly));
             BoplShared.OneStart.Install(harmony);
             if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); }
+            ScreenFit.Install(harmony);
             Note.Install();
             if (Options.Remember) Memory.Install(harmony);
             if (Options.Feed || Options.Again) Feed.Install(harmony);

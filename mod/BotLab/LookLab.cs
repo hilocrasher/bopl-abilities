@@ -14,6 +14,25 @@ namespace GameImprovements.BotLab
     /// <summary>Lists what the renderer has to offer, and takes the same photos with and without the better graphics.</summary>
     internal sealed class LookLab : MonoBehaviour
     {
+        /// <summary>Does the game take the size of the screen it's on, and leave a size alone that somebody picked?</summary>
+        private static IEnumerator Fit()
+        {
+            void Tell(string what) => BotLab.Say($"FIT {what}: window {Screen.width}x{Screen.height} {Screen.fullScreenMode}, saved {PlayerPrefs.GetInt("ResolutionWidth")}x{PlayerPrefs.GetInt("ResolutionHeight")}, screen {Screen.mainWindowDisplayInfo.width}x{Screen.mainWindowDisplayInfo.height}, quality {QualitySettings.GetQualityLevel()} | {Core.ScreenFit.Told}");
+            yield return new WaitForSecondsRealtime(1f);
+            Tell("as the player left it");
+            ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, "fit.png"));
+            yield return new WaitForSecondsRealtime(0.5f);
+            Settings settings = Settings.Get();
+            void Pick(int wide, int high) { settings.ResolutionWidth = wide; settings.ResolutionHeight = high; settings.Save(); Screen.SetResolution(wide, high, FullScreenMode.FullScreenWindow); }
+            Pick(1280, 720);
+            yield return new WaitForSecondsRealtime(3f);
+            Tell("picked a smaller size");
+            Pick(1512, 982);
+            PlayerPrefs.SetString("GameImprovements screen", "1512x982");
+            yield return new WaitForSecondsRealtime(3f);
+            Tell("came from the laptop");
+        }
+
         private IEnumerator Start()
         {
             if (BotLab.Order("size", "") is { Length: > 0 } size)
@@ -26,6 +45,7 @@ namespace GameImprovements.BotLab
             }
             Application.runInBackground = true;
             yield return new WaitForSecondsRealtime(1.5f);
+            if (BotLab.Order("fit", "") != "") { yield return Fit(); BotLab.Finish(); yield break; }
             AccessTools.Property(typeof(Core.Options), nameof(Core.Options.Again)).SetValue(null, false); // no replay over the photos
             if (BotLab.Order("mix", "") != "") { Mix(); BotLab.Finish(); yield break; }
             NamedSpriteList icons = SteamManager.instance.abilityIcons;

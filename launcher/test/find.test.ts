@@ -6,6 +6,7 @@ import { test, type TestContext } from "node:test";
 import { findInSteam, gameFolderNear } from "../src/core/game.ts";
 import { child, parseVdf, text } from "../src/core/vdf.ts";
 import { hasOverride, Mac, windowsToMac, wrapperEnv } from "../src/platform/mac.ts";
+import { staleScreen } from "../src/platform/screen.ts";
 import { registryValue } from "../src/platform/windows.ts";
 
 const onMac = { skip: process.platform === "win32" && "Wine folders only exist on a Mac" };
@@ -91,6 +92,25 @@ test("knows whether Wine already lets the mod loader in", () => {
   assert.ok(!hasOverride(with_.replace("native,builtin", "builtin")));
   assert.ok(!hasOverride('[Software\\\\Wine\\\\AppDefaults\\\\BoplBattle.exe\\\\DllOverrides] 1\n\n[Other] 1\n"winhttp"="native,builtin"\n'));
   assert.ok(!hasOverride(""));
+});
+
+test("notices when Wine still believes in an old screen", () => {
+  const gpu = "HKEY_CURRENT_CONFIG\\System\\CurrentControlSet\\Control\\Video\\{8c7f1acd-0b0d-4c95-a3af-45dd69a5850c}";
+  const entry = (key: string, width: number, height: number) => {
+    const mode = Buffer.alloc(148);
+    mode.writeUInt32LE(width, 100);
+    mode.writeUInt32LE(height, 104);
+    return `\r\n${gpu}\\${key}\r\n    Current    REG_BINARY    ${mode.toString("hex").toUpperCase()}\r\n`;
+  };
+  const laptop = [{ width: 1512, height: 982 }, { width: 3024, height: 1964 }], monitor = [{ width: 1920, height: 1080 }, { width: 1920, height: 1080 }];
+  const moved = entry("0000", 1512, 982) + entry("Sources\\0001", 1512, 982) + entry("Sources\\0003", 1920, 1080);
+  assert.deepEqual(staleScreen(moved, monitor), { from: `${gpu}\\Sources\\0003`, to: `${gpu}\\0000` });
+  assert.equal(staleScreen(moved, laptop), undefined, "back on the laptop it's right again");
+  assert.equal(staleScreen(moved, [{ width: 2560, height: 1440 }]), undefined, "a screen Wine never saw");
+  const back = entry("0000", 1920, 1080) + entry("Sources\\0001", 1920, 1080) + entry("Sources\\0003", 1920, 1080) + entry("Sources\\0004", 1512, 982);
+  assert.deepEqual(staleScreen(back, laptop), { from: `${gpu}\\Sources\\0004`, to: `${gpu}\\0000` });
+  assert.equal(staleScreen("reg: Unable to find the specified registry key\r\n", monitor), undefined);
+  assert.equal(staleScreen(moved, []), undefined);
 });
 
 test("copies the wrapper's own Wine settings", onMac, async t => {

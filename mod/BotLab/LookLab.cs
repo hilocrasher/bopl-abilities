@@ -1,3 +1,5 @@
+using System;
+using System.Runtime.InteropServices;
 using BoplFixedMath;
 using System.Collections;
 using System.Collections.Generic;
@@ -34,6 +36,46 @@ namespace GameImprovements.BotLab
             Tell("came from another screen");
         }
 
+        private static class Native
+        {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            internal struct Mode
+            {
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string device;
+                public ushort spec, driver, size, extra; public uint fields; public int x, y; public uint turn, fixedOut;
+                public short color, duplex, yres, tt, collate;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string form;
+                public ushort log; public uint bits, wide, high, flags, hertz, a, b, c, d, e, f, g, h;
+            }
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern bool EnumDisplaySettingsW(string? device, int which, ref Mode mode);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern int ChangeDisplaySettingsExW(string? device, IntPtr mode, IntPtr window, uint flags, IntPtr more);
+            [DllImport("user32.dll")] internal static extern int GetSystemMetrics(int what);
+            [DllImport("win32u.dll")] internal static extern UIntPtr NtUserCallNoParam(uint code);
+        }
+
+        /// <summary>What Windows thinks of the screen, and what makes it look again.</summary>
+        private IEnumerator Stale()
+        {
+            void Tell(string what)
+            {
+                Native.Mode m = default; m.size = (ushort)Marshal.SizeOf<Native.Mode>();
+                string One(int which) => Native.EnumDisplaySettingsW(null, which, ref m) ? $"{m.wide}x{m.high}@{m.hertz}" : "none";
+                string now = One(-1), saved = One(-2); int count = 0; bool ours = false;
+                while (Native.EnumDisplaySettingsW(null, count, ref m)) { count++; ours |= m.wide == 1920 && m.high == 1080; }
+                BotLab.Say($"STALE {what}: metrics {Native.GetSystemMetrics(0)}x{Native.GetSystemMetrics(1)}, now {now}, saved {saved}, {count} modes, 1920x1080 {ours}, unity {Screen.mainWindowDisplayInfo.width}x{Screen.mainWindowDisplayInfo.height}, window {Screen.width}x{Screen.height} {Screen.fullScreenMode}");
+            }
+            Tell("at the start");
+            BotLab.Say($"STALE call 10 says {Native.NtUserCallNoParam(10)}");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Tell("after call 10");
+            BotLab.Say($"STALE test says {Native.ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 2, IntPtr.Zero)}");
+            BotLab.Say($"STALE change says {Native.ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero)}");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Tell("after the change");
+            yield return new WaitForSecondsRealtime(2f);
+            Tell("later");
+        }
+
         private IEnumerator Start()
         {
             if (BotLab.Order("size", "") is { Length: > 0 } size)
@@ -46,6 +88,7 @@ namespace GameImprovements.BotLab
             }
             Application.runInBackground = true;
             yield return new WaitForSecondsRealtime(1.5f);
+            if (BotLab.Order("stale", "") != "") { yield return Stale(); BotLab.Finish(); yield break; }
             if (BotLab.Order("fit", "") != "") { yield return Fit(); BotLab.Finish(); yield break; }
             AccessTools.Property(typeof(Core.Options), nameof(Core.Options.Again)).SetValue(null, false); // no replay over the photos
             if (BotLab.Order("mix", "") != "") { Mix(); BotLab.Finish(); yield break; }

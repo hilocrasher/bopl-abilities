@@ -7,6 +7,7 @@ import { MODS_ON } from "../core/loader.ts";
 import { Problem } from "../core/problem.ts";
 import { type Place, type Platform, until, type WineHome } from "./platform.ts";
 import { type Env, run, start } from "./run.ts";
+import { SCREENS, type Size, staleScreen } from "./screen.ts";
 import { MacSetup } from "./setup.ts";
 
 const CROSSOVER = "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine";
@@ -41,8 +42,11 @@ export class Mac implements Platform {
   readonly setup: MacSetup;
   private readonly appFolders: string[];
   private readonly bottles: string;
+  private readonly screen: () => Size[];
 
-  constructor(home = os.homedir(), applications = "/Applications") {
+  /** `screen` tells the size of the main screen, in points and in pixels. */
+  constructor(home = os.homedir(), applications = "/Applications", screen: () => Size[] = () => []) {
+    this.screen = screen;
     this.appFolders = [applications, path.join(home, "Applications"), path.join(home, "Applications/Sikarugir"), path.join(applications, "Sikarugir")];
     this.bottles = path.join(home, "Library/Application Support/CrossOver/Bottles");
     this.setup = new MacSetup({
@@ -111,6 +115,7 @@ export class Mac implements Platform {
       }
     }
     say("Opening Bopl Battle");
+    await this.fitScreen(wine).catch(() => undefined); // the game starts without it too
     const options = modded ? MODS_ON : [];
     // Starting the game directly, instead of through Steam, also gives it the keyboard right away.
     await this.startWine(wine, [GAME_EXE, ...options], game, { SteamAppId: GAME_ID, SteamGameId: GAME_ID, ...(modded ? { WINEDLLOVERRIDES: "winhttp=n,b" } : {}) });
@@ -118,6 +123,13 @@ export class Mac implements Platform {
     say("Trying through Steam");
     await this.startWine(wine, [STEAM_EXE, "-applaunch", GAME_ID, ...options], prefixOf(wine));
     if (!(await this.staysOpen(90_000))) throw new Problem("Bopl Battle didn't start", "Quit and reopen Steam, then press Play again.");
+  }
+
+  /** Tells Wine about the screen the Mac has now, if it still believes in an old one. Steam can stay open. */
+  private async fitScreen(wine: WineHome): Promise<void> {
+    const { out } = await this.wine(wine, ["reg", "query", SCREENS, "/s", "/v", "Current"], 10_000);
+    const stale = staleScreen(out, this.screen());
+    if (stale) await this.wine(wine, ["reg", "copy", stale.from, stale.to, "/f"], 10_000);
   }
 
   private async staysOpen(ms: number): Promise<boolean> {

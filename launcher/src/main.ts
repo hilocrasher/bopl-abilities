@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, screen, shell } from "electron";
 import path from "node:path";
 import { Launcher } from "./core/launcher.ts";
 import { OUR_MODS } from "./core/mods.ts";
@@ -14,8 +14,13 @@ if (pretend) app.setPath("userData", path.join(path.dirname(pretend), "launcher 
 const thisComputer = (): Platform => {
   if (pretend) return new Pretend(pretend, process.env.BOPL_PRETEND_KIND);
   if (process.platform === "win32") return new Windows();
-  if (process.platform === "darwin") return new Mac();
+  if (process.platform === "darwin") return new Mac(undefined, undefined, mainScreen);
   throw new Error("BoplLauncher works on Windows and Mac.");
+};
+
+const mainScreen = () => {
+  const { size, scaleFactor } = screen.getPrimaryDisplay();
+  return [size, { width: Math.round(size.width * scaleFactor), height: Math.round(size.height * scaleFactor) }];
 };
 
 /** Tests get their own clipboard, so they never touch what somebody copied. */

@@ -278,8 +278,8 @@ namespace BoplAbilities.Core
             Sentry.BoltSpeed = Number(file, "Sentry", "BoltSpeed", 26f, 5f, 150f, "How fast its shots fly. A slime runs at 19.");
             Sentry.Ahead = Number(file, "Sentry", "Ahead", 0.6f, 0f, 1f, "How well it aims ahead of whoever runs. 1 is perfect.");
 
-            AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 9.5f, 0f, 60f, "Seconds before it can be used again.");
-            AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 13f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
+            AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 10.5f, 0f, 60f, "Seconds before it can be used again.");
+            AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 12f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
             AntSwarm.Lasts = Number(file, "Ant Swarm", "Lasts", 2.8f, 0.3f, 30f, "Seconds they last.");
             AntSwarm.Size = Number(file, "Ant Swarm", "Size", 0.75f, 0.1f, 5f, "Half the width of the swarm.");
             AntSwarm.Sight = Number(file, "Ant Swarm", "Sight", 40f, 1f, 300f, "How far away they notice an enemy.");
@@ -305,17 +305,17 @@ namespace BoplAbilities.Core
             StormCloud.Every = Number(file, "Storm Cloud", "Every", 1.05f, 0.1f, 10f, "Seconds between lightnings.");
             StormCloud.Strikes = file.Bind("Storm Cloud", "Strikes", 4, new ConfigDescription("How often lightning strikes.", new AcceptableValueRange<int>(1, 30))).Value;
 
-            SkyBeam.Cooldown = Number(file, "Sky Beam", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
+            SkyBeam.Cooldown = Number(file, "Sky Beam", "Cooldown", 5.5f, 0f, 60f, "Seconds before it can be used again.");
             SkyBeam.Range = Number(file, "Sky Beam", "Range", 22f, 1f, 150f, "How far away it can come down.");
             SkyBeam.Width = Number(file, "Sky Beam", "Width", 3.6f, 0.5f, 20f, "Half the width of the light.");
-            SkyBeam.Warning = Number(file, "Sky Beam", "Warning", 0.5f, 0f, 5f, "Seconds before it starts to lift.");
+            SkyBeam.Warning = Number(file, "Sky Beam", "Warning", 0.45f, 0f, 5f, "Seconds before it starts to lift.");
             SkyBeam.Lasts = Number(file, "Sky Beam", "Lasts", 1.1f, 0.1f, 20f, "Seconds it lifts.");
             SkyBeam.Rise = Number(file, "Sky Beam", "Rise", 36f, 1f, 150f, "How fast things go up.");
             SkyBeam.Slam = Number(file, "Sky Beam", "Slam", 48f, 0f, 150f, "How fast it throws them down at the end.");
             SkyBeam.ShockRange = Number(file, "Sky Beam", "ShockRange", 7f, 0f, 50f, "How far the ground shakes when it goes out.");
             SkyBeam.ShockPush = Number(file, "Sky Beam", "ShockPush", 3f, 0f, 50f, "How hard that shoves players and loose things.");
 
-            Phase.Cooldown = Number(file, "Phase", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
+            Phase.Cooldown = Number(file, "Phase", "Cooldown", 5f, 0f, 60f, "Seconds before it can be used again.");
             Phase.Lasts = Number(file, "Phase", "Lasts", 1.1f, 0.1f, 10f, "Longest time you can be a ghost, in seconds.");
             Phase.Speed = Number(file, "Phase", "Speed", 24f, 1f, 100f, "How fast you glide. A slime runs at 19.");
             Phase.Boo = Number(file, "Phase", "Boo", 34f, 0f, 200f, "How fast you throw enemies off their feet when you come out.");

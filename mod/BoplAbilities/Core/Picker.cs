@@ -207,6 +207,7 @@ namespace BoplAbilities.Core
             bool room = Film != null && ability != "Random";
             about.rectTransform.anchoredPosition = new Vector2(0f, room ? -724f : -505f);
             about.rectTransform.sizeDelta = new Vector2(600f, room ? 180f : 250f);
+            hint.rectTransform.anchoredPosition = new Vector2(hint.rectTransform.anchoredPosition.x, room ? -876f : -830f);
             if (!room) return;
             try
             {

@@ -40,7 +40,9 @@ namespace BoplAbilities.Abilities.More
         public bool bounced;
         public Fix sinceBounce;
         private FixTransform? found;
-        private Vec2 flying, wall;
+        /// <summary>Public, so copies from the Duplicator know it as well.</summary>
+        public Vec2 flying;
+        private Vec2 wall;
         private bool turning;
 
         internal static void Throw(Vec2 at, Vec2 velocity, Fix scale, int owner)
@@ -61,7 +63,7 @@ namespace BoplAbilities.Abilities.More
                 if (bounced) { Fizzle(); return; }
                 // The bounce itself is in the next tick, when the physics has let go of it.
                 turning = true;
-                wall = it.GetComponent<StickyRoundedRectangle>().currentNormal(hit.contactPoint);
+                wall = it.TryGetComponent(out StickyRoundedRectangle edge) ? edge.currentNormal(hit.contactPoint) : Vec2.NormalizedSafe(body.position - hit.contactPoint);
                 return;
             }
             if (it.GetComponent<Thrown>() is SwapBall) return;

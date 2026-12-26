@@ -142,7 +142,8 @@ namespace BoplAbilities.Abilities.More
             Effects.LightSmoke(from, to, BoltWidth * scale);
             Dome.Charge(from, to);
             if (!Constants.isSpaceLevel && to.y <= SceneBounds.WaterHeight) Effects.WaterRing(to);
-            LightningView.Along(new System.Collections.Generic.List<Vec2> { from, to }, (float)scale * 1.2f, (float)BoltTime + 0.12f, owner, transform.GetChild(0).GetComponent<SpriteRenderer>());
+            // It comes out of the bottom, not out of the face.
+            LightningView.Along(new System.Collections.Generic.List<Vec2> { from + Vec2.down * Fix.Min((Fix)1.5 * scale, length * (Fix)0.5), to }, (float)scale * 1.2f, (float)BoltTime + 0.12f, owner, transform.GetChild(0).GetComponent<SpriteRenderer>());
             AudioManager.Get().Play("lightning");
         }
     }

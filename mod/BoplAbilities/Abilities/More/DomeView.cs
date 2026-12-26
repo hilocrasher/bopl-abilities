@@ -10,7 +10,7 @@ namespace BoplAbilities.Abilities.More
         private SpriteRenderer bubble = null!, rim = null!;
         private float hit;
         private int hits;
-        private float spark;
+        private float spark, pulse;
 
         internal static void AddTo(GameObject template)
         {
@@ -50,11 +50,17 @@ namespace BoplAbilities.Abilities.More
             if (!dome.Charged) return;
             // Loaded with lightning: it flickers yellow, and sparks run around it.
             float flicker = 0.75f + 0.25f * Mathf.Sin(Time.time * 40f);
-            bubble.color = Color.Lerp(bubble.color, new Color(1f, 0.93f, 0.35f, 1f), 0.6f * flicker);
+            bubble.color = Color.Lerp(bubble.color, new Color(1f, 0.9f, 0.2f, 1f), 0.9f * flicker);
+            rim.color = new Color(1f, 0.9f, 0.25f, 1f);
+            if ((pulse -= Time.deltaTime) <= 0f)
+            {
+                pulse = 0.3f;
+                Puffs.Begin("Dome charge", 0.35f).Add(Artwork.Ripple, transform.position, Vector2.zero, new Color32(0xFF, 0xE8, 0x4A, 255), dome.Size * 2.05f, dome.Size * 2.5f, rim, 2);
+            }
             if ((spark -= Time.deltaTime) > 0f) return;
-            spark = 0.05f;
+            spark = 0.04f;
             Vector2 way = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)) * Vector2.right;
-            Puffs.Begin("Spark", 0.25f).Add(Artwork.Star, (Vector2)transform.position + way * dome.Size, way * 5f, new Color32(0xFF, 0xF2, 0x7A, 255), 2.2f, 0.3f, rim, 3);
+            Puffs.Begin("Spark", 0.25f).Add(Artwork.Star, (Vector2)transform.position + way * dome.Size, way * 5f, new Color32(0xFF, 0xF2, 0x7A, 255), 3f, 0.4f, rim, 3);
         }
 
         /// <summary>Drops of soap where the rim was.</summary>

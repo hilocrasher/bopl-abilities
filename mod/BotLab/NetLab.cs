@@ -323,7 +323,7 @@ namespace GameImprovements.BotLab
         private static int[] Kit()
         {
             NamedSpriteList all = SteamManager.instance.abilityIcons;
-            string[] pool = BotLab.Order("pool", "").Split(',').Where(s => s != "").ToArray();
+            string[] pool = BotLab.Order("pool", "").Replace('_', ' ').Split(',').Where(s => s != "").ToArray();
             return Enumerable.Range(1, all.sprites.Count - 1).Where(i => all.sprites[i].associatedGameObject != null && all.sprites[i].name != "Random" && all.sprites[i].name != "NullAbility" && (pool.Length == 0 || pool.Contains(all.sprites[i].name)))
                 .OrderBy(i => (usedAbilities.Contains(all.sprites[i].name) ? 1f : 0f) + Random.value * 1.4f).Take(3).ToArray();
         }

@@ -7,3 +7,8 @@ Grandstander (font)     SIL Open Font License    https://github.com/Etcetera-Typ
 It downloads, but doesn't contain:
 
 BepInEx                 LGPL 2.1                 https://github.com/BepInEx/BepInEx
+
+On a Mac it can also download these from their makers, if you press Set up:
+
+Sikarugir Creator       its own terms            https://github.com/Sikarugir-App/Sikarugir
+Steam                   Steam Subscriber Agreement  https://store.steampowered.com/about/

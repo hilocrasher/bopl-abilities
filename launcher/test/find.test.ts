@@ -102,6 +102,9 @@ test("copies the wrapper's own Wine settings", onMac, async t => {
   assert.equal(metal.WINEMSYNC, "1");
   assert.equal(metal.WINEESYNC, undefined);
   assert.ok(metal.DYLD_FALLBACK_LIBRARY_PATH!.startsWith(path.join(renderer, "d3dmetal/external")));
+  const newer = path.join(await folder(t), "Newer.app"), moved = path.join(newer, "Contents/SharedSupport/renderer/d3dmetal/wine");
+  await mkdir(moved, { recursive: true });
+  assert.equal(wrapperEnv(newer, { D3DMETAL: 1 }).WINEDLLPATH_PREPEND, moved);
   const other = wrapperEnv(app, { D3DMETAL: 0, DXMT: true });
   assert.equal(other.WINEDLLPATH_PREPEND, path.join(renderer, "dxmt/wine"));
   assert.equal(other.CX_D3DMETALPATH, undefined);

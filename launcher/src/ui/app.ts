@@ -148,9 +148,9 @@ function openSetup() {
     { on: ["wrapper"], title: "An empty wrapper", body: ({ wrongEngine }) => [
       wrongEngine && el("p", { className: "wrong" }, "Your wrapper has an engine that keeps Steam black. Make another one with the engine below."),
       el("p", {}, "This is what Windows Steam goes into. In Sikarugir:"),
-      el("ol", {}, el("li", {}, "Press ", el("b", {}, "Download Template"), " and wait."), el("li", {}, "Press ", el("b", {}, "Change"), " and get the engine ", el("b", {}, ENGINE), "."), el("li", {}, "Press ", el("b", {}, "Create"), " and name it Steam.")),
+      el("ol", {}, el("li", {}, "Press ", el("b", {}, "Download Template"), " and wait."), el("li", {}, "Press ", el("b", {}, "Change"), " and click ", el("b", {}, ENGINE), " to download it. Then click it again."), el("li", {}, "Press ", el("b", {}, "Create"), ", name it Steam and save it. Come back here when it says it was created.")),
       go("Open Sikarugir")] },
-    { on: ["steam", "signin"], title: "Windows Steam", body: ({ step, wine }) => (step === "steam" ? [el("p", {}, `Goes into ${wine}. Wait until Sikarugir says it's done.`), go("Install")] : [el("p", {}, "Sign in to Steam in the window that opened. The first start takes a few minutes."), go("Open Steam", "")]) },
+    { on: ["steam", "signin"], title: "Windows Steam", body: ({ step, wine }) => (step === "steam" ? [el("p", {}, `The launcher downloads it from Steam and puts it into ${wine}.`), go("Install")] : [el("p", {}, "Sign in to Steam in the window that opened. The first start takes a few minutes."), go("Open Steam", "")]) },
     { on: ["game"], title: "Bopl Battle", body: ({ share }) => [el("p", {}, share ? `Steam is downloading it, ${Math.round(share * 100)}%.` : "Press Install in the Steam window. You need to own the game."), !share && go("Show it in Steam", "")] },
   ];
   const go = (words: string, className = "main") => button(words, () => void next(), className);

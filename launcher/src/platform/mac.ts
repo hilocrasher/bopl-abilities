@@ -185,7 +185,9 @@ const noWine = () => new Problem("No Wine wrapper found", "Install Windows Steam
 /** The same settings the wrapper app itself gives Wine, so the game looks and runs the same. */
 export function wrapperEnv(app: string, options: Record<string, unknown>): Env {
   const on = (name: string) => [1, "1", true].includes(options[name] as never);
-  const contents = path.join(app, "Contents"), wine = path.join(contents, "SharedSupport/wine"), renderers = path.join(contents, "Frameworks/renderer");
+  const contents = path.join(app, "Contents"), wine = path.join(contents, "SharedSupport/wine");
+  // Newer wrappers keep the graphics parts next to Wine.
+  const renderers = ["SharedSupport/renderer", "Frameworks/renderer"].map(f => path.join(contents, f)).find(f => existsSync(f)) ?? "";
   const libraries = [path.join(wine, "lib"), path.join(wine, "lib64"), path.join(contents, "Frameworks"), path.join(contents, "Frameworks/GStreamer.framework/Libraries"), "/opt/wine/lib", "/usr/lib", "/usr/libexec", "/usr/lib/system"];
   const env: Env = { WINEPREFIX: path.join(contents, "SharedSupport/prefix"), WINEDEBUG: "-all", ...(on("WINEMSYNC") ? { WINEMSYNC: "1" } : {}), ...(on("WINEESYNC") ? { WINEESYNC: "1" } : {}) };
   const renderer = on("D3DMETAL") ? "d3dmetal" : on("DXMT") ? "dxmt" : on("DXVK") ? "dxvk" : undefined;

@@ -118,6 +118,7 @@ export class MacSetup implements Setup {
     if (sha256(bytes) !== this.creator.sha256) throw new Problem("The Sikarugir download is damaged", "Try again.");
     const folder = this.tools.folders.find(f => { try { accessSync(f, constants.W_OK); return true; } catch { return false; } }) ?? this.tools.folders[1]!;
     await mkdir(folder, { recursive: true });
+    await mkdir(this.tools.folders[2]!, { recursive: true }); // where it saves new wrappers
     const file = path.join(os.tmpdir(), `sikarugir-${process.pid}.tar.xz`);
     try {
       await writeFile(file, bytes);

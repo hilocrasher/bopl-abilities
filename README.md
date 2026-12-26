@@ -28,7 +28,18 @@ The app isn't signed, because signing costs money. Your computer will warn you o
 
 **Mac:** press **Done**. Open **System Settings > Privacy & Security**, scroll down, and press **Open Anyway**.
 
-On a Mac you also need Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) or CrossOver, with Bopl Battle installed in it. There is no Mac version of the game. The launcher needs an Apple Silicon Mac.
+## Setting up a Mac
+
+There is no Mac version of the game, so a Mac runs the Windows one. You need an Apple Silicon Mac and Bopl Battle on Steam.
+
+Open the launcher and press **Set up**. It walks you through four steps:
+
+1. **Sikarugir:** the launcher gets this free app for you. It lets Windows programs run on a Mac.
+2. **An empty wrapper:** you make it in Sikarugir with three buttons. Pick the engine `WS12WineSikarugir10.0_8`. The newest one keeps Steam black.
+3. **Windows Steam:** the launcher installs it. You sign in.
+4. **Bopl Battle:** the launcher opens it in Steam. You press Install.
+
+Already have Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) or CrossOver? The launcher finds the game by itself.
 
 ## The abilities
 

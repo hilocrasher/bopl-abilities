@@ -99,7 +99,7 @@ Details to remember:
 | Snap | The Blink Gun's own code (`ShootQuantum.BlinkObject`) on each thing it picks, so all of its timing and safe landing spots apply. Its button is Select, which the game sends to everybody but never uses during a round |
 | Sling Ring | The same list of movable things as the game's Teleport, minus holes, smoke and orbs. It only changes a position, so speed is kept |
 | Ant Swarm | Three ants. A projectile takes one. Its bite is a small, real `Explosion`, so it kills, sets off mines and lights smoke like one. Any other explosion ends it |
-| Rocket Rain | Five of the game's grenade explosions, straight down from the top. The first platform or slime on the way takes the hit |
+| Rocket Rain | Five of the game's grenade explosions, straight down from the top. The first platform or slime on the way takes the hit. They push platforms only a fifth as hard, so all five together move a roof about as far as one grenade |
 | Sentry | Aims at where the enemy will be when the bolt arrives. Holds on to platforms like a mine does and moves with them. Its bolt is a small `Explosion`, any other one breaks the turret |
 | Force Dome | Turns the speed of every loose body around and switches on the game's own `Projectile.canHurtOwner`, so a shot can come back to whoever fired it |
 | Storm Cloud | Drifts towards the nearest enemy, only sideways. The bolt is a real `Explosion` with a box shape, like the Tesla coil's line, down to the first platform or the water |

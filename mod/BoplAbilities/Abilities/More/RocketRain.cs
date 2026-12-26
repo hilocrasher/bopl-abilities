@@ -108,6 +108,8 @@ namespace BoplAbilities.Abilities.More
     internal sealed class Rocket : MonoUpdatable, IWarns
     {
         private static Rocket? template;
+        /// <summary>Five full pushes on one platform would slam it down on whoever hides below.</summary>
+        private static readonly Fix RoofShove = (Fix)0.2;
 
         private FixTransform place = null!;
         private Fix scale, haste;
@@ -157,7 +159,7 @@ namespace BoplAbilities.Abilities.More
             RaycastInformation hit = Ray.First(place.position, way, step, Ray.SolidMask(water: false), 0);
             if (hit)
             {
-                HeldExplosion.Spawn(hit.nearPos, Tuning.RocketRain.ExplosionSize * scale, owner, RocketRain.Name);
+                HeldExplosion.Spawn(hit.nearPos, Tuning.RocketRain.ExplosionSize * scale, owner, RocketRain.Name, RoofShove);
                 Updater.DestroyFix(gameObject);
                 return;
             }

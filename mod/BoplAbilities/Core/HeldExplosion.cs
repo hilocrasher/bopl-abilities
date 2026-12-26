@@ -10,17 +10,19 @@ namespace BoplAbilities.Core
         private static Explosion? grenadeExplosion;
 
         private FixTransform place = null!;
-        private Fix size;
+        private Fix size, shove;
         private int owner;
         private string from = "";
 
         /// <param name="from">The ability behind it, so that a kill feed doesn't take it for a grenade.</param>
-        internal static void Spawn(Vec2 at, Fix size, int owner, string from)
+        /// <param name="shove">How hard it pushes platforms, compared with the game's own blasts. Many small ones add up.</param>
+        internal static void Spawn(Vec2 at, Fix size, int owner, string from, Fix? shove = null)
         {
             if (template == null) template = CreateTemplate();
             HeldExplosion held = FixTransform.InstantiateFixed(template, at);
             held.size = size;
             held.owner = owner;
+            held.shove = shove ?? Fix.One;
             held.from = from;
             held.transform.localScale = Vector3.one * (float)size;
         }
@@ -58,6 +60,7 @@ namespace BoplAbilities.Core
             Explosion explosion = FixTransform.InstantiateFixed(GrenadeExplosion, place.position);
             explosion.GetComponent<IPhysicsCollider>().Scale = size;
             explosion.PlayerOwnerId = owner;
+            if (shove != Fix.One) foreach (Shockwave wave in explosion.GetComponents<Shockwave>()) wave.platformForce *= shove; // it has two of them
             explosion.name = from + " blast";
             Updater.DestroyFix(gameObject);
         }

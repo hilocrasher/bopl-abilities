@@ -20,6 +20,8 @@ namespace BoplAbilities.Core
         protected abstract Fix WindUp { get; }
         /// <summary>Time after firing before the player is a normal slime again.</summary>
         protected abstract Fix Recover { get; }
+        /// <summary>How long the button has been held, in seconds.</summary>
+        protected Fix Held => aiming;
         /// <summary>Goes off by itself once it's wound up. Letting go before that cancels it.</summary>
         protected virtual bool FiresByItself => false;
         /// <summary>Where the hand points. Only for show.</summary>

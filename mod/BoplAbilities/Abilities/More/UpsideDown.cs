@@ -7,7 +7,7 @@ namespace BoplAbilities.Abilities.More
 {
     /// <summary>
     /// For a few seconds, everybody else around this place falls up instead of down, and so does everything loose. It
-    /// tears enemies off the ground when it starts, and drops them when it's over.
+    /// tears enemies off the ground when it starts, and drops them when it's over. Press again to end it early: then they come down hard.
     /// </summary>
     internal sealed class UpsideDown : HandAbility
     {
@@ -25,7 +25,7 @@ namespace BoplAbilities.Abilities.More
 
         protected override void Fire()
         {
-            FlipZone.Open(body.position, Tuning.UpsideDown.Size * body.fixtrans.Scale, PlayerId);
+            FlipZone.Open(body.position, Tuning.UpsideDown.Size * body.fixtrans.Scale, PlayerId, Button);
             AudioManager.Get().Play("blackholeNoClap");
         }
     }
@@ -38,15 +38,16 @@ namespace BoplAbilities.Abilities.More
         private static FlipZone? template;
 
         private FixTransform place = null!;
+        private SpriteRenderer ring = null!;
         private Fix age, size;
-        private int owner;
-        private bool begun;
+        private int owner, button;
+        private bool begun, letGo;
 
         internal float Age => (float)age;
         internal float Left => (float)(Tuning.UpsideDown.Lasts - age);
         internal float Size => (float)size;
 
-        internal static void Open(Vec2 at, Fix size, int owner)
+        internal static void Open(Vec2 at, Fix size, int owner, int button)
         {
             if (template == null)
             {
@@ -60,6 +61,7 @@ namespace BoplAbilities.Abilities.More
             FlipZone zone = FixTransform.InstantiateFixed(template, at);
             zone.size = size;
             zone.owner = owner;
+            zone.button = button;
             All.RemoveAll(z => z == null || z.IsDestroyed); // from earlier rounds
             All.Add(zone);
         }
@@ -76,6 +78,7 @@ namespace BoplAbilities.Abilities.More
         {
             Updater.RegisterUpdatable(this);
             place = GetComponent<FixTransform>();
+            ring = transform.GetChild(1).GetComponent<SpriteRenderer>();
         }
 
         public override void Init() { }
@@ -87,6 +90,7 @@ namespace BoplAbilities.Abilities.More
             if (GameTime.IsTimeStopped()) return;
             age += dt;
             if (age >= Tuning.UpsideDown.Lasts) { Updater.DestroyFix(gameObject); return; }
+            if (Recall.Pressed(owner, button, ref letGo, place.position)) { ThrowDown(); Updater.DestroyFix(gameObject); return; }
             if (!begun) { begun = true; TearOff(); }
             Fix gravity = -DetPhysics.Get().gravityAccel;
             foreach (BoplBody thing in Crowd.Loose(Things))
@@ -95,6 +99,21 @@ namespace BoplAbilities.Abilities.More
                 Fix weight = thing.PhysicsBody().gravityScale;
                 if (weight > 0L) thing.velocity += new Vec2(Fix.Zero, (weight + Fix.Max(weight, LeastWeight)) * gravity * dt);
             }
+        }
+
+        private void ThrowDown()
+        {
+            foreach (BoplBody thing in Crowd.Loose(Things))
+                if (Inside(thing.position) && thing.PhysicsBody().gravityScale > 0L) thing.velocity = new Vec2(thing.velocity.x, -Tuning.UpsideDown.Slam);
+            foreach (FixTransform body in Crowd.Players())
+            {
+                if (!Inside(body.position) || Crowd.Friends(owner, Crowd.IdOf(body)) || !body.TryGetComponent(out PlayerBody player)) continue;
+                if (body.TryGetComponent(out PlayerPhysics legs) && legs.IsGrounded()) continue;
+                player.selfImposedVelocity = new Vec2(player.selfImposedVelocity.x, -Tuning.UpsideDown.Slam);
+                Puffs.Begin("Thrown down", 0.35f).Add(Artwork.Smoke, (Vector2)body.position + Vector2.up, Vector2.up * 8f, Color.white, 1.8f, 0.4f, ring, 6);
+            }
+            Puffs.Begin("Flip over", 0.25f).Add(Artwork.FlipRing, (Vector2)place.position, Vector2.zero, Color.white, (float)size, (float)size * 0.6f, ring, 1);
+            AudioManager.Get().Play("swapIndicator");
         }
 
         private void TearOff()

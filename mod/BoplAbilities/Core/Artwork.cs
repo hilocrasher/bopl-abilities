@@ -57,15 +57,29 @@ namespace BoplAbilities.Core
         internal static Sprite Ant { get; private set; } = null!;
         internal static Sprite AntWings { get; private set; } = null!;
         internal static Sprite DomeBubble { get; private set; } = null!;
-        internal static Sprite DomeNet { get; private set; } = null!;
+        internal static Sprite DomeRim { get; private set; } = null!;
+        internal static Sprite Ripple { get; private set; } = null!;
         internal static Sprite Suit { get; private set; } = null!;
         internal static Sprite SuitLines { get; private set; } = null!;
         internal static Sprite Veil { get; private set; } = null!;
         internal static Sprite Cloud { get; private set; } = null!;
         internal static Sprite CloudDark { get; private set; } = null!;
-        internal static Sprite Rainbow { get; private set; } = null!;
+        internal static Sprite RainDrop { get; private set; } = null!;
+        internal static Sprite BeamGlow { get; private set; } = null!;
+        internal static Sprite GroundRing { get; private set; } = null!;
+        internal static Sprite Star { get; private set; } = null!;
+        internal static Sprite Leaf { get; private set; } = null!;
+        internal static Sprite Pebble { get; private set; } = null!;
+        internal static Sprite Drop { get; private set; } = null!;
+        internal static Sprite UpArrow { get; private set; } = null!;
+        internal static Sprite ArrowTip { get; private set; } = null!;
+        internal static Sprite Claws { get; private set; } = null!;
+        internal static Sprite Smoke { get; private set; } = null!;
+        internal static Sprite SentryBody { get; private set; } = null!;
+        internal static Sprite SentryShade { get; private set; } = null!;
+        internal static Sprite SentryEye { get; private set; } = null!;
+        internal static Sprite SentryPupil { get; private set; } = null!;
         internal static Sprite FlipRing { get; private set; } = null!;
-        internal static Sprite Chevron { get; private set; } = null!;
         internal static Sprite Target { get; private set; } = null!;
         internal static Sprite Rocket { get; private set; } = null!;
         internal static Sprite Flame { get; private set; } = null!;
@@ -118,27 +132,42 @@ namespace BoplAbilities.Core
             Gems = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "space", "mind", "reality", "power", "time", "soul" }, n => Picture("gem_" + n, middle, 90f)));
             SectionSigns = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "shoot", "smash", "place", "escape", "tricks" }, n => Picture("sign_" + n, middle, 100f, allWhite: true)));
             foreach (string hand in new[] { "swap", "rewind", "decoy", "sentry", "ants", "dome", "storm", "sky", "flip", "rain" }) Hands[hand] = Picture("hand_" + hand, wrist, 114f);
-            SwapBall = Picture("swap_ball", middle, 96f);
-            Swirl = Picture("swirl", middle, 100f, allWhite: true);
-            Clock = Picture("clock", middle, 100f, allWhite: true);
-            ClockHand = Picture("clock_hand", middle, 100f, allWhite: true);
+            SwapBall = Picture("swap_ball", middle, 66f);
+            Swirl = Picture("swirl", middle, 100f);
+            Clock = Picture("clock", middle, 110f);
+            ClockHand = Picture("clock_hand", middle, 110f);
             SentryBall = Picture("sentry_ball", middle, 96f);
-            SentryGun = Picture("sentry_gun", new Vector2(70f / 220f, 0.5f), 82f);
-            SentryFoot = Picture("sentry_foot", new Vector2(0.5f, 92f / 120f), 82f);
-            Bolt = Picture("bolt", new Vector2(100f / 140f, 0.5f), 76f);
-            Ant = Picture("ant", middle, 88f);
-            AntWings = Picture("ant_wings", middle, 88f);
-            DomeBubble = Picture("dome_bubble", middle, 192f); // so the bubble has radius 1
-            DomeNet = Picture("dome_net", middle, 192f, allWhite: true);
+            var hub = new Vector2(82f / 260f, 0.5f);
+            SentryGun = Picture("sentry_gun", hub, 74f);
+            SentryBody = Picture("sentry_body", hub, 74f);
+            SentryShade = Picture("sentry_shade", hub, 74f);
+            SentryEye = Picture("sentry_eye", middle, 74f);
+            SentryPupil = Picture("sentry_pupil", middle, 74f);
+            SentryFoot = Picture("sentry_foot", new Vector2(0.5f, 1f - 14f / 120f), 80f);
+            Bolt = Picture("bolt", new Vector2(120f / 170f, 0.5f), 80f);
+            Ant = Picture("ant", middle, 82f);
+            AntWings = Picture("ant_wings", middle, 82f);
+            DomeBubble = Picture("dome_bubble", middle, 294f, allWhite: true); // so the bubble has radius 1
+            DomeRim = Picture("dome_rim", middle, 294f);
+            Ripple = Picture("ripple", middle, 182f); // 1 across
             Suit = Picture("suit", middle, 90f);
             SuitLines = Picture("suit_lines", middle, 90f, allWhite: true);
-            Veil = Picture("veil", middle, 90f);
+            Veil = Picture("veil", new Vector2(0.5f, 0.56f), 90f);
             Cloud = Picture("cloud", middle, 82f);
             CloudDark = Picture("cloud_dark", middle, 82f);
-            Rainbow = Picture("rainbow", middle, 100f); // 1 to each side
-            FlipRing = Picture("flip_ring", middle, 192f, allWhite: true);
-            Chevron = Picture("chevron", middle, 90f, allWhite: true);
-            Target = Picture("target", middle, 76f, allWhite: true);
+            BeamGlow = Picture("beam_glow", middle, 128f); // 1 to each side
+            GroundRing = Picture("ground_ring", middle, 138f); // 1 to each side
+            Star = Picture("star", middle, 100f);
+            RainDrop = Picture("rain_drop", middle, 80f);
+            Leaf = Picture("leaf", middle, 100f);
+            Pebble = Picture("pebble", middle, 100f);
+            Drop = Picture("drop", middle, 100f);
+            UpArrow = Picture("up_arrow", middle, 90f);
+            ArrowTip = Picture("arrow_tip", middle, 90f);
+            Claws = Picture("claws", middle, 90f);
+            Smoke = Picture("smoke", middle, 100f); // about 1 across
+            FlipRing = Picture("flip_ring", middle, 382f);
+            Target = Picture("target", middle, 116f); // 1 to each side
             Rocket = Picture("rocket", middle, 84f);
             Flame = Picture("flame", new Vector2(0.5f, 0.1f), 84f);
             SnapBadge = Picture("icon_snap", middle, 100f);
@@ -199,7 +228,9 @@ namespace BoplAbilities.Core
                 texture.SetPixels32(pixels);
                 texture.Apply();
             }
-            return Keep(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect));
+            Sprite sprite = Keep(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect));
+            sprite.name = "bopl abilities " + name; // the workshop looks for them by name
+            return sprite;
         }
 
         private static Texture2D Decode(string name)

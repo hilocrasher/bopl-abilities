@@ -75,6 +75,16 @@ namespace BoplAbilities.Abilities.More
         internal float Left => (float)(Tuning.Sentry.Lasts - age);
         internal int Owner => owner;
         internal Vec2 Eye => place.position;
+        /// <summary>How far it could shoot right now before a platform is in the way. For the picture.</summary>
+        internal float Reach
+        {
+            get
+            {
+                Fix range = Tuning.Sentry.Range * circle.Scale;
+                RaycastInformation wall = Ray.First(place.position + Pointing * (Fix)2.2, Pointing, range, 1 << LayerMask.NameToLayer("wall") | 1 << LayerMask.NameToLayer("Player"), 0);
+                return wall ? (float)wall.nearDist : (float)range;
+            }
+        }
 
         internal static void Build(Vec2 at, FixTransform platform, Fix scale, int owner)
         {
@@ -162,7 +172,13 @@ namespace BoplAbilities.Abilities.More
                 return;
             }
             // The last moment before it shoots it doesn't follow anymore, so moving helps.
-            if (untilShot > Tuning.Sentry.LockTime * (Fix)0.35) Pointing = Vec2.NormalizedSafe(enemy.position - muzzle);
+            if (untilShot > Tuning.Sentry.LockTime * (Fix)0.35) 
+            {
+                // It aims a bit ahead of whoever runs.
+                Vec2 there = enemy.position - muzzle;
+                Vec2 ahead = Vec2.NormalizedSafe(there + Crowd.Speed(enemy) * (Vec2.Magnitude(there) / Tuning.Sentry.BoltSpeed * Tuning.Sentry.Ahead));
+                if (ahead != Vec2.zero) Pointing = ahead;
+            }
             Locked = Mathf.Clamp01(1f - (float)(untilShot / Tuning.Sentry.LockTime));
             if (untilShot > 0L) return;
             untilShot = Tuning.Sentry.ShootEvery;

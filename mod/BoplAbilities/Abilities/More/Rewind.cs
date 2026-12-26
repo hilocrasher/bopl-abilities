@@ -7,7 +7,7 @@ using UnityEngine;
 namespace BoplAbilities.Abilities.More
 {
     /// <summary>
-    /// Puts you back where you were a moment ago, also out of a fall. Hold to see the way back, let go to take it. Where
+    /// Puts you back where you were a moment ago, also out of a fall. A tap takes you all the way. Hold, and the place slides along the way until you let go. Where
     /// you vanish, time snaps shut and shoves everybody away. Time goes back for your other abilities too: what you used
     /// in the meantime is ready again.
     /// </summary>
@@ -28,12 +28,22 @@ namespace BoplAbilities.Abilities.More
             return rewind.gameObject;
         }
 
+        /// <summary>Where it would go right now. For the picture.</summary>
+        internal bool Target(out Vector2 at)
+        {
+            bool found = Memory.Current!.Back(Slime, physics.radius * (Fix)0.5, Held, out Vec2 to, out _);
+            at = (Vector2)to;
+            return found;
+        }
+
         protected override void Fire()
         {
             Vec2 from = body.position;
             Fix scale = body.fixtrans.Scale;
-            if (Memory.Current == null || !Memory.Current.Back(Slime, physics.radius * (Fix)0.5, out Vec2 to, out int ago)) { AudioManager.Get().Play("smallError"); return; }
-            RewindView.Leave((Vector2)from, (Vector2)to, (float)scale, sprite);
+            if (Memory.Current == null || !Memory.Current.Back(Slime, physics.radius * (Fix)0.5, Held, out Vec2 to, out int ago)) { AudioManager.Get().Play("smallError"); return; }
+            var way = new List<Vector2>();
+            Memory.Current.Way(Slime, way, ago);
+            RewindView.Leave((Vector2)from, (Vector2)to, (float)scale, sprite, way);
             Effects.Shock(from, Tuning.Rewind.ShockRange, Tuning.Rewind.ShockPush, Tuning.Rewind.ShockPush, scale, PlayerId);
             Crowd.Put(body.fixtrans, to, Vec2.zero);
             Memory.Current.Refresh(Slime, ago, ability);
@@ -102,11 +112,16 @@ namespace BoplAbilities.Abilities.More
             }
         }
 
-        /// <summary>The oldest place that still has room for a slime.</summary>
-        internal bool Back(SlimeController slime, Fix room, out Vec2 place, out int ago)
+        private static readonly Fix Patience = (Fix)0.25, Slide = (Fix)110L;
+        private const int Nearest = 24;
+
+        /// <summary>The oldest place, or a newer one if the button is held: it slides towards now and back again. It needs room for a slime.</summary>
+        internal bool Back(SlimeController slime, Fix room, Fix held, out Vec2 place, out int ago)
         {
             Track? track = tracks.Find(t => t.Slime == slime);
-            for (ago = (track?.Count ?? 0) - 1; ago > 6; ago -= 3)
+            int oldest = (track?.Count ?? 0) - 1, span = Mathf.Max(oldest - Nearest, 1);
+            int slid = held <= Patience ? 0 : (int)((held - Patience) * Slide) % (2 * span);
+            for (ago = oldest - (slid < span ? slid : 2 * span - slid); ago > 6; ago -= 3)
             {
                 place = track!.Ago(ago);
                 if (Landing.InTheWay(place, room, null) == null) return true;
@@ -132,11 +147,11 @@ namespace BoplAbilities.Abilities.More
         }
 
         /// <summary>For the picture: every few places on the way back, newest first.</summary>
-        internal void Way(SlimeController slime, List<Vector2> into)
+        internal void Way(SlimeController slime, List<Vector2> into, int most = 9999)
         {
             into.Clear();
             Track? track = tracks.Find(t => t.Slime == slime);
-            for (int ago = 0; track != null && ago < track.Count; ago += 8) into.Add((Vector2)track.Ago(ago));
+            for (int ago = 0; track != null && ago < track.Count && ago <= most; ago += 8) into.Add((Vector2)track.Ago(ago));
         }
     }
 }

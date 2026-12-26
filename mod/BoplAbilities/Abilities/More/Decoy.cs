@@ -5,7 +5,7 @@ using Ray = BoplAbilities.Core.Ray;
 
 namespace BoplAbilities.Abilities.More
 {
-    /// <summary>A copy of you hops away while you can't be seen for a moment. Whoever touches or shoots the copy finds out what's in it.</summary>
+    /// <summary>A copy of you hops away while you can't be seen for a moment. Whoever touches or shoots the copy finds out what's in it, and so does everybody near it when you press again.</summary>
     internal sealed class Decoy : HandAbility
     {
         internal const string Name = "Decoy";
@@ -26,7 +26,7 @@ namespace BoplAbilities.Abilities.More
         {
             Fix scale = body.fixtrans.Scale;
             Fix way = Aim.x < 0L ? -Fix.One : Fix.One;
-            DecoySlime.Send(body.position, new Vec2(way * Tuning.Decoy.Speed * Haste, Aim.y * (Fix)12L + (Fix)6L), way, scale, PlayerId, ability.GetSlimeController());
+            DecoySlime.Send(body.position, new Vec2(way * Tuning.Decoy.Speed * Haste, Aim.y * (Fix)12L + (Fix)6L), way, scale, PlayerId, ability.GetSlimeController(), Button);
             if (Repeating) return;
             player.isInvisible = true;
             player.timeSpentInvisible = Fix.Max(FullInvisibility - Tuning.Decoy.Hidden, Fix.Zero);
@@ -41,10 +41,11 @@ namespace BoplAbilities.Abilities.More
 
         /// <summary>Public, so copies from the Duplicator keep running the same way.</summary>
         public Fix way, age;
+        public int button = -1;
         private Fix sinceHop;
-        private bool standing;
+        private bool standing, letGo;
 
-        internal static void Send(Vec2 at, Vec2 velocity, Fix way, Fix scale, int owner, SlimeController like)
+        internal static void Send(Vec2 at, Vec2 velocity, Fix way, Fix scale, int owner, SlimeController like, int button)
         {
             if (template == null)
             {
@@ -53,6 +54,7 @@ namespace BoplAbilities.Abilities.More
             }
             DecoySlime decoy = Throw(template, at, velocity, scale, Radius, owner);
             decoy.way = way;
+            decoy.button = button;
             decoy.GetComponent<DecoyView>().Wear(like);
         }
 
@@ -68,8 +70,11 @@ namespace BoplAbilities.Abilities.More
         public override void UpdateSim(Fix dt)
         {
             if (GameTime.IsTimeStopped()) return;
+            // Its owner may set it off as well.
+            if (Recall.Pressed(owner, button, ref letGo, body.position)) spent = true;
             if (spent)
             {
+                Puffs.Splash("Decoy goo", (Vector2)body.position, 2.1f * (float)Scale, SentryView.TeamColor(owner), 26, GetComponent<SpriteRenderer>());
                 HeldExplosion.Spawn(body.position, Tuning.Decoy.ExplosionSize * Scale, owner, Decoy.Name);
                 Gone();
                 return;

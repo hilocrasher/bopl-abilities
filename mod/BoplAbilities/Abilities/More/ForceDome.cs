@@ -7,7 +7,7 @@ namespace BoplAbilities.Abilities.More
 {
     /// <summary>
     /// A bubble around the place where you stand. What flies at it is thrown back and can then hurt whoever sent it, and
-    /// enemies are pushed out. Beams, blasts and lightning still go through, so it's no place to fall asleep.
+    /// enemies are pushed out. Press again and it bursts, which throws everybody near it away. Beams, blasts and lightning still go through, so it's no place to fall asleep.
     /// </summary>
     internal sealed class ForceDome : HandAbility
     {
@@ -26,7 +26,7 @@ namespace BoplAbilities.Abilities.More
         protected override void Fire()
         {
             FixTransform? ground = physics.IsGrounded() ? physics.getAttachedGround().GetComponent<FixTransform>() : null;
-            Dome.Open(body.position, ground, Tuning.ForceDome.Size * body.fixtrans.Scale, PlayerId);
+            Dome.Open(body.position, ground, Tuning.ForceDome.Size * body.fixtrans.Scale, PlayerId, Button);
             AudioManager.Get().Play("swapIndicator");
         }
     }
@@ -41,16 +41,18 @@ namespace BoplAbilities.Abilities.More
         private Anchor anchor;
         private bool anchored;
         private Fix age, size;
-        private int owner;
+        private int owner, button;
+        private bool letGo;
 
         internal float Age => (float)age;
         internal float Left => (float)(Tuning.ForceDome.Lasts - age);
         internal float Size => (float)size;
+        internal int Owner => owner;
         /// <summary>Where something bounced off last, and how often that has happened. For the picture.</summary>
         internal Vector2 HitAt { get; private set; }
         internal int Hits { get; private set; }
 
-        internal static void Open(Vec2 at, FixTransform? ground, Fix size, int owner)
+        internal static void Open(Vec2 at, FixTransform? ground, Fix size, int owner, int button)
         {
             if (template == null)
             {
@@ -64,6 +66,7 @@ namespace BoplAbilities.Abilities.More
             Dome dome = FixTransform.InstantiateFixed(template, at);
             dome.size = size;
             dome.owner = owner;
+            dome.button = button;
             dome.anchored = ground != null;
             if (ground != null) dome.anchor = new Anchor(ground, at);
         }
@@ -81,7 +84,14 @@ namespace BoplAbilities.Abilities.More
             if (anchored && !anchor.Gone) place.position = anchor.Place;
             if (GameTime.IsTimeStopped()) return;
             age += dt;
-            if (age >= Tuning.ForceDome.Lasts) { Updater.DestroyFix(gameObject); return; }
+            bool burst = Recall.Pressed(owner, button, ref letGo, place.position);
+            if (burst) Burst();
+            if (burst || age >= Tuning.ForceDome.Lasts)
+            {
+                DomeView.Pop((Vector2)place.position, (float)size, owner, transform.GetChild(1).GetComponent<SpriteRenderer>());
+                Updater.DestroyFix(gameObject);
+                return;
+            }
             Fix reach = size * Fix.Min(age / Opening, Fix.One);
 
             foreach (BoplBody thing in Crowd.Loose(Things))
@@ -117,6 +127,29 @@ namespace BoplAbilities.Abilities.More
                 if (inwards > 0L) player.selfImposedVelocity += out_ * inwards;
                 player.externalVelocity += out_ * (Tuning.ForceDome.Push * dt);
             }
+        }
+
+        /// <summary>Everybody and everything loose near the rim flies off, and what flies can hurt whoever sent it.</summary>
+        private void Burst()
+        {
+            Fix reach = size + Tuning.ForceDome.BurstRange * (size / Tuning.ForceDome.Size);
+            foreach (BoplBody thing in Crowd.Loose(Things))
+            {
+                Vec2 out_ = thing.position - place.position;
+                Fix distance = Vec2.Magnitude(out_);
+                if (distance >= reach || distance < (Fix)0.3 || thing.gameObject.layer == LayerMask.NameToLayer("Player")) continue;
+                thing.velocity = out_ / distance * Tuning.ForceDome.Burst;
+                if (thing.TryGetComponent(out Projectile shot)) shot.canHurtOwner = true;
+            }
+            foreach (FixTransform body in Crowd.Players().ToArray())
+            {
+                if (Crowd.Friends(owner, Crowd.IdOf(body))) continue;
+                Vec2 out_ = body.position - place.position;
+                Fix distance = Vec2.Magnitude(out_);
+                if (distance >= reach || distance < (Fix)0.1) continue;
+                Crowd.Knock(body, out_ / distance * Tuning.ForceDome.Burst);
+            }
+            AudioManager.Get().Play("swapIndicator");
         }
     }
 }

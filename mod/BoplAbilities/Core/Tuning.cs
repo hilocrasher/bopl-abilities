@@ -85,6 +85,7 @@ namespace BoplAbilities.Core
 
         internal static class Sentry
         {
+            internal static Fix Ahead;
             internal static Fix Cooldown, ThrowSpeed, Lasts, Range, ShootEvery, LockTime, BoltSpeed;
         }
 
@@ -95,11 +96,13 @@ namespace BoplAbilities.Core
 
         internal static class ForceDome
         {
+            internal static Fix Burst, BurstRange;
             internal static Fix Cooldown, Lasts, Size, Push;
         }
 
         internal static class Payback
         {
+            internal static Fix More;
             internal static Fix Cooldown, Reward, Lasts, Delay, ExplosionSize;
         }
 
@@ -111,16 +114,19 @@ namespace BoplAbilities.Core
 
         internal static class SkyBeam
         {
+            internal static Fix ShockRange, ShockPush;
             internal static Fix Cooldown, Range, Width, Warning, Lasts, Rise, Slam;
         }
 
         internal static class Phase
         {
+            internal static Fix Boo, BooRange;
             internal static Fix Cooldown, Lasts, Speed;
         }
 
         internal static class UpsideDown
         {
+            internal static Fix Slam;
             internal static Fix Cooldown, Lasts, Size;
         }
 
@@ -270,6 +276,7 @@ namespace BoplAbilities.Core
             Sentry.ShootEvery = Number(file, "Sentry", "ShootEvery", 1.7f, 0.2f, 20f, "Seconds between its shots.");
             Sentry.LockTime = Number(file, "Sentry", "LockTime", 0.55f, 0f, 5f, "Seconds it takes aim before a shot. You can see that.");
             Sentry.BoltSpeed = Number(file, "Sentry", "BoltSpeed", 26f, 5f, 150f, "How fast its shots fly. A slime runs at 19.");
+            Sentry.Ahead = Number(file, "Sentry", "Ahead", 0.6f, 0f, 1f, "How well it aims ahead of whoever runs. 1 is perfect.");
 
             AntSwarm.Cooldown = Number(file, "Ant Swarm", "Cooldown", 9.5f, 0f, 60f, "Seconds before it can be used again.");
             AntSwarm.Speed = Number(file, "Ant Swarm", "Speed", 14f, 1f, 100f, "How fast the ants fly. A slime runs at 19.");
@@ -281,12 +288,15 @@ namespace BoplAbilities.Core
             ForceDome.Lasts = Number(file, "Force Dome", "Lasts", 3f, 0.3f, 30f, "Seconds the bubble stays.");
             ForceDome.Size = Number(file, "Force Dome", "Size", 5.5f, 1.5f, 30f, "Radius of the bubble. A slime is about 2.7 wide.");
             ForceDome.Push = Number(file, "Force Dome", "Push", 110f, 0f, 1000f, "How hard it pushes enemies out.");
+            ForceDome.Burst = Number(file, "Force Dome", "Burst", 46f, 0f, 300f, "How fast it throws enemies away when you press again.");
+            ForceDome.BurstRange = Number(file, "Force Dome", "BurstRange", 4f, 0f, 50f, "How far that reaches beyond the bubble.");
 
             Payback.Cooldown = Number(file, "Payback", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again if nothing hit you.");
             Payback.Reward = Number(file, "Payback", "Reward", 0.3f, 0f, 2f, "Times that long if something did.");
             Payback.Lasts = Number(file, "Payback", "Lasts", 1f, 0.1f, 10f, "Seconds nothing can hurt you.");
             Payback.Delay = Number(file, "Payback", "Delay", 0.12f, 0f, 2f, "Seconds between the hit and your blast.");
             Payback.ExplosionSize = Number(file, "Payback", "ExplosionSize", 1.25f, 0.1f, 5f, "Size of that blast. 1 is a normal grenade.");
+            Payback.More = Number(file, "Payback", "More", 0.15f, 0f, 1f, "How much bigger it gets for every further hit.");
 
             StormCloud.Cooldown = Number(file, "Storm Cloud", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
             StormCloud.Range = Number(file, "Storm Cloud", "Range", 14f, 1f, 100f, "How far away the cloud settles.");
@@ -302,14 +312,19 @@ namespace BoplAbilities.Core
             SkyBeam.Lasts = Number(file, "Sky Beam", "Lasts", 1.1f, 0.1f, 20f, "Seconds it lifts.");
             SkyBeam.Rise = Number(file, "Sky Beam", "Rise", 36f, 1f, 150f, "How fast things go up.");
             SkyBeam.Slam = Number(file, "Sky Beam", "Slam", 48f, 0f, 150f, "How fast it throws them down at the end.");
+            SkyBeam.ShockRange = Number(file, "Sky Beam", "ShockRange", 7f, 0f, 50f, "How far the ground shakes when it goes out.");
+            SkyBeam.ShockPush = Number(file, "Sky Beam", "ShockPush", 2.5f, 0f, 50f, "How hard that shoves players and loose things.");
 
             Phase.Cooldown = Number(file, "Phase", "Cooldown", 6f, 0f, 60f, "Seconds before it can be used again.");
             Phase.Lasts = Number(file, "Phase", "Lasts", 1.1f, 0.1f, 10f, "Longest time you can be a ghost, in seconds.");
             Phase.Speed = Number(file, "Phase", "Speed", 24f, 1f, 100f, "How fast you glide. A slime runs at 19.");
+            Phase.Boo = Number(file, "Phase", "Boo", 34f, 0f, 200f, "How fast you throw enemies off their feet when you come out.");
+            Phase.BooRange = Number(file, "Phase", "BooRange", 3.6f, 0f, 30f, "How close they have to be.");
 
             UpsideDown.Cooldown = Number(file, "Upside Down", "Cooldown", 8f, 0f, 60f, "Seconds before it can be used again.");
             UpsideDown.Lasts = Number(file, "Upside Down", "Lasts", 2f, 0.2f, 20f, "Seconds it lasts.");
             UpsideDown.Size = Number(file, "Upside Down", "Size", 12f, 2f, 80f, "How far it reaches.");
+            UpsideDown.Slam = Number(file, "Upside Down", "Slam", 40f, 0f, 150f, "How fast it throws them down when you press again.");
 
             RocketRain.Cooldown = Number(file, "Rocket Rain", "Cooldown", 7f, 0f, 60f, "Seconds before it can be used again.");
             RocketRain.Range = Number(file, "Rocket Rain", "Range", 24f, 1f, 150f, "How far away you can mark.");

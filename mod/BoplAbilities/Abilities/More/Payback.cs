@@ -5,20 +5,23 @@ using UnityEngine;
 namespace BoplAbilities.Abilities.More
 {
     /// <summary>
-    /// For a moment nothing can hurt you. If something tries, you give it back as a blast around you and may do it again
-    /// soon. If nothing does, you stood there for nothing and it takes long until the next time.
+    /// For a moment nothing can hurt you. If something tries, you give it back as a blast around you, bigger the more hits you
+    /// took, and may do it again soon. If nothing does, you stood there for nothing and it takes long until the next time.
     /// </summary>
     internal sealed class Payback : CustomAbility, IUntouchable, IBlinkable
     {
         internal const string Name = "Payback";
 
-        private Fix age, sinceHit, usual;
+        private static readonly Fix Most = (Fix)1.6;
+        private Fix age, sinceHit, usual, power = Fix.One, lastHit;
         private bool blinked;
 
         /// <summary>It took a hit.</summary>
         internal bool Hit { get; private set; }
         internal float Age => (float)age;
         internal float SinceHit => (float)sinceHit;
+        /// <summary>How big the blast gets: more for every further hit.</summary>
+        internal float Power => (float)power;
 
         internal static GameObject CreateTemplate()
         {
@@ -33,6 +36,7 @@ namespace BoplAbilities.Abilities.More
             ability.Cooldown = usual;
             age = sinceHit = Fix.Zero;
             Hit = blinked = false;
+            power = Fix.One;
             AudioManager.Get().Play("transform1");
         }
 
@@ -44,7 +48,13 @@ namespace BoplAbilities.Abilities.More
             if (!Hit)
             {
                 Hit = true;
+                lastHit = age;
                 AudioManager.Get().Play("loadLightning");
+            }
+            else if (age > lastHit && sinceHit < Tuning.Payback.Delay)
+            {
+                lastHit = age;
+                power = Fix.Min(power + Tuning.Payback.More, Most);
             }
             return true;
         }
@@ -62,7 +72,7 @@ namespace BoplAbilities.Abilities.More
                 sinceHit += dt;
                 if (before && sinceHit >= Tuning.Payback.Delay)
                 {
-                    HeldExplosion.Spawn(body.position, Tuning.Payback.ExplosionSize * body.fixtrans.Scale, PlayerId, Name);
+                    HeldExplosion.Spawn(body.position, Tuning.Payback.ExplosionSize * power * body.fixtrans.Scale, PlayerId, Name);
                     Encore.WentOff?.Invoke(this, body.position, Aim);
                 }
                 if (sinceHit >= Tuning.Payback.Delay + (Fix)0.25)

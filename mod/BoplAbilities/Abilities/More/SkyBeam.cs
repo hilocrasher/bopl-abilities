@@ -8,7 +8,7 @@ namespace BoplAbilities.Abilities.More
 {
     /// <summary>
     /// A column of light comes down where you aim. It lifts everybody and everything in it, you too, and when it goes out
-    /// it throws them back down hard. Platforms stay where they are.
+    /// it throws them back down hard and shakes the ground below. Platforms stay where they are.
     /// </summary>
     internal sealed class SkyBeam : HandAbility
     {
@@ -28,7 +28,7 @@ namespace BoplAbilities.Abilities.More
         {
             Fix range = Tuning.SkyBeam.Range * body.fixtrans.Scale;
             RaycastInformation wall = Ray.First(body.position, Aim, range, 1 << LayerMask.NameToLayer("wall"), 0);
-            Column.Open(wall ? wall.nearPos.x : body.position.x + Aim.x * range, Tuning.SkyBeam.Width * body.fixtrans.Scale, PlayerId);
+            Column.Open(wall ? wall.nearPos : body.position + Aim * range, Tuning.SkyBeam.Width * body.fixtrans.Scale, PlayerId);
             AudioManager.Get().Play("swapIndicator");
         }
     }
@@ -37,16 +37,17 @@ namespace BoplAbilities.Abilities.More
     {
         private static readonly Fix Lift = (Fix)0.14;
         private static readonly List<BoplBody> Things = new List<BoplBody>();
+        private static readonly List<Column> All = new List<Column>();
         private static Column? template;
 
         private FixTransform place = null!;
-        private Fix age, half;
+        private Fix age, half, level;
         private int owner;
 
         internal float Age => (float)age;
         internal float Half => (float)half;
 
-        internal static void Open(Fix x, Fix half, int owner)
+        internal static void Open(Vec2 at, Fix half, int owner)
         {
             if (template == null)
             {
@@ -57,9 +58,20 @@ namespace BoplAbilities.Abilities.More
                 template = thing.AddComponent<Column>();
                 template.HierarchyNumber = 2;
             }
-            Column column = FixTransform.InstantiateFixed(template, new Vec2(x, (Fix)10L));
+            Column column = FixTransform.InstantiateFixed(template, new Vec2(at.x, (Fix)10L));
+            column.level = at.y + Fix.One;
             column.half = half;
             column.owner = owner;
+            All.RemoveAll(c => c == null || c.IsDestroyed); // from earlier rounds
+            All.Add(column);
+        }
+
+        /// <summary>Is there light here that lifts things?</summary>
+        internal static bool Lifts(Vec2 at)
+        {
+            foreach (Column column in All)
+                if (column != null && !column.IsDestroyed && column.age >= Tuning.SkyBeam.Warning && column.Inside(at)) return true;
+            return false;
         }
 
         private void Awake()
@@ -96,7 +108,18 @@ namespace BoplAbilities.Abilities.More
                 bool mine = body.TryGetComponent(out IPlayerIdHolder who) && who.GetPlayerId() == owner;
                 player.selfImposedVelocity = new Vec2(mine ? now.x : now.x * (Fix)0.9, now.y + (speed - now.y) * share);
             }
-            if (last) Updater.DestroyFix(gameObject);
+            if (!last) return;
+            ColumnView.Slam(this, (float)half, transform.GetChild(2).GetComponent<SpriteRenderer>());
+            if (Ground(out Vec2 ground)) Effects.Shock(ground, Tuning.SkyBeam.ShockRange, Tuning.SkyBeam.ShockPush, Tuning.SkyBeam.ShockPush, half / Tuning.SkyBeam.Width, owner);
+            Updater.DestroyFix(gameObject);
+        }
+
+        /// <summary>The ground at the height its owner aimed at, or the first below.</summary>
+        internal bool Ground(out Vec2 at)
+        {
+            RaycastInformation hit = Ray.First(new Vec2(place.position.x, level), Vec2.down, (Fix)70L, 1 << LayerMask.NameToLayer("wall"), 0);
+            at = hit ? hit.nearPos : new Vec2(place.position.x, SceneBounds.WaterHeight);
+            return hit;
         }
 
         private bool Inside(Vec2 at) => Fix.Abs(at.x - place.position.x) < half;

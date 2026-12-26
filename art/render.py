@@ -40,8 +40,8 @@ if __name__ == "__main__":
         for kind, zooms, parts in ((icons.ICONS, MOD_ICONS, {}), (extras.ICONS, extras.MOD_ICONS, {}), (forms.FORMS, {}, MOD_PARTS), (extras.FORMS, {}, extras.MOD_PARTS)):
             for n, zoom in zooms.items(): embed(kind[n](), f"icon_{n}", 340, 292, zoom)
             for n, (w, h) in parts.items(): embed(kind[f"part_{n}"](), n, w, h)
-    if "night" in want:
-        import night
+    if "night" in want or "night3" in want:
+        import night, night3
         from concurrent.futures import ThreadPoolExecutor
         only = set(filter(None, os.environ.get("ONLY", "").split(",")))
         with ThreadPoolExecutor(6) as pool:

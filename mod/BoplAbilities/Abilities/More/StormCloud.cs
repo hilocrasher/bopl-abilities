@@ -5,7 +5,7 @@ using Ray = BoplAbilities.Core.Ray;
 
 namespace BoplAbilities.Abilities.More
 {
-    /// <summary>Sends out a cloud with a bad temper. It drifts on slowly, and every second lightning comes straight down from it, onto the first platform below.</summary>
+    /// <summary>Sends out a cloud with a bad temper. It drifts slowly towards the nearest enemy, and every second lightning comes straight down from it, onto the first platform below.</summary>
     internal sealed class StormCloud : HandAbility
     {
         internal const string Name = "Storm Cloud";
@@ -42,6 +42,8 @@ namespace BoplAbilities.Abilities.More
         /// <summary>0 to 1 while the next lightning builds up.</summary>
         internal float Charge => strikesLeft > 0 && toFly <= 0L ? Mathf.Clamp01(1f - (float)(untilStrike / Tuning.StormCloud.Warning)) : 0f;
         internal int StrikesLeft => strikesLeft;
+        /// <summary>It has arrived.</summary>
+        internal bool Waiting => toFly <= 0L && sinceStrike > 0L;
         internal Vec2 Below { get; private set; }
 
         internal static void Send(Vec2 at, Vec2 aim, Fix scale, Fix haste, int owner)
@@ -89,6 +91,8 @@ namespace BoplAbilities.Abilities.More
                 place.position += way * step;
                 return;
             }
+            FixTransform? enemy = Crowd.Enemy(owner, place.position, Fix.MaxValue, inSight: false);
+            if (enemy != null && Fix.Abs(enemy.position.x - place.position.x) > (Fix)0.5) way = new Vec2(enemy.position.x < place.position.x ? -Fix.One : Fix.One, Fix.Zero);
             Fix side = way.x < 0L ? -Fix.One : Fix.One;
             Vec2 next = place.position + new Vec2(side * Tuning.StormCloud.Drift * haste * dt, Fix.Zero);
             // It turns around at platforms and at the edge of the screen.

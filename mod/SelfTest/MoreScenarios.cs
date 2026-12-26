@@ -35,7 +35,7 @@ namespace BoplAbilities.SelfTest
             MyAbility = Decoy.Name; yield return Stage(Middle, At(12, -3)); yield return Press(At(1, 0)); yield return Shots("n03-decoy", 5, 10, 14); yield return WaitFor(() => Count<DecoySlime>() == 0, 200); yield return Shots("n03-boom", 1, 5); yield return 60;
             MyAbility = Sentry.Name; yield return Stage(Left, Right); yield return Press(At(1, 0.3)); yield return Shots("n04-sentry", 6, 25); yield return WaitFor(() => One<SentryGun>() is { Locked: > 0.6f }, 200); yield return Photo("n04-locked"); yield return WaitFor(() => Count<SentryBolt>() > 0, 60); yield return Shots("n04-bolt", 3, 6, 6); yield return 60;
             MyAbility = AntSwarm.Name; yield return Stage(Left, Right); yield return Press(At(1, 0.2)); yield return Shots("n05-ants", 5, 15, 20); yield return 60;
-            MyAbility = ForceDome.Name; yield return Stage(Middle, At(6, -3)); yield return Press(At(1, 0)); yield return Shots("n06-dome", 5, 4, 20); Spawner.Place("Arrow", At(-10, 1)); yield return Shots("n06-hit", 6, 5, 5); yield return 60;
+            MyAbility = ForceDome.Name; yield return Stage(Middle, At(6, -3)); yield return Press(At(1, 0)); yield return Shots("n06-dome", 5, 4, 20); Spawner.Place("Arrow", At(-10, 1)); yield return Shots("n06-hit", 6, 5, 5); yield return Stage(Middle, At(5, -3)); yield return Press(At(1, 0)); yield return 40; yield return Press(At(1, 0), 3); yield return Shots("n06-burst", 1, 5, 8); yield return 60;
             Time.captureDeltaTime = 0f;
         }
 
@@ -44,10 +44,10 @@ namespace BoplAbilities.SelfTest
             Time.captureDeltaTime = 1f / 60f;
             MyAbility = Payback.Name; yield return Stage(Middle, Right); yield return Press(At(1, 0), 3); yield return Shots("n07-payback", 6, 12); TestArena.Do(() => Form(Me)!.GetComponent<PlayerCollision>().killPlayer(Foe.Id, true, false)); yield return Shots("n07-hit", 3, 4, 3, 6); yield return 60;
             MyAbility = StormCloud.Name; yield return Stage(Left, Right); yield return Press(At(1, 0.75)); yield return Shots("n08-storm", 4, 14, 14, 24); yield return WaitFor(() => One<Cloud>() is { StrikesLeft: < 4 }, 100); yield return Shots("n08-strike", 1, 3, 8); yield return 60;
-            MyAbility = SkyBeam.Name; yield return Stage(Middle, Right); yield return Press(At(1, 0)); yield return Shots("n09-beam", 12, 28, 12, 25, 40); yield return 60;
-            MyAbility = Phase.Name; yield return Stage(Middle, Right); Aim = Vec2.NormalizedSafe(At(0.5, -1)); Button = 1; yield return Shots("n10-phase", 6, 8, 10, 15); Button = 0; yield return 60;
-            MyAbility = UpsideDown.Name; yield return Stage(Middle, At(5, -3)); Spawner.Place("Grenade", At(-6, -2)); yield return Press(At(1, 0)); yield return Shots("n11-flip", 5, 12, 20, 30); yield return 60;
-            MyAbility = RocketRain.Name; yield return Stage(Left, Right); yield return Press(At(1, 0)); yield return Shots("n12-rain", 12, 16, 8, 8, 10); yield return 60;
+            MyAbility = SkyBeam.Name; yield return Stage(Middle, Right); yield return Press(FoeAt - Place + At(0, -1.5)); yield return Shots("n09-beam", 12, 28, 12, 25, 40); yield return 60;
+            MyAbility = Phase.Name; yield return Stage(Middle, Right); Aim = Vec2.NormalizedSafe(At(0.5, -1)); Button = 1; yield return Shots("n10-phase", 6, 8, 10, 15); Button = 0; yield return 60; yield return Stage(Middle, At(5, -3)); Aim = At(1, 0); Button = 1; yield return 16; Button = 0; yield return Shots("n10-boo", 2, 4, 6); yield return 60;
+            MyAbility = UpsideDown.Name; yield return Stage(Middle, At(5, -3)); Spawner.Place("Grenade", At(-6, -2)); yield return Press(At(1, 0)); yield return Shots("n11-flip", 5, 12, 20, 30); yield return Press(At(1, 0), 3); yield return Shots("n11-down", 1, 4, 8); yield return 60;
+            MyAbility = RocketRain.Name; yield return Stage(Left, Right); Aim = Vec2.NormalizedSafe(FoeAt - Place + At(-2, -1.5)); Button = 1; yield return 12; yield return Photo("n12-aim1"); yield return 40; yield return Photo("n12-aim2"); Button = 0; yield return Shots("n12-rain", 12, 16, 8, 8, 8); yield return 60;
             Time.captureDeltaTime = 0f;
         }
 

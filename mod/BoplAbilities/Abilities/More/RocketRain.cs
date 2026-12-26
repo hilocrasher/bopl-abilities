@@ -5,7 +5,7 @@ using Ray = BoplAbilities.Core.Ray;
 
 namespace BoplAbilities.Abilities.More
 {
-    /// <summary>Marks a stretch where you aim. A moment later rockets come down on it from the sky, one after the other. A roof helps.</summary>
+    /// <summary>Marks a stretch where you aim. A moment later rockets come down on it from the sky, one after the other. A roof helps. The longer you hold, the closer together they fall.</summary>
     internal sealed class RocketRain : HandAbility
     {
         internal const string Name = "Rocket Rain";
@@ -17,17 +17,29 @@ namespace BoplAbilities.Abilities.More
         {
             RocketRain rain = CreateTemplate<RocketRain>(Name, Tuning.RocketRain.Cooldown);
             GloveView.AddTo(rain.gameObject, Artwork.Hands["rain"], new Vector2(1.35f, 0.1f));
+            SpotsView.AddTo(rain.gameObject);
             return rain.gameObject;
         }
 
         protected override void Fire()
         {
-            Fix scale = body.fixtrans.Scale, range = Tuning.RocketRain.Range * scale;
-            RaycastInformation wall = Ray.First(body.position, Aim, range, 1 << LayerMask.NameToLayer("wall"), 0);
-            Fix x = wall ? wall.nearPos.x : body.position.x + Aim.x * range;
-            Volley.Call(x, Aim.x < 0L ? -Fix.One : Fix.One, scale, Haste, PlayerId);
+            Volley.Call(Middle, Aim.x < 0L ? -Fix.One : Fix.One, body.fixtrans.Scale, Haste, PlayerId, Gap);
             AudioManager.Get().Play("reload2");
         }
+
+        /// <summary>Where the middle rocket would come down.</summary>
+        internal Fix Middle
+        {
+            get
+            {
+                Fix range = Tuning.RocketRain.Range * body.fixtrans.Scale;
+                RaycastInformation wall = Ray.First(body.position, Aim, range, 1 << LayerMask.NameToLayer("wall"), 0);
+                return wall ? wall.nearPos.x : body.position.x + Aim.x * range;
+            }
+        }
+
+        /// <summary>From one rocket to the next. It shrinks to half while the button is held.</summary>
+        internal Fix Gap => Tuning.RocketRain.Gap * body.fixtrans.Scale * (Fix.One - (Fix)0.5 * Fix.Clamp01((Held - (Fix)0.2) / (Fix)0.6));
     }
 
     /// <summary>The rockets of one call that are still to come.</summary>
@@ -35,14 +47,16 @@ namespace BoplAbilities.Abilities.More
     {
         private static Volley? template;
 
-        private Fix first, side, scale, haste, age;
+        private Fix first, side, scale, haste, age, gap;
         private int owner, sent;
 
         internal int Sent => sent;
         internal float Age => (float)age;
         internal float X(int number) => (float)Spot(number);
+        /// <summary>Half the width of a mark.</summary>
+        internal float Half => Mathf.Min(1.6f * (float)scale, (float)gap * 0.55f);
 
-        internal static void Call(Fix x, Fix side, Fix scale, Fix haste, int owner)
+        internal static void Call(Fix x, Fix side, Fix scale, Fix haste, int owner, Fix gap)
         {
             if (template == null)
             {
@@ -58,7 +72,8 @@ namespace BoplAbilities.Abilities.More
             volley.scale = scale;
             volley.haste = haste;
             volley.owner = owner;
-            volley.first = x - side * Tuning.RocketRain.Gap * scale * (Fix)(Tuning.RocketRain.Rockets - 1) * (Fix)0.5;
+            volley.gap = gap;
+            volley.first = x - side * gap * (Fix)(Tuning.RocketRain.Rockets - 1) * (Fix)0.5;
         }
 
         void IWarns.Warn(Signs signs)
@@ -74,7 +89,7 @@ namespace BoplAbilities.Abilities.More
             }
         }
 
-        private Fix Spot(int number) => first + side * Tuning.RocketRain.Gap * scale * (Fix)number;
+        private Fix Spot(int number) => first + side * gap * (Fix)number;
 
         private void Awake() => Updater.RegisterUpdatable(this);
 
@@ -99,6 +114,8 @@ namespace BoplAbilities.Abilities.More
         private int owner;
 
         internal float Size => (float)scale;
+        /// <summary>A Sky Beam has caught it and sends it back up.</summary>
+        internal bool Rising { get; private set; }
         /// <summary>How far its blast reaches. A grenade's reaches about 5.4.</summary>
         internal static float Reach(float scale) => 5.4f * (float)Tuning.RocketRain.ExplosionSize * scale;
 
@@ -133,14 +150,17 @@ namespace BoplAbilities.Abilities.More
         {
             if (GameTime.IsTimeStopped()) return;
             Fix step = Tuning.RocketRain.Speed * haste * dt;
-            RaycastInformation hit = Ray.First(place.position, Vec2.down, step, Ray.SolidMask(water: false), 0);
+            Rising = Column.Lifts(place.position);
+            Vec2 way = Rising ? Vec2.up : Vec2.down;
+            RaycastInformation hit = Ray.First(place.position, way, step, Ray.SolidMask(water: false), 0);
             if (hit)
             {
                 HeldExplosion.Spawn(hit.nearPos, Tuning.RocketRain.ExplosionSize * scale, owner, RocketRain.Name);
                 Updater.DestroyFix(gameObject);
                 return;
             }
-            place.position += Vec2.down * step;
+            place.position += way * step;
+            if (place.position.y > SceneBounds.Camera_YMax + (Fix)12L) { Updater.DestroyFix(gameObject); return; }
             if (place.position.y > SceneBounds.WaterHeight) return;
             if (!Constants.isSpaceLevel) Effects.WaterRing(new Vec2(place.position.x, SceneBounds.WaterHeight));
             Updater.DestroyFix(gameObject);

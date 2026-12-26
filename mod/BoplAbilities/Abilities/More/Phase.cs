@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BoplAbilities.Abilities.More
 {
-    /// <summary>You turn into a ghost and glide where you aim, through platforms and through everything that kills. Only water still gets you.</summary>
+    /// <summary>You turn into a ghost and glide where you aim, through platforms and through everything that kills. Only water still gets you. Whoever you scare when you come out is thrown off their feet.</summary>
     internal sealed class Phase : CustomAbility, IUntouchable, IBlinkable
     {
         internal const string Name = "Phase";
@@ -47,6 +47,21 @@ namespace BoplAbilities.Abilities.More
             body.selfImposedVelocity += (Aim * Tuning.Phase.Speed * Haste - body.selfImposedVelocity) * Turning;
         }
 
+        private void Boo(Vec2 at)
+        {
+            Fix scale = body.fixtrans.Scale, reach = Tuning.Phase.BooRange * scale;
+            bool any = false;
+            foreach (FixTransform other in Crowd.Players().ToArray())
+            {
+                if (Crowd.Friends(PlayerId, Crowd.IdOf(other)) || Vec2.Distance(other.position, at) > reach) continue;
+                Vec2 away = Vec2.NormalizedSafe(other.position - at + new Vec2(Fix.Zero, (Fix)1.2));
+                Crowd.Knock(other, away * Tuning.Phase.Boo);
+                any = true;
+            }
+            GhostView.Boo((Vector2)at, (float)reach, any, sprite);
+            if (any) AudioManager.Get().Play("swapIndicator");
+        }
+
         /// <summary>Inside a platform it comes out at the nearest edge.</summary>
         public override void ExitAbility(AbilityExitInfo exit)
         {
@@ -59,6 +74,7 @@ namespace BoplAbilities.Abilities.More
             exit.isFacingRight = Aim.x >= 0L;
             exit.lastSprite = ExitPose;
             Landing.Place(ref exit, null, Fix.Zero);
+            if (!blinked) Boo(exit.position);
             physics.gravity_modifier = Fix.One;
             ability.ExitAbility(exit);
         }

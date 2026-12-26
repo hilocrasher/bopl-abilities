@@ -32,6 +32,10 @@ namespace BoplAbilities.Core
         internal Fix Haste = Fix.One;
 
         protected int PlayerId => info.playerId;
+        /// <summary>Which of the three buttons this ability is on.</summary>
+        protected int Button => info.AbilityButtonUsedIndex012;
+        /// <summary>Sits this player at this computer? Only for show.</summary>
+        internal bool Here => player != null && player.IsLocalPlayer;
         protected bool ButtonHeld => player.AbilityButtonIsDown(info.AbilityButtonUsedIndex012);
 
         /// <summary>

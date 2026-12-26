@@ -6,7 +6,7 @@ namespace BoplAbilities.Abilities.More
 {
     /// <summary>
     /// Flying ants that chase the nearest enemy. They're slower than somebody who runs, they don't last long, and any
-    /// blast scatters them. Platforms are in their way like for everybody else.
+    /// blast scatters them. A shot takes a third of them. Platforms are in their way like for everybody else.
     /// </summary>
     internal sealed class AntSwarm : HandAbility
     {
@@ -36,9 +36,13 @@ namespace BoplAbilities.Abilities.More
         private static Swarm? template;
 
         public Fix haste = Fix.One, age;
+        /// <summary>How many shots they can take.</summary>
+        public int lives = 3;
+        private Fix safe;
         private Strike? bite;
 
         internal float Age => (float)age;
+        internal int Lives => lives;
         internal float Left => (float)(Tuning.AntSwarm.Lasts - age);
 
         internal static void Release(Vec2 at, Vec2 way, Fix scale, Fix haste, int owner)
@@ -55,6 +59,11 @@ namespace BoplAbilities.Abilities.More
         protected override void Touch(CollisionInformation hit, FixTransform it)
         {
             if (hit.layer == LayerMask.NameToLayer("Explosion")) spent = true;
+            else if (hit.layer == LayerMask.NameToLayer("Projectile") && safe <= 0L)
+            {
+                safe = (Fix)0.15;
+                if (--lives <= 0) spent = true;
+            }
         }
 
         public override void UpdateSim(Fix dt)
@@ -64,9 +73,10 @@ namespace BoplAbilities.Abilities.More
             bite?.SetDeadly(!frozen);
             if (frozen) return;
             age += dt;
+            safe -= dt;
             if (spent || age >= Tuning.AntSwarm.Lasts)
             {
-                SwarmView.Scatter((Vector2)body.position, (float)Scale, GetComponent<SpriteRenderer>());
+                SwarmView.Scatter((Vector2)body.position, (float)Scale, lives, GetComponent<SpriteRenderer>());
                 bite?.End();
                 Gone();
                 return;

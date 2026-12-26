@@ -106,6 +106,20 @@ namespace BoplAbilities.Core
             return body.Velocity;
         }
 
+        /// <summary>Throws a player off their feet and away. Forms that nothing can push stay where they are.</summary>
+        internal static void Knock(FixTransform player, Vec2 speed)
+        {
+            if (!player.TryGetComponent(out PlayerBody body) || player.TryGetComponent(out Ability form) && !form.isPushable) return;
+            if (player.TryGetComponent(out PlayerPhysics legs) && legs.IsGrounded())
+            {
+                Vec2 up = legs.getAttachedGround().currentNormal(body.position);
+                LetGo(player);
+                body.position += up * (Fix)0.2;
+                body.selfImposedVelocity = up * (Fix)8L;
+            }
+            body.externalVelocity += speed;
+        }
+
         /// <summary>Takes a player off whatever they stand on. They keep their speed.</summary>
         internal static void LetGo(FixTransform player)
         {

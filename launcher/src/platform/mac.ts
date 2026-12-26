@@ -7,6 +7,7 @@ import { MODS_ON } from "../core/loader.ts";
 import { Problem } from "../core/problem.ts";
 import { type Place, type Platform, until, type WineHome } from "./platform.ts";
 import { type Env, run, start } from "./run.ts";
+import { MacSetup } from "./setup.ts";
 
 const CROSSOVER = "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine";
 const STEAM_EXE = "C:\\Program Files (x86)\\Steam\\steam.exe";
@@ -37,12 +38,18 @@ export function hasOverride(registry: string): boolean {
 
 export class Mac implements Platform {
   readonly kind = "mac";
+  readonly setup: MacSetup;
   private readonly appFolders: string[];
   private readonly bottles: string;
 
   constructor(home = os.homedir(), applications = "/Applications") {
     this.appFolders = [applications, path.join(home, "Applications"), path.join(home, "Applications/Sikarugir"), path.join(applications, "Sikarugir")];
     this.bottles = path.join(home, "Library/Application Support/CrossOver/Bottles");
+    this.setup = new MacSetup({
+      folders: this.appFolders, prefixOf, wineHomes: () => this.wineHomes(), steamIn: wine => this.steamIn(wine),
+      wine: (wine, args, timeout) => this.wine(wine, args, timeout), startWine: (wine, args, cwd, more) => this.startWine(wine, args, cwd, more),
+      open: app => start("/usr/bin/open", [app]),
+    });
   }
 
   /** Every Wine setup on this Mac that has Steam in it. */
@@ -132,9 +139,9 @@ export class Mac implements Platform {
     return /ActiveUser\s+REG_DWORD\s+0x(?!0+\s*$)[0-9a-f]+/im.test(out);
   }
 
-  private async wine(wine: WineHome, args: string[]) {
+  private async wine(wine: WineHome, args: string[], timeout = 60_000) {
     const { file, before, env } = await this.command(wine);
-    return run(file, [...before, ...args], env, 60_000);
+    return run(file, [...before, ...args], env, timeout);
   }
 
   private async startWine(wine: WineHome, args: string[], cwd: string, more: Env = {}): Promise<void> {

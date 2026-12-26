@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { open as openFile, readFile, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import type { Place, Platform } from "../platform/platform.ts";
+import type { Place, Platform, SetupState } from "../platform/platform.ts";
 import { sleep } from "../platform/platform.ts";
 import { fromCode, toCode } from "./code.ts";
 import { acceptable, type Changes, changesIn, isModConfig, isPersonal, parseConfig, type Setting, withChanges, withoutPersonal } from "./config.ts";
@@ -162,6 +162,17 @@ export class Launcher {
   }
 
   findGame = () => this.queue(async () => { await this.look(); await this.readBack(); await this.save(); return this.saved.place !== undefined; });
+
+  /** How far a new Mac is with Windows Steam and the game. Nothing on Windows, where Steam is just Steam. */
+  setup = async (): Promise<SetupState | undefined> => {
+    const state = await this.o.platform.setup?.state();
+    if (state?.step === "done" && !(await this.findGame())) return { ...state, step: "game" };
+    return state;
+  };
+
+  setupNext = () => this.queue(async () => {
+    await this.o.platform.setup?.next((step, share) => this.say(step, share), (url, maxBytes, progress) => download(this.o.fetch, url, maxBytes, progress));
+  });
 
   pickGame = (folder: string) => this.queue(async () => {
     const game = gameFolderNear(folder);

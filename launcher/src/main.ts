@@ -44,6 +44,8 @@ const start = async () => {
     view: () => launcher.view(),
     play: (modded: unknown) => launcher.play(modded === true),
     findGame: () => launcher.findGame(),
+    setup: () => launcher.setup(),
+    setupNext: () => launcher.setupNext(),
     pickGame: async () => {
       const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pick the Bopl Battle folder", properties: ["openDirectory", "treatPackageAsDirectory"] });
       if (filePaths[0]) await launcher.pickGame(filePaths[0]);

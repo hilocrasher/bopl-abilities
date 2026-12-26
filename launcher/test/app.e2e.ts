@@ -97,6 +97,33 @@ test("shows what to do when the game isn't there, and Wine only on a Mac", async
   assert.match((await page.textContent("#dialogBody"))!, /Wine wrapper/);
 });
 
+test("walks a new Mac through the setup", async t => {
+  const { page } = await open(t, { game: false, kind: "mac" });
+  const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  const now = () => page.waitForSelector(".steps .now"), title = (text: string) => page.waitForFunction(want => document.querySelector(".steps .now strong")?.textContent === want, text);
+  await press("Set up");
+  await now();
+  await shot(page, "11-setup-start");
+  await press("Get it");
+  await title("An empty wrapper");
+  assert.match((await page.textContent(".steps .now"))!, /WS12WineSikarugir10\.0_8/);
+  await shot(page, "12-setup-wrapper");
+  await press("Open Sikarugir");
+  await page.waitForSelector(".steps .wrong");
+  await shot(page, "13-setup-wrong-engine");
+  await press("Open Sikarugir");
+  await title("Windows Steam");
+  await press("Install");
+  await page.waitForFunction(() => document.getElementById("setupStep")?.textContent === "Getting Steam 62%");
+  await shot(page, "14-setup-steam");
+  await page.waitForFunction(() => /Sign in to Steam/.test(document.querySelector(".steps .now")!.textContent!));
+  await shot(page, "15-setup-signin");
+  await press("Open Steam");
+  // Steam shows the game by itself, so nobody has to press anything here.
+  await page.waitForFunction(() => /43%/.test(document.querySelector(".steps .now")?.textContent ?? ""));
+  await shot(page, "16-setup-game");
+});
+
 test("the window can't be tricked into doing anything else", async t => {
   const { page } = await open(t);
   type Bridge = { launcher: { call(name: string, ...args: unknown[]): Promise<{ ok: boolean; message?: string }> } };

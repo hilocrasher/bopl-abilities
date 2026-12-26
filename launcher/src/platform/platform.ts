@@ -12,9 +12,31 @@ export interface WineHome {
   name: string;
 }
 
+/** Downloads something and says how far it is. */
+export type Get = (url: string, maxBytes: number, progress: (share: number) => void) => Promise<Uint8Array>;
+
+/** What a new Mac still needs, in this order. */
+export type SetupStep = "rosetta" | "creator" | "wrapper" | "steam" | "signin" | "game" | "done";
+export interface SetupState {
+  step: SetupStep;
+  wine?: string;
+  /** There is an empty wrapper, but Steam doesn't work with its engine. */
+  wrongEngine?: boolean;
+  /** How much of the game Steam has downloaded, from 0 to 1. */
+  share?: number;
+}
+
+/** Gets Windows Steam and the game onto a Mac that has neither. */
+export interface Setup {
+  state(): Promise<SetupState>;
+  /** Does what it can for the step it's at. */
+  next(say: (step: string, share?: number) => void, get: Get): Promise<void>;
+}
+
 /** Everything that differs between Windows and Mac. The rest of the launcher doesn't know which one it's on. */
 export interface Platform {
   readonly kind: "windows" | "mac";
+  readonly setup?: Setup;
   /** Finds the game by itself. */
   find(): Promise<Place | undefined>;
   /** Works out the rest from a game folder that somebody picked. */

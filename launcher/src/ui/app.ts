@@ -1,6 +1,7 @@
 import type { ModView, View } from "../core/launcher.ts";
 import type { StoreMod } from "../core/thunderstore.ts";
 import type { Setting } from "../core/config.ts";
+import type { SetupState, SetupStep } from "../platform/platform.ts";
 
 type Answer<T> = { ok: true; value: T } | { ok: false; message: string; help: string };
 declare global {
@@ -85,9 +86,10 @@ function draw() {
   if (view.updates.state === "ready" && !running && !busy && !$<HTMLDialogElement>("dialog").open) void work("Updating the launcher", () => ask("updateLauncher"));
 }
 
-function notices({ updates, strangers, outcome, running, mods }: View): Node[] {
+function notices({ updates, strangers, outcome, running, mods, platform, game }: View): Node[] {
   const list: Node[] = [];
   const note = (words: string, help: string, bad: boolean, ...actions: Node[]) => list.push(el("div", { className: `card notice${bad ? " bad" : ""}` }, el("div", { className: "words" }, el("strong", {}, words), help ? el("p", {}, help) : ""), ...actions));
+  if (platform === "mac" && !game) note("New to this Mac?", "The launcher can set up Windows Steam and Bopl Battle.", false, button("Set up", openSetup, "main"));
   if (running && outcome === "not loaded") note("Your mods didn't load", "Close the game and press Play modded again. If it stays like this, look at the log.", true, button("Log", openLog));
   if (updates.launcher && updates.state === "getting") note(`Getting launcher ${updates.launcher}`, "You can play in the meantime.", false);
   else if (updates.launcher && updates.state === "ready") note(`Launcher ${updates.launcher} is ready`, running ? "It updates after you close the game." : "", false);
@@ -132,6 +134,59 @@ function show(title: string, ...body: Child[]) {
   $("dialogBody").scrollTop = 0;
 }
 const close = () => $<HTMLDialogElement>("dialog").close();
+
+/** The newest engine that shows Steam's window. The first one in Sikarugir's list is newer, but Steam stays black in it. */
+const ENGINE = "WS12WineSikarugir10.0_8";
+
+/** Walks through what a new Mac needs. It looks at what's already there, so closing it halfway is fine. */
+function openSetup() {
+  const list = el("ol", { className: "steps" }), dialog = $<HTMLDialogElement>("dialog");
+  let last = "", working = false, asked = false;
+  const steps: { on: SetupStep[]; title: string; body: (state: SetupState) => Child[] }[] = [
+    { on: ["rosetta"], title: "Rosetta", body: () => [el("p", {}, "Apple's helper for older programs. Installing it means you agree to Apple's license for it."), go("Install")] },
+    { on: ["creator"], title: "Sikarugir", body: () => [el("p", {}, "A free app by the Sikarugir team. It lets Windows programs run on a Mac."), go("Get it")] },
+    { on: ["wrapper"], title: "An empty wrapper", body: ({ wrongEngine }) => [
+      wrongEngine && el("p", { className: "wrong" }, "Your wrapper has an engine that keeps Steam black. Make another one with the engine below."),
+      el("p", {}, "This is what Windows Steam goes into. In Sikarugir:"),
+      el("ol", {}, el("li", {}, "Press ", el("b", {}, "Download Template"), " and wait."), el("li", {}, "Press ", el("b", {}, "Change"), " and get the engine ", el("b", {}, ENGINE), "."), el("li", {}, "Press ", el("b", {}, "Create"), " and name it Steam.")),
+      go("Open Sikarugir")] },
+    { on: ["steam", "signin"], title: "Windows Steam", body: ({ step, wine }) => (step === "steam" ? [el("p", {}, `Goes into ${wine}. Wait until Sikarugir says it's done.`), go("Install")] : [el("p", {}, "Sign in to Steam in the window that opened. The first start takes a few minutes."), go("Open Steam", "")]) },
+    { on: ["game"], title: "Bopl Battle", body: ({ share }) => [el("p", {}, share ? `Steam is downloading it, ${Math.round(share * 100)}%.` : "Press Install in the Steam window. You need to own the game."), !share && go("Show it in Steam", "")] },
+  ];
+  const go = (words: string, className = "main") => button(words, () => void next(), className);
+  const next = async () => {
+    working = true;
+    draw(last ? JSON.parse(last) as SetupState : undefined);
+    try { await ask("setupNext"); } catch (error) { if (!(error instanceof Failed)) throw error; }
+    working = false;
+    last = "";
+    await look();
+  };
+  const draw = (state?: SetupState) => {
+    if (!state) return;
+    const at = steps.findIndex(s => s.on.includes(state.step));
+    list.replaceChildren(...steps.filter((_, i) => i > 0 || at === 0).map(s => {
+      const i = steps.indexOf(s), now = i === at;
+      return el("li", { className: i < at ? "done" : now ? "now" : "" }, el("strong", {}, s.title), ...(now ? (working ? [el("p", { id: "setupStep" }, "One moment")] : s.body(state)) : []));
+    }));
+  };
+  const look = async () => {
+    const state = await ask<SetupState | undefined>("setup");
+    if (!state || working || !list.isConnected) return;
+    if (state.step === "done") { close(); await load(); toast("Bopl Battle is ready", "Press Play modded."); return; }
+    if (JSON.stringify(state) !== last) { last = JSON.stringify(state); draw(state); }
+    // Right after signing in, Steam can show the game by itself.
+    if (state.step === "game" && !asked) { asked = true; if (!state.share) await next(); }
+  };
+  show("Set up this Mac", list, el("p", { className: "soft" }, "You can close this and go on later."));
+  const watch = async () => {
+    while (list.isConnected && dialog.open) {
+      if (!working) await look().catch(() => {});
+      await new Promise(done => setTimeout(done, 2000));
+    }
+  };
+  void watch();
+}
 
 async function openPaste() {
   const box = el("textarea", { placeholder: "BOPL1-", spellcheck: false, "aria-label": "Friend code", oninput: () => void read() });
@@ -280,6 +335,10 @@ $("profile").onchange = e => void quick("selectProfile", (e.target as HTMLSelect
 $("dialog").addEventListener("close", draw);
 $("dialog").addEventListener("click", e => { if (e.target === e.currentTarget) close(); });
 window.launcher.onChanged(() => { if (!busy) void load(); });
+window.launcher.onStep((step, share) => {
+  const line = document.getElementById("setupStep");
+  if (line) line.textContent = share ? `${step} ${Math.round(share * 100)}%` : step;
+});
 window.launcher.onStep((step, share) => { if (busy) { busy = share ? `${step} ${Math.round(share * 100)}%` : step; $("status").textContent = busy; } });
 
 document.addEventListener("dragover", e => e.preventDefault());

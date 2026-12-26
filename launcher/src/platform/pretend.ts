@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isGameFolder } from "../core/game.ts";
-import { type Place, type Platform, sleep } from "./platform.ts";
+import { type Place, type Platform, type Setup, type SetupState, sleep } from "./platform.ts";
 
 /** Stands in for a real computer in the window tests, so they never touch Steam or a real game. Not used in the packaged app. */
 export class Pretend implements Platform {
@@ -13,6 +13,17 @@ export class Pretend implements Platform {
     this.game = game;
     this.kind = kind === "mac" ? "mac" : "windows";
   }
+
+  /** A new Mac, where every step works the first time. */
+  private readonly steps: SetupState[] = [{ step: "creator" }, { step: "wrapper" }, { step: "wrapper", wrongEngine: true }, { step: "steam", wine: "Steam" }, { step: "signin", wine: "Steam" }, { step: "game", wine: "Steam" }, { step: "game", wine: "Steam", share: 0.43 }, { step: "done", wine: "Steam" }];
+  readonly setup: Setup = {
+    state: async () => this.steps[0]!,
+    next: async say => {
+      if (this.steps[0]!.step === "steam") { say("Getting Steam", 0.62); await sleep(1500); }
+      this.steps.shift();
+      if (this.steps[0]!.step === "done") { await mkdir(path.join(this.game, "BoplBattle_Data"), { recursive: true }); await writeFile(path.join(this.game, "BoplBattle.exe"), ""); }
+    },
+  };
 
   async find(): Promise<Place | undefined> { return isGameFolder(this.game) ? this.place(this.game) : undefined; }
   async place(game: string): Promise<Place> {

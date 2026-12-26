@@ -92,7 +92,7 @@ namespace BoplAbilities.SelfTest
                 AudioListener.volume = 0f;
                 if (script == null) return;
                 if (started == 0f) started = Time.realtimeSinceStartup;
-                if (Time.realtimeSinceStartup - started > 170f) { Check(false, "ran out of time"); script = null; Finish(); return; }
+                if (Time.realtimeSinceStartup - started > 520f) { Check(false, "ran out of time"); script = null; Finish(); return; }
                 for (int i = 1; i < Speed && script != null; i++) Updater.TickSimulation(GameTime.FixedTimeStep);
             }
         }

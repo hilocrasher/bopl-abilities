@@ -26,6 +26,10 @@ namespace BoplAbilities.Online
             }
         }
 
+        /// <summary>What helps against these differences. The launcher only updates itself when it's opened.</summary>
+        internal static string Advice(System.Collections.Generic.IEnumerable<string> differences) => differences.Any(d => d.Contains(" has version "))
+            ? "Close the launcher and open it again, both of you." : "Share your friend code in the launcher to fix it.";
+
         /// <summary>What to tell the player about somebody else's text, or null if it matches.</summary>
         internal static string? Difference(string name, string mine, string? theirs)
         {

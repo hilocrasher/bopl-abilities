@@ -70,6 +70,7 @@ namespace GameImprovements.BotLab
             DontDestroyOnLoad(runner.gameObject);
             runner.gameObject.AddComponent<Watchdog>();
             Watchdog.Install(Folder);
+            if (Order("stress", "") != "") runner.gameObject.AddComponent<Stress>();
         }
 
         internal static void Finish()

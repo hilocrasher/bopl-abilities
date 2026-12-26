@@ -140,6 +140,7 @@ namespace BoplAbilities.Abilities.More
             bolt.Place((from + to) * (Fix)0.5, Vec2.up, Vec2.down);
             sinceStrike = Fix.Zero;
             Effects.LightSmoke(from, to, BoltWidth * scale);
+            Dome.Charge(from, to);
             if (!Constants.isSpaceLevel && to.y <= SceneBounds.WaterHeight) Effects.WaterRing(to);
             LightningView.Along(new System.Collections.Generic.List<Vec2> { from, to }, (float)scale * 1.2f, (float)BoltTime + 0.12f, owner, transform.GetChild(0).GetComponent<SpriteRenderer>());
             AudioManager.Get().Play("lightning");

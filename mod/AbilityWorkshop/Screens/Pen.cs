@@ -52,6 +52,9 @@ namespace AbilityWorkshop.Screens
             Next(sprite, x, y, left ? -size.x : size.x, size.y * flat, turn, color, new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height));
         }
 
+        /// <summary>A soft shaft of light from the ground to the top.</summary>
+        internal void Glow(Sprite? sprite, float x, float wide, float high, float alpha) { if (sprite != null) Next(sprite, x, high * 0.5f - 0.3f, wide, high, 0f, new Color(1f, 1f, 1f, alpha), middle); }
+
         private static readonly Vector2 middle = new Vector2(0.5f, 0.5f);
         internal static readonly Color Ink = new Color(0.04f, 0.04f, 0.04f);
 

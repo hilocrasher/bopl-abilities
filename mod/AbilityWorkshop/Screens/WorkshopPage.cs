@@ -51,9 +51,11 @@ namespace AbilityWorkshop.Screens
             StopTyping();
         }
 
+        private static readonly Preview film = new Preview();
+
         internal static void Tick(Board board)
         {
-            Preview.Tick();
+            film.Tick();
             if (Typing) Type();
             if (!Typing && board.Focus != pointed && (Describes(board.Focus) || Describes(pointed))) Pages.Redraw();
         }
@@ -128,7 +130,7 @@ namespace AbilityWorkshop.Screens
             }
 
             y += 76f;
-            Preview.Paint(area, In, y, wide, 356f, player, shown, Slimes.Icon(player, slot), Order(player).Where(i => i != slot).Select(i => Slimes.Icon(player, i)).ToArray());
+            film.Paint(area, In, y, wide, 356f, player, shown, Slimes.Icon(player, slot), Order(player).Where(i => i != slot).Select(i => Slimes.Icon(player, i)).ToArray());
             if (tries)
             {
                 Transform tag = Draw.Box(area, In + wide / 2f - 170f, y + 306f, 340f, 42f, 21f, Draw.Gold).transform;

@@ -7,7 +7,7 @@ namespace BoplAbilities.Abilities.More
 {
     /// <summary>
     /// A bubble around the place where you stand. What flies at it is thrown back and can then hurt whoever sent it, and
-    /// enemies are pushed out. Press again and it bursts, which throws everybody near it away. Beams, blasts and lightning still go through, so it's no place to fall asleep.
+    /// enemies are pushed out. Press again and it bursts, which throws everybody near it away. Lightning that goes through charges it: the next enemy at the rim gets it. Beams, blasts and lightning still go through, so it's no place to fall asleep.
     /// </summary>
     internal sealed class ForceDome : HandAbility
     {
@@ -35,6 +35,8 @@ namespace BoplAbilities.Abilities.More
     {
         private static readonly Fix Slowest = (Fix)22L, Opening = (Fix)0.12;
         private static readonly List<BoplBody> Things = new List<BoplBody>();
+        private static readonly List<Dome> All = new List<Dome>();
+        private static readonly Fix ZapTime = (Fix)0.12, ZapWidth = (Fix)0.55;
         private static Dome? template;
 
         private FixTransform place = null!;
@@ -42,12 +44,15 @@ namespace BoplAbilities.Abilities.More
         private bool anchored;
         private Fix age, size;
         private int owner, button;
-        private bool letGo;
+        private bool letGo, charged;
+        private Strike? zap;
+        private Fix sinceZap;
 
         internal float Age => (float)age;
         internal float Left => (float)(Tuning.ForceDome.Lasts - age);
         internal float Size => (float)size;
         internal int Owner => owner;
+        internal bool Charged => charged;
         /// <summary>Where something bounced off last, and how often that has happened. For the picture.</summary>
         internal Vector2 HitAt { get; private set; }
         internal int Hits { get; private set; }
@@ -69,6 +74,21 @@ namespace BoplAbilities.Abilities.More
             dome.button = button;
             dome.anchored = ground != null;
             if (ground != null) dome.anchor = new Anchor(ground, at);
+            All.RemoveAll(d => d == null || d.IsDestroyed); // from earlier rounds
+            All.Add(dome);
+        }
+
+        /// <summary>Lightning went from here to there. Every bubble on the way keeps some of it.</summary>
+        internal static void Charge(Vec2 from, Vec2 to)
+        {
+            Vec2 way = to - from;
+            Fix long_ = Vec2.SqrMagnitude(way);
+            foreach (Dome dome in All)
+            {
+                if (dome == null || dome.IsDestroyed) continue;
+                Fix along = long_ > (Fix)0.01 ? Fix.Clamp01(Vec2.Dot(dome.place.position - from, way) / long_) : Fix.Zero;
+                if (Vec2.SqrMagnitude(from + way * along - dome.place.position) < dome.size * dome.size) dome.charged = true;
+            }
         }
 
         void IListens.Tell(Signs signs) => signs.Mine(ForceDome.Name, owner, (Vector2)place.position, (float)(size + Tuning.ForceDome.BurstRange * (size / Tuning.ForceDome.Size)), Left);
@@ -84,13 +104,18 @@ namespace BoplAbilities.Abilities.More
         public override void UpdateSim(Fix dt)
         {
             if (anchored && !anchor.Gone) place.position = anchor.Place;
-            if (GameTime.IsTimeStopped()) return;
+            bool frozen = GameTime.IsTimeStopped();
+            zap?.SetDeadly(!frozen);
+            if (frozen) return;
             age += dt;
+            sinceZap += dt;
+            if (zap != null && sinceZap >= ZapTime) { zap.End(); zap = null; }
             bool burst = Recall.Pressed(owner, button, ref letGo, place.position);
             if (burst) Burst();
             if (burst || age >= Tuning.ForceDome.Lasts)
             {
                 DomeView.Pop((Vector2)place.position, (float)size, owner, transform.GetChild(1).GetComponent<SpriteRenderer>());
+                zap?.End();
                 Updater.DestroyFix(gameObject);
                 return;
             }
@@ -125,10 +150,27 @@ namespace BoplAbilities.Abilities.More
                 Fix distance = Vec2.Magnitude(out_), edge = reach + (Fix)0.8;
                 if (distance >= edge || distance < (Fix)0.1) continue;
                 out_ /= distance;
+                if (charged) Zap(body.position, out_);
                 Fix inwards = -Vec2.Dot(player.selfImposedVelocity, out_);
                 if (inwards > 0L) player.selfImposedVelocity += out_ * inwards;
                 player.externalVelocity += out_ * (Tuning.ForceDome.Push * dt);
             }
+        }
+
+        /// <summary>The lightning it kept jumps to whoever came too close.</summary>
+        private void Zap(Vec2 at, Vec2 out_)
+        {
+            charged = false;
+            sinceZap = Fix.Zero;
+            Vec2 from = place.position + out_ * Fix.Min(size * (Fix)0.5, (Fix)2L), to = at + out_ * (Fix)0.8;
+            Fix length = Fix.Max(Vec2.Magnitude(to - from), Fix.One);
+            zap = Strike.Begin(this, ForceDome.Name, owner, new Vec2(ZapWidth, length * (Fix)0.5), Fix.One, (Fix)30L);
+            zap.Place((from + to) * (Fix)0.5, out_, out_);
+            Effects.LightSmoke(from, to, ZapWidth);
+            LightningView.Along(new List<Vec2> { from, to }, 1.2f, (float)ZapTime + 0.12f, owner, transform.GetChild(1).GetComponent<SpriteRenderer>());
+            Hits++;
+            HitAt = (Vector2)at;
+            AudioManager.Get().Play("lightning");
         }
 
         /// <summary>Everybody and everything loose near the rim flies off, and what flies can hurt whoever sent it.</summary>

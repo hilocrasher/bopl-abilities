@@ -276,18 +276,18 @@ Switch any of them off under **Tune**, like the others.
 
 | What should happen | Auto | You |
 |---|---|---|
-| **Swap Shot**: trades places and speed with an enemy, a boulder or a grenade. A platform just makes it fizzle | Pass | |
-| **Rewind**: puts me back where I was, also out of a fall, and shoves enemies away where I left. What I used in between is ready again | Pass | |
-| **Decoy**: a copy hops off while I'm invisible. Touching or shooting it sets it off | Pass | |
-| **Sentry**: unfolds on a platform and shoots at enemies it sees. A blast breaks it, a second one replaces the first | Pass | |
-| **Ant Swarm**: finds an enemy, is scattered by a blast, and leaves me alone | Pass | |
-| **Force Dome**: shots fly back, enemies are pushed out | Pass | |
-| **Payback**: something that would kill me sets off a blast instead. If nothing comes, the wait is longer. Water still kills | Pass | |
-| **Storm Cloud**: drifts on, four strikes straight down, then it's gone | Pass | |
-| **Sky Beam**: lifts everyone in it, me too, and slams them down | Pass | |
-| **Phase**: through platforms and blasts. Let go inside a platform, I come out at its edge. Water still kills | Pass | |
-| **Upside Down**: enemies and loose things fall up, then come down again | Pass | |
-| **Rocket Rain**: five rockets on the marked place. Into the water they only splash | Pass | |
+| **Swap Shot**: trades places and speed with an enemy, a boulder or a grenade. It bounces off a platform once, the second one makes it fizzle | Pass | |
+| **Rewind**: puts me back where I was, also out of a fall, and shoves enemies away where I left. What I used in between is ready again. Held, a clock shows where I would go | Pass | |
+| **Decoy**: a copy hops off while I'm invisible. Touching or shooting it sets it off, and so does pressing the button again | Pass | |
+| **Sentry**: unfolds on a platform and shoots at enemies it sees. It aims ahead of someone running. A blast breaks it, a second one replaces the first | Pass | |
+| **Ant Swarm**: finds an enemy, an arrow takes one ant, a blast all of them, and they leave me alone | Pass | |
+| **Force Dome**: shots fly back, enemies are pushed out. Pressing again bursts it and throws enemies away | Pass | |
+| **Payback**: something that would kill me sets off a blast instead. If nothing comes, the wait is longer. More hits make the blast bigger. Water still kills | Pass | |
+| **Storm Cloud**: follows the nearest enemy slowly, four strikes straight down, then it's gone | Pass | |
+| **Sky Beam**: lifts everyone in it, me too, and slams them down with a shock on the ground. Rockets that fall into it turn around | Pass | |
+| **Phase**: through platforms and blasts. Let go inside a platform, I come out at its edge. Coming out next to an enemy throws them up. Water still kills | Pass | |
+| **Upside Down**: enemies and loose things fall up, then come down again, or hard and at once when I press again | Pass | |
+| **Rocket Rain**: five rockets on the marked place, closer together when I hold longer. Into the water they only splash | Pass | |
 | All of them at once with every other ability, four long messes | Pass | |
 | The list to pick abilities from has sections, on the select screen and between rounds | Pass | |
 

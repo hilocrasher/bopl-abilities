@@ -106,6 +106,7 @@ namespace BoplAbilities.Abilities
             Now = Phase.Charged;
             timer = Fix.Zero;
             Effects.LightSmoke(sky, end, Tuning.Mjolnir.BoltWidth * scale);
+            More.Dome.Charge(sky, end);
             touch = Strike.Begin(this, Name, PlayerId, new Vec2(Tuning.Mjolnir.StrikeSize, Tuning.Mjolnir.StrikeSize), scale, Tuning.Mjolnir.PushSpeed);
             touch.Place(body.position, Vec2.up, Vec2.up);
         }
@@ -156,7 +157,10 @@ namespace BoplAbilities.Abilities
 
             Path path = Trace(from, aim, scale, shooter);
             for (int i = 1; i < path.Points.Count; i++)
+            {
                 bolt.arc.Add(bolt.Box(path.Points[i - 1], path.Points[i], Tuning.Mjolnir.BoltWidth, scale, hurtsOwner: i > path.Bounce));
+                More.Dome.Charge(path.Points[i - 1], path.Points[i]);
+            }
             LightningView.Along(path.Points, (float)scale, (float)Tuning.Mjolnir.BoltTime + 0.12f, owner, near);
             if (path.Hit && !path.Hit.pp.fixTrans.gameObject.Is(Tag.Platform)) Effects.Shove(path.Hit, path.Direction, Tuning.Mjolnir.PushSpeed * scale);
 

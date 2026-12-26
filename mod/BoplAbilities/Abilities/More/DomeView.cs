@@ -10,6 +10,7 @@ namespace BoplAbilities.Abilities.More
         private SpriteRenderer bubble = null!, rim = null!;
         private float hit;
         private int hits;
+        private float spark;
 
         internal static void AddTo(GameObject template)
         {
@@ -46,6 +47,14 @@ namespace BoplAbilities.Abilities.More
             Color team = Color.Lerp(SentryView.TeamColor(dome.Owner), Color.white, 0.25f + 0.5f * hit);
             bubble.color = new Color(team.r, team.g, team.b, 0.9f * fade);
             rim.color = new Color(1f, 1f, 1f, fade);
+            if (!dome.Charged) return;
+            // Loaded with lightning: it flickers yellow, and sparks run around it.
+            float flicker = 0.75f + 0.25f * Mathf.Sin(Time.time * 40f);
+            bubble.color = Color.Lerp(bubble.color, new Color(1f, 0.93f, 0.35f, 1f), 0.6f * flicker);
+            if ((spark -= Time.deltaTime) > 0f) return;
+            spark = 0.05f;
+            Vector2 way = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)) * Vector2.right;
+            Puffs.Begin("Spark", 0.25f).Add(Artwork.Star, (Vector2)transform.position + way * dome.Size, way * 5f, new Color32(0xFF, 0xF2, 0x7A, 255), 2.2f, 0.3f, rim, 3);
         }
 
         /// <summary>Drops of soap where the rim was.</summary>

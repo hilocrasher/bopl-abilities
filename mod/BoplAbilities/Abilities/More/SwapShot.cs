@@ -50,7 +50,7 @@ namespace BoplAbilities.Abilities.More
                 template = Template<SwapBall>("Swap ball", Weight);
                 BallView.AddTo(template.gameObject, Artwork.SwapBall, BallView.Spin.Round, new Color32(0xC9, 0x8C, 0xFF, 255));
             }
-            Throw(template, at, velocity, scale, Radius, owner);
+            Throw(template, at, velocity, scale, Radius, owner).flying = velocity; // it may touch a platform before its first tick
         }
 
         protected override void Touch(CollisionInformation hit, FixTransform it)

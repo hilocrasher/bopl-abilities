@@ -10,7 +10,7 @@ namespace AbilityWorkshop.Screens
     /// A little film of the ability with its parts, with the pictures the game itself uses: what you turn into, what
     /// flies, and what happens to the other one. It's drawn, not played, so nothing in it can touch the match.
     /// </summary>
-    internal static class Preview
+    internal sealed class Preview
     {
         /// <summary>How something gets to the other one.</summary>
         private enum Way { Shot, Lob, Ray, Charge, Dig, Slam, Above, Around, Own }
@@ -83,24 +83,32 @@ namespace AbilityWorkshop.Screens
             ["Rocket Rain"] = new Film("hand_rain", Way.Above, "rocket", 0.95f, Fate.Blast, 19f, 0.4f),
         };
 
-        private static Build? build;
-        private static Pen? pen;
-        private static Player you = null!, them = null!;
-        private static Film film = null!;
-        private static Sprite plate = null!;
-        private static Sprite[] others = null!;
+        private Build? build;
+        private Pen? pen;
+        private Material you = null!, them = null!;
+        private Film film = null!;
+        private Sprite plate = null!;
+        private Sprite[] others = null!;
         private static Sprite? stage, front, ledge;
-        private static float wide, high, size, speed, began;
-        private static string shown = "";
-        private static Color tone;
+        private float wide, high, size, speed, began;
+        private string shown = "";
+        private Color tone;
 
-        internal static void Paint(Transform parent, float x, float y, float w, float h, Player player, Build now, Sprite icon, Sprite[] rest)
+        internal void Paint(Transform parent, float x, float y, float w, float h, Player player, Build now, Sprite icon, Sprite[] rest)
+        {
+            List<Player> all = PlayerHandler.Get().PlayerList();
+            Player other = all.FirstOrDefault(p => p.Id != player.Id && p.Team != player.Team) ?? all.FirstOrDefault(p => p.Id != player.Id) ?? player;
+            Paint(parent, x, y, w, h, player.Color, other.Color, now, icon, rest);
+        }
+
+        internal void Paint(Transform parent, float x, float y, float w, float h, Material mine, Material theirs, Build now, Sprite icon, Sprite[] rest)
         {
             build = now;
             plate = icon;
             others = rest;
-            you = player;
-            them = PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.Id != player.Id && p.Team != player.Team) ?? PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.Id != player.Id) ?? player;
+            you = mine;
+            them = theirs;
+            Props.Tidy();
             size = speed = 1f;
             foreach (PartInfo part in now.Parts.Select(PartInfo.Of)) { size *= (float)part.Size; speed *= (float)part.Speed; }
             tone = Look.Colors[now.Color];
@@ -127,11 +135,11 @@ namespace AbilityWorkshop.Screens
             Tick();
         }
 
-        private static Pen? back;
+        private Pen? back;
         /// <summary>For the test lab: shows this moment instead of playing on.</summary>
         internal static float? Frozen;
 
-        internal static void Tick()
+        internal void Tick()
         {
             if (pen == null || back == null || build == null || film == null) return;
             back.Begin();
@@ -145,13 +153,13 @@ namespace AbilityWorkshop.Screens
         private static float Hump(float t) => t <= 0f || t >= 1f ? 0f : Mathf.Sin(t * Mathf.PI);
         private static int Beat(float perSecond, int count) => (int)(Time.unscaledTime * perSecond) % count;
         private static Color Hex(string rgb) => ColorUtility.TryParseHtmlString("#" + rgb, out Color color) ? color : Color.white;
-        private static bool Is(string ability) => build!.Ability == ability;
+        private bool Is(string ability) => build!.Ability == ability;
 
         // What this moment looks like. Set once at the start of every picture.
-        private static float since, took, meX, meY, foeX, foeY, small;
-        private static bool showMe, showFoe;
+        private float since, took, meX, meY, foeX, foeY, small;
+        private bool showMe, showFoe;
 
-        private static void Scene(Pen p, Pen low, float t)
+        private void Scene(Pen p, Pen low, float t)
         {
             since = t - Go;
             took = film.Way == Way.Around || film.Way == Way.Above ? film.Flight : film.Flight / speed;
@@ -199,11 +207,11 @@ namespace AbilityWorkshop.Screens
 
         // ---- the two slimes
 
-        private static void Slime(Pen p, Player who, float x, float y, float scale, bool left, float alpha = 1f, float turn = 0f, bool still = false) =>
-            p.Put(Props.Game("idle_final_" + (still ? 0 : Beat(12f, 12)), who.Color), x, y + Stand * scale, scale, turn, alpha, null, left);
+        private static void Slime(Pen p, Material who, float x, float y, float scale, bool left, float alpha = 1f, float turn = 0f, bool still = false) =>
+            p.Put(Props.Game("idle_final_" + (still ? 0 : Beat(12f, 12)), who), x, y + Stand * scale, scale, turn, alpha, null, left);
 
         /// <summary>You: what the ability turns you into while you use it, and a slime before and after.</summary>
-        private static void Me(Pen p, float seen, float hit)
+        private void Me(Pen p, float seen, float hit)
         {
             float s = since;
             bool own = film.Form.Length > 0 && Props.Game(film.Form) != null;
@@ -215,9 +223,9 @@ namespace AbilityWorkshop.Screens
                     meX = s < 2.6f ? Home + far * Mathf.Clamp01(s / (took * 1.12f)) : Mathf.Lerp(Home + far, Home, (s - 2.6f) / 0.5f);
                     if (!busy) break;
                     for (int i = 3; i > 0; i--) if (meX - i * 1.1f > Home) p.Ball(meX - i * 1.1f, Stand * 0.8f, 0.5f - i * 0.1f, new Color(tone.r, tone.g, tone.b, 0.8f), 0f);
-                    if (Is("Roll")) { p.Put(Props.Game("roll_" + Beat(20f, 8), you.Color), meX, meY + Stand, size * small); return; }
-                    if (Is("Rock")) { p.Put(Props.Game(film.Form, you.Color), meX, meY + 1.9f * size, 0.5f * size * small, -s * 420f); return; }
-                    if (Is("Dash")) { p.Put(Props.Game(film.Form, you.Color), meX, meY + Stand + 0.4f, size * small, 90f); return; }
+                    if (Is("Roll")) { p.Put(Props.Game("roll_" + Beat(20f, 8), you), meX, meY + Stand, size * small); return; }
+                    if (Is("Rock")) { p.Put(Props.Game(film.Form, you), meX, meY + 1.9f * size, 0.5f * size * small, -s * 420f); return; }
+                    if (Is("Dash")) { p.Put(Props.Game(film.Form, you), meX, meY + Stand + 0.4f, size * small, 90f); return; }
                     if (film.Thing == "baton")
                     {
                         Slime(p, you, meX, meY, size * small, false);
@@ -230,7 +238,7 @@ namespace AbilityWorkshop.Screens
                     float rise = Mathf.Clamp01(s / (took * 0.55f)), fall = Mathf.Clamp01((s - took * 0.6f) / (took * 0.4f));
                     meX = Mathf.Lerp(Home, film.Foe, fall); meY = 7.5f * Ease(rise) * (1f - fall * fall);
                     if (!busy) break;
-                    p.Put(Props.Game(film.Form, you.Color), meX, meY + 1.4f, size * small, fall > 0f ? 58f * (1f - fall) : 0f);
+                    p.Put(Props.Game(film.Form, you), meX, meY + 1.4f, size * small, fall > 0f ? 58f * (1f - fall) : 0f);
                     return;
                 case Way.Slam when s >= 2.6f: meX = Mathf.Lerp(film.Foe, Home, (s - 2.6f) / 0.5f); break;
                 case Way.Dig when s > 0f && s < took + 0.2f: return; // drawn behind the ground
@@ -239,7 +247,7 @@ namespace AbilityWorkshop.Screens
             if (own && busy)
             {
                 bool bow = Is("Bow") || Is("Hawkeye's Bow");
-                p.Put(Props.Game(film.Form, you.Color), meX, meY + Stand, small * (bow ? 0.8f : 1f), bow ? -90f : 0f, seen);
+                p.Put(Props.Game(film.Form, you), meX, meY + Stand, small * (bow ? 0.8f : 1f), bow ? -90f : 0f, seen);
                 return;
             }
             Slime(p, you, meX, meY, small, false, seen);
@@ -247,7 +255,7 @@ namespace AbilityWorkshop.Screens
         }
 
         /// <summary>The other one, and what happens to them.</summary>
-        private static void Foe(Pen p, float hit)
+        private void Foe(Pen p, float hit)
         {
             if (!showFoe) return;
             float t = hit, x = foeX, y = foeY, scale = 1f, turn = 0f, alpha = 1f;
@@ -263,7 +271,7 @@ namespace AbilityWorkshop.Screens
                     case Fate.Die:
                     case Fate.Blast:
                         int frame = 1 + (int)(t * 26f);
-                        if (frame <= 18) p.Put(Props.Game("death2_" + frame, them.Color), x, y + Stand);
+                        if (frame <= 18) p.Put(Props.Game("death2_" + frame, them), x, y + Stand);
                         return;
                     case Fate.Grow: scale = 1f + 0.75f * size * Ease(t / 0.3f); break;
                     case Fate.Shrink: scale = 1f - Mathf.Min(0.75f, 0.45f * size) * Ease(t / 0.3f); break;
@@ -301,7 +309,7 @@ namespace AbilityWorkshop.Screens
         private static void Bang(Pen p, float x, float y, float t, float scale) => Frames(p, "MineExplosion_", 15, x, y, t, 30f, scale);
 
         /// <summary>Drawn behind both of them.</summary>
-        private static void Before(Pen p, Pen low, float hit)
+        private void Before(Pen p, Pen low, float hit)
         {
             float s = since;
             switch (build!.Ability)
@@ -322,7 +330,7 @@ namespace AbilityWorkshop.Screens
                         float swing = Mathf.Sin(Mathf.Clamp01(s / 1.6f) * Mathf.PI - Mathf.PI / 2f) * 0.95f;
                         meX = 13f + 7.6f * Mathf.Sin(swing); meY = 6.4f - 6.6f * Mathf.Cos(swing);
                         p.Line(meX, meY + 1.6f, 13f, 6.2f, 0.42f, Pen.Ink);
-                        p.Line(meX, meY + 1.6f, 13f, 6.2f, 0.2f, you.Color.HasProperty("_ShadowColor") ? you.Color.GetColor("_ShadowColor") : Color.white);
+                        p.Line(meX, meY + 1.6f, 13f, 6.2f, 0.2f, you.HasProperty("_ShadowColor") ? you.GetColor("_ShadowColor") : Color.white);
                     }
                     else if (s >= 2.5f) meX = Mathf.Lerp(19.1f, Home, (s - 2.5f) / 0.6f);
                     foeX = 24.5f;
@@ -348,8 +356,8 @@ namespace AbilityWorkshop.Screens
                     {
                         showMe = false;
                         int frame = 1 + (int)(s * 26f);
-                        if (frame <= 18) p.Put(Props.Game("death2_" + frame, you.Color), Home, Stand);
-                        else { float up = Ease((s - 0.7f) / 0.9f); p.Put(Props.Game("FlyToReviveBlurred_" + Beat(14f, 14), you.Color), Home, Mathf.Lerp(high + 2f, Stand + 1f, up)); }
+                        if (frame <= 18) p.Put(Props.Game("death2_" + frame, you), Home, Stand);
+                        else { float up = Ease((s - 0.7f) / 0.9f); p.Put(Props.Game("FlyToReviveBlurred_" + Beat(14f, 14), you), Home, Mathf.Lerp(high + 2f, Stand + 1f, up)); }
                     }
                     else if (s >= 1.7f && s < 2.1f) p.Ring(Home, Stand, 1f + 9f * (s - 1.7f), Hex("8DF05A"));
                     break;
@@ -370,7 +378,7 @@ namespace AbilityWorkshop.Screens
             }
         }
 
-        private static void Ledges(Pen p, float s)
+        private void Ledges(Pen p, float s)
         {
             float x = 13.5f, y = 4.6f;
             if (Is("Platform"))
@@ -397,7 +405,7 @@ namespace AbilityWorkshop.Screens
         }
 
         /// <summary>One use of the ability. A twin has two of them side by side, an echo a second one later.</summary>
-        private static void Attack(Pen p, Pen low, float s, int lane)
+        private void Attack(Pen p, Pen low, float s, int lane)
         {
             float flown = s / took, hit = s - took, target = film.Foe, aim = Stand + 0.1f;
             float apart = lane * 0.75f;
@@ -429,7 +437,7 @@ namespace AbilityWorkshop.Screens
                         }
                         else
                         {
-                            p.Put(Props.Game(film.Form, you.Color), x, y + 0.2f, size, out_ > 0f ? 90f : along > 0f ? 0f : -90f * down);
+                            p.Put(Props.Game(film.Form, you), x, y + 0.2f, size, out_ > 0f ? 90f : along > 0f ? 0f : -90f * down);
                             if (s < took) for (int i = 0; i < 4; i++) p.Ball(x + Mathf.Sin(i * 5f + s * 30f) * 1.2f, 0.4f + Mathf.Abs(Mathf.Sin(s * 22f + i)) * 1.3f, 0.24f, Hex(i % 2 == 0 ? "8FE611" : "A9714F"));
                         }
                     }
@@ -451,13 +459,13 @@ namespace AbilityWorkshop.Screens
         }
 
         /// <summary>Where a shot is after a share of its way. A Seeker bends.</summary>
-        private static Vector2 On(float t, float apart, float arch)
+        private Vector2 On(float t, float apart, float arch)
         {
             float bend = build!.Has(Part.Seeker) ? 5.4f * Mathf.Sin(Mathf.Pow(Mathf.Clamp01(t), 0.7f) * Mathf.PI) : 0f;
             return new Vector2(Mathf.Lerp(Home + 1.9f, film.Foe - 0.4f, t), Stand + 0.2f + (arch + 0f) * 4f * t * (1f - t) + bend + apart * 1.5f * Mathf.Clamp01(t * 2f));
         }
 
-        private static void Trail(Pen p, float flown, float apart, float arch, float thick)
+        private void Trail(Pen p, float flown, float apart, float arch, float thick)
         {
             for (int i = 7; i > 0; i--)
             {
@@ -468,7 +476,7 @@ namespace AbilityWorkshop.Screens
             }
         }
 
-        private static void Shot(Pen p, float s, float flown, float hit, float apart)
+        private void Shot(Pen p, float s, float flown, float hit, float apart)
         {
             float arch = Is("Bow") || Is("Hawkeye's Bow") ? 0.9f : 0f;
             if (flown < 1f)
@@ -478,15 +486,15 @@ namespace AbilityWorkshop.Screens
                 Trail(p, flown, apart, arch, 0.4f * size);
                 switch (build!.Ability)
                 {
-                    case "Bow": p.Put(Props.Game(film.Thing, you.Color), at.x, at.y, 0.8f * size, turn - 90f); break;
+                    case "Bow": p.Put(Props.Game(film.Thing, you), at.x, at.y, 0.8f * size, turn - 90f); break;
                     case "Hawkeye's Bow":
-                        p.Put(Props.Game(film.Thing, you.Color), at.x, at.y, 0.8f * size, turn - 90f);
+                        p.Put(Props.Game(film.Thing, you), at.x, at.y, 0.8f * size, turn - 90f);
                         p.Put(Props.Ours("tip_explosive"), at.x + 0.2f * size * Mathf.Cos(turn * Mathf.Deg2Rad), at.y + 0.2f * size * Mathf.Sin(turn * Mathf.Deg2Rad), 0.9f * size, turn - 90f);
                         break;
                     case "Missile":
                         for (int i = 1; i < 5; i++) if (flown - i * 0.07f > 0f) { Vector2 puff = On(flown - i * 0.07f - 0.03f, apart, 0f); p.Smoke(puff.x, puff.y, (0.8f - i * 0.12f) * size, Color.white); }
                         p.Put(Props.Ours("flame"), at.x - 1.2f * size, at.y, (0.9f + 0.2f * Mathf.Sin(s * 60f)) * size, turn + 90f);
-                        p.Put(Props.Game("remoteRocket_" + Beat(12f, 6), you.Color), at.x, at.y, size, turn - 90f);
+                        p.Put(Props.Game("remoteRocket_" + Beat(12f, 6), you), at.x, at.y, size, turn - 90f);
                         break;
                     case "Ant Swarm":
                         for (int i = 0; i < 6; i++)
@@ -514,7 +522,7 @@ namespace AbilityWorkshop.Screens
                 }
         }
 
-        private static void Lob(Pen p, float s, float flown, float hit, int lane)
+        private void Lob(Pen p, float s, float flown, float hit, int lane)
         {
             float land = Is("Mine") ? film.Foe - 0.4f : film.Foe - 0.8f;
             Vector2 At(float t)
@@ -538,15 +546,15 @@ namespace AbilityWorkshop.Screens
             if (film.Fate == Fate.Blast) Bang(p, land + 0.6f + lane * 1.6f, Stand, hit, film.Bang * size);
         }
 
-        private static void Sky(Pen p, float s, float hit, float x)
+        private void Sky(Pen p, float s, float hit, float x)
         {
             float half = 2.9f * size;
-            if (hit < 0f) { p.Line(x, 0f, x, high + 1f, 0.3f, new Color(1f, 0.96f, 0.75f, 0.9f)); p.Put(Props.Ours("ground_ring"), x, 0.1f, half * Mathf.Lerp(1.7f, 1f, s / took), 0f, 1f, null, false, 0.8f); return; }
+            if (hit < 0f) { p.Glow(Props.Ours("beam_glow"), x, 0.9f * half, high + 1f, 0.7f); p.Put(Props.Ours("ground_ring"), x, 0.1f, half * Mathf.Lerp(1.7f, 1f, s / took), 0f, 1f, null, false, 0.8f); return; }
             float on = Mathf.Clamp01(hit * 9f) * Mathf.Clamp01((1.12f - hit) * 9f);
             if (on > 0f)
             {
-                p.Line(x, -0.1f, x, high + 1f, 2f * half * on, new Color(1f, 0.98f, 0.82f, 0.55f));
-                p.Line(x, -0.1f, x, high + 1f, 1.1f * half * on, new Color(1f, 1f, 0.95f, 0.6f));
+                p.Glow(Props.Ours("beam_glow"), x, 3.6f * half * on, high + 1f, 0.95f);
+                p.Glow(Props.Ours("beam_glow"), x, 1.6f * half * on, high + 1f, 0.85f);
                 string[] rainbow = { "F0504A", "FF9A35", "FFD945", "4BCB62", "42A5F5", "A566EE" };
                 for (int i = 0; i < 6; i++)
                     for (int pass = 0; pass < 2; pass++)
@@ -563,7 +571,7 @@ namespace AbilityWorkshop.Screens
             if (slam > 0f && slam < 0.45f) { p.Ring(x, 0.2f, half + 9f * slam, new Color(1f, 1f, 1f, 1f - slam * 2.2f), 0.35f); Dust(p, x, slam, 1f); }
         }
 
-        private static void Rain(Pen p, float s, float target, int lane)
+        private void Rain(Pen p, float s, float target, int lane)
         {
             for (int i = 0; i < 5; i++)
             {
@@ -580,7 +588,7 @@ namespace AbilityWorkshop.Screens
             }
         }
 
-        private static void Around(Pen p, float s, float hit)
+        private void Around(Pen p, float s, float hit)
         {
             switch (build!.Ability)
             {
@@ -592,12 +600,12 @@ namespace AbilityWorkshop.Screens
                     if (hit < 0f)
                     {
                         float wobble = 1f + 0.02f * Mathf.Sin(s * 40f);
-                        Color mine = you.Color.HasProperty("_ShadowColor") ? Color.Lerp(you.Color.GetColor("_ShadowColor"), Color.white, 0.25f) : Color.white;
+                        Color mine = you.HasProperty("_ShadowColor") ? Color.Lerp(you.GetColor("_ShadowColor"), Color.white, 0.25f) : Color.white;
                         p.Put(Props.Ours("dome_bubble"), meX, meY + Stand, r * wobble, 0f, 0.9f, mine, false, 1f / wobble);
                         p.Put(Props.Ours("dome_rim"), meX, meY + Stand, r * wobble, 0f, 1f, null, false, 1f / wobble);
                         // An arrow that has second thoughts.
                         float edge = meX + r + 1f, fly = s / 0.7f, x = fly < 1f ? Mathf.Lerp(wide + 2f, edge, fly) : Mathf.Lerp(edge, wide + 4f, (fly - 1f) * 1.3f);
-                        p.Put(Props.Game("BowTransform_17", them.Color), x, 3.4f, 0.75f, fly < 1f ? 90f : -90f);
+                        p.Put(Props.Game("BowTransform_17", them), x, 3.4f, 0.75f, fly < 1f ? 90f : -90f);
                         if (fly > 1f && fly < 1.4f) p.Put(Props.Ours("ripple"), edge - 1f, 3.4f, 1f + 5f * (fly - 1f), 0f, 1.4f - fly + 0.6f);
                     }
                     else if (hit < 0.3f) for (int i = 0; i < 2; i++) p.Put(Props.Ours("ripple"), meX, meY + Stand, 2f * r * (1f + hit * (1.6f + i)), 0f, 1f - hit * 3.2f);
@@ -608,7 +616,7 @@ namespace AbilityWorkshop.Screens
                         p.Put(Props.Ours("suit"), meX, meY + Stand, 1f);
                         p.Put(Props.Ours("suit_lines"), meX, meY + Stand, 1f, 0f, 1f, s > 0.6f ? Color.white : Hex("B98CFF"));
                         p.Ring(meX, meY + Stand, Mathf.Lerp(2.7f, 2f, s / took), Hex("B98CFF"));
-                        if (s < 0.58f) p.Put(Props.Game("BowTransform_17", them.Color), Mathf.Lerp(wide + 2f, meX + 2f, s / 0.58f), Stand + 0.2f, 0.75f, 90f);
+                        if (s < 0.58f) p.Put(Props.Game("BowTransform_17", them), Mathf.Lerp(wide + 2f, meX + 2f, s / 0.58f), Stand + 0.2f, 0.75f, 90f);
                         return;
                     }
                     Bang(p, meX, Stand, hit, film.Bang * size);
@@ -629,7 +637,7 @@ namespace AbilityWorkshop.Screens
             }
         }
 
-        private static void Own(Pen p, Pen low, float s, float hit, int lane)
+        private void Own(Pen p, Pen low, float s, float hit, int lane)
         {
             float target = film.Foe;
             switch (build!.Ability)
@@ -673,15 +681,15 @@ namespace AbilityWorkshop.Screens
                     float there = Mathf.Clamp01(s / took), home = Mathf.Clamp01((s - took * 1.5f) / took), sx = home > 0f ? Mathf.Lerp(target + 1.5f, Home, home) : Mathf.Lerp(Home + 1.5f, target + 1.5f, Mathf.Min(1f, s / (took * 1.1f))), sy = Stand + 0.3f + (home > 0f ? 4.5f * Hump(home) : 0f) + lane * 0.7f;
                     if (home >= 1f) return;
                     for (int i = 5; i > 0; i--) if (there < 1f) p.Ball(Mathf.Max(Home, sx - i * 0.7f), sy, 0.55f * (1f - i / 6f), new Color(tone.r, tone.g, tone.b, 0.8f), 0f);
-                    p.Put(Props.Ours(film.Thing, you.Color), sx, sy, 0.8f * size, -s * 700f);
+                    p.Put(Props.Ours(film.Thing, you), sx, sy, 0.8f * size, -s * 700f);
                     if (hit > 0f && hit < 0.3f) p.Ring(target, Stand, 1f + 8f * hit, new Color(1f, 1f, 1f, 1f - hit * 3f));
                     return;
                 case "Mjolnir":
                     float lift = Ease(s / 0.35f), y = Stand + 3.4f * lift;
                     if (s < took + 0.5f)
                     {
-                        p.Put(Props.Ours("hammer_handle", you.Color), Home, y, 0.85f * size, 8f * Mathf.Sin(s * 9f));
-                        p.Put(Props.Ours("hammer", you.Color), Home, y, 0.85f * size, 8f * Mathf.Sin(s * 9f));
+                        p.Put(Props.Ours("hammer_handle", you), Home, y, 0.85f * size, 8f * Mathf.Sin(s * 9f));
+                        p.Put(Props.Ours("hammer", you), Home, y, 0.85f * size, 8f * Mathf.Sin(s * 9f));
                         if (s > 0.45f && s < 0.85f) p.Lightning(Home + 1f, high + 1f, Home, y + 0.8f, 0.5f);
                         if (s > 0.45f) p.Ring(Home, y, 2f + 0.2f * Mathf.Sin(s * 40f), Hex("7DE8FF"));
                     }
@@ -697,13 +705,13 @@ namespace AbilityWorkshop.Screens
                     float hop = Mathf.Clamp01((s - 0.2f) / (took - 0.2f)), dx = Mathf.Lerp(Home, target - 2.2f, hop) + lane * 1.2f;
                     if (hit < 0f && s > 0.1f) Slime(p, you, dx, 1.3f * Mathf.Abs(Mathf.Sin(hop * 9.4f)), size, false);
                     Bang(p, target - 1.6f, Stand, hit, film.Bang * size);
-                    if (hit > 0f && hit < 0.4f) for (int i = 0; i < 14; i++) { float a = i * 0.449f, far = hit * (9f + 3f * Mathf.Sin(i * 3f)); p.Ball(dx + Mathf.Cos(a) * far, Stand + Mathf.Sin(a) * far, 0.5f * (1f - hit * 2.4f) + 0.05f, you.Color.HasProperty("_ShadowColor") ? you.Color.GetColor("_ShadowColor") : Color.white, 0f); }
+                    if (hit > 0f && hit < 0.4f) for (int i = 0; i < 14; i++) { float a = i * 0.449f, far = hit * (9f + 3f * Mathf.Sin(i * 3f)); p.Ball(dx + Mathf.Cos(a) * far, Stand + Mathf.Sin(a) * far, 0.5f * (1f - hit * 2.4f) + 0.05f, you.HasProperty("_ShadowColor") ? you.GetColor("_ShadowColor") : Color.white, 0f); }
                     return;
                 case "Sentry":
                     float x = 11f + lane * 2.6f, fly = Mathf.Clamp01(s / 0.35f);
                     if (fly < 1f) { p.Put(Props.Ours("sentry_ball"), Mathf.Lerp(Home + 1.4f, x, fly), Stand + 2f * Hump(fly), size, -s * 700f); return; }
                     float set3 = Ease((s - 0.35f) / 0.15f), kick = Mathf.Clamp01(1f - Mathf.Abs(hit + 0.35f) * 6f) * 0.4f, sy2 = 1.75f * size;
-                    Color paint = you.Color.HasProperty("_ShadowColor") ? you.Color.GetColor("_ShadowColor") : Color.white;
+                    Color paint = you.HasProperty("_ShadowColor") ? you.GetColor("_ShadowColor") : Color.white;
                     p.Put(Props.Ours("sentry_foot"), x, sy2 - 0.05f, size * set3);
                     p.Put(Props.Ours("sentry_gun"), x - kick, sy2, size * set3);
                     p.Put(Props.Ours("sentry_body"), x - kick, sy2, size * set3, 0f, 1f, paint);

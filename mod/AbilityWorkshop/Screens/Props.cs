@@ -10,7 +10,7 @@ namespace AbilityWorkshop.Screens
     /// </summary>
     internal static class Props
     {
-        private const int Size = 256;
+        private const int Most = 240;
         private static readonly Dictionary<string, Sprite> all = new Dictionary<string, Sprite>();
         private static readonly Dictionary<(Sprite, Material?), Sprite> cuts = new Dictionary<(Sprite, Material?), Sprite>();
         private static readonly Dictionary<string, Texture2D> own = new Dictionary<string, Texture2D>();
@@ -42,9 +42,11 @@ namespace AbilityWorkshop.Screens
         {
             if (cuts.TryGetValue((from, colors), out Sprite known) && known != null) return known;
             Rect part = from.textureRect;
+            // Sharp enough for a big screen, and no bigger: hundreds of these add up.
+            int side = Mathf.Clamp(Mathf.ClosestPowerOfTwo((int)(Mathf.Max(from.bounds.size.x, from.bounds.size.y) * 60f)), 64, 512);
             Texture2D sheet = from.texture;
             RenderTexture before = RenderTexture.active;
-            RenderTexture now = RenderTexture.GetTemporary(Size * 2, Size * 2, 0, RenderTextureFormat.ARGB32);
+            RenderTexture now = RenderTexture.GetTemporary(side, side, 0, RenderTextureFormat.ARGB32);
             now.filterMode = FilterMode.Bilinear;
             RenderTexture.active = now;
             GL.Clear(false, true, Color.clear);
@@ -66,17 +68,31 @@ namespace AbilityWorkshop.Screens
             GL.LoadPixelMatrix(0f, whole.width, whole.height, 0f);
             Graphics.DrawTexture(new Rect(gap.x, whole.height - gap.y - part.height, part.width, part.height), colored, Plain);
             GL.PopMatrix();
-            var made = new Texture2D(Size * 2, Size * 2, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
-            made.ReadPixels(new Rect(0f, 0f, Size * 2, Size * 2), 0, 0);
+            var made = new Texture2D(side, side, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+            made.ReadPixels(new Rect(0f, 0f, side, side), 0, 0);
             made.Apply(true, true);
             RenderTexture.active = before;
             if (colored != piece) RenderTexture.ReleaseTemporary(colored);
             RenderTexture.ReleaseTemporary(piece);
             RenderTexture.ReleaseTemporary(now);
             var pivot = new Vector2(from.pivot.x / whole.width, from.pivot.y / whole.height);
-            Sprite small = Sprite.Create(made, new Rect(0f, 0f, Size * 2, Size * 2), pivot, 100f, 0, SpriteMeshType.FullRect);
+            Sprite small = Sprite.Create(made, new Rect(0f, 0f, side, side), pivot, 100f, 0, SpriteMeshType.FullRect);
             sizes[small] = from.bounds.size;
             return cuts[(from, colors)] = small;
+        }
+
+        /// <summary>Between two films, when nothing is being shown: lets go of the copies after somebody has looked at very many.</summary>
+        internal static void Tidy()
+        {
+            if (cuts.Count < Most || Preview.Frozen != null) return;
+            foreach (Sprite cut in cuts.Values)
+            {
+                if (cut == null) continue;
+                Object.Destroy(cut.texture);
+                Object.Destroy(cut);
+            }
+            cuts.Clear();
+            sizes.Clear();
         }
 
         private static readonly Dictionary<Sprite, Vector2> sizes = new Dictionary<Sprite, Vector2>();

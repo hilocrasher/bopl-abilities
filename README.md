@@ -53,18 +53,18 @@ Already have Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikar
 | Hulk Smash | Get huge and smash everyone you touch for 5 seconds |
 | Web Shot | A ball of web. Wraps up whoever it hits, or leaves a sticky web on a platform |
 | Sling Ring | Two linked portals. Players, grenades and arrows go through |
-| Ant Swarm | Flying ants that chase the nearest enemy. Any blast scatters them |
-| Rocket Rain | Mark a place, and rockets come down on it. A roof helps |
-| Sentry | A little turret that shoots slowly at enemies it can see, until something hits it |
-| Force Dome | A bubble that throws shots back and pushes enemies out |
-| Storm Cloud | A cloud that drifts on and sends lightning straight down |
-| Rewind | Go back to where you were a moment ago, also out of a fall. What you used in between is ready again |
-| Decoy | A copy of you hops away while you can't be seen. Touching it is a bad idea |
-| Payback | Nothing hurts you for a moment, and whoever tries gets a blast back |
-| Phase | Turn into a ghost and glide through platforms and everything deadly except water |
-| Swap Shot | Change places with whatever it hits, speed included |
-| Sky Beam | A column of light that lifts everything in it and then throws it down |
-| Upside Down | Everybody else around you falls up instead of down for a moment |
+| Ant Swarm | Three flying ants that chase the nearest enemy. A shot takes one of them, a blast all |
+| Rocket Rain | Mark a place, and rockets come down on it. Hold longer and they land closer together. A roof helps |
+| Sentry | A little turret that shoots slowly at enemies it can see and aims ahead of them, until something hits it |
+| Force Dome | A bubble that throws shots back and pushes enemies out. Press again to burst it and throw everybody near it away |
+| Storm Cloud | A cloud that follows the nearest enemy slowly and sends lightning straight down |
+| Rewind | Go back to where you were a moment ago, also out of a fall. What you used in between is ready again. Hold to choose how far back |
+| Decoy | A copy of you hops away while you can't be seen. Touching it is a bad idea. Press again to blow it up yourself |
+| Payback | Nothing hurts you for a moment, and whoever tries gets a blast back. The more hits, the bigger it is |
+| Phase | Turn into a ghost and glide through platforms and everything deadly except water. Come out next to somebody and they jump into the air |
+| Swap Shot | Change places with whatever it hits, speed included. It bounces off a platform once |
+| Sky Beam | A column of light that lifts everything in it, rockets too, and then throws it down so hard that the ground shakes |
+| Upside Down | Everybody else around you falls up instead of down for a moment. Press again to throw them down |
 
 The list where you pick abilities is split into sections: shoot, up close, place, escape and tricks, so you find things quickly.
 

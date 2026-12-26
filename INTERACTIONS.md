@@ -98,17 +98,18 @@ Details to remember:
 | Infinity Stones | Synced dice for the kind, the place and the moment. What you hold is part of the position the game compares online |
 | Snap | The Blink Gun's own code (`ShootQuantum.BlinkObject`) on each thing it picks, so all of its timing and safe landing spots apply. Its button is Select, which the game sends to everybody but never uses during a round |
 | Sling Ring | The same list of movable things as the game's Teleport, minus holes, smoke and orbs. It only changes a position, so speed is kept |
-| Ant Swarm | Its bite is a small, real `Explosion`, so it kills, sets off mines and lights smoke like one. Any other explosion ends it |
+| Ant Swarm | Three ants. A projectile takes one. Its bite is a small, real `Explosion`, so it kills, sets off mines and lights smoke like one. Any other explosion ends it |
 | Rocket Rain | Five of the game's grenade explosions, straight down from the top. The first platform or slime on the way takes the hit |
-| Sentry | Holds on to platforms like a mine does and moves with them. Its bolt is a small `Explosion`, any other one breaks the turret |
+| Sentry | Aims at where the enemy will be when the bolt arrives. Holds on to platforms like a mine does and moves with them. Its bolt is a small `Explosion`, any other one breaks the turret |
 | Force Dome | Turns the speed of every loose body around and switches on the game's own `Projectile.canHurtOwner`, so a shot can come back to whoever fired it |
-| Storm Cloud | The bolt is a real `Explosion` with a box shape, like the Tesla coil's line, down to the first platform or the water |
+| Storm Cloud | Drifts towards the nearest enemy, only sideways. The bolt is a real `Explosion` with a box shape, like the Tesla coil's line, down to the first platform or the water |
 | Rewind | Remembers the last 2.5 seconds of positions, and how long the other abilities had been waiting. Afterwards they are at least as ready as back then. A second Rewind right after the first finds nothing to go back to. The landing is checked like after the Blink Gun, so nobody ends up inside a platform |
 | Decoy | The game's own invisibility for its owner. The copy hops by itself and blows up with the grenade's explosion |
 | Payback | Stops `PlayerCollision.killPlayer` while it's up. Water and holes ask it to ignore protection, so they still count |
 | Phase | The same stop in `killPlayer` as Payback, and it's moved without asking the platforms |
-| Swap Shot | Two positions and two speeds change places in the same tick |
+| Swap Shot | Mirrors its speed at the first platform. Two positions and two speeds change places in the same tick |
 | Sky Beam, Upside Down | Only speeds: they change what gravity does to players and loose things, platforms stay where they are. In the beam the others are also slower sideways |
+| Second press | Decoy, Force Dome and Upside Down read the same synced button as the ability itself. It counts while the ability isn't ready yet and only after the button was let go once |
 
 ## 5. How abilities work inside the game
 

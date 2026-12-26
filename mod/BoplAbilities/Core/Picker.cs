@@ -23,6 +23,16 @@ namespace BoplAbilities.Core
         private static readonly AccessTools.FieldRef<AbilityGrid, bool> ByKeys = AccessTools.FieldRefAccess<AbilityGrid, bool>("usesKeyboardAndMouse");
         private static readonly AccessTools.FieldRef<AbilityGrid, Gamepad?> Pad = AccessTools.FieldRefAccess<AbilityGrid, Gamepad?>("gamepad");
 
+        /// <summary>
+        /// The Ability Workshop fills this in, if it's there: it draws a small moving picture of an ability in a place of
+        /// 772 by 356 and gives back what to call every frame.
+        /// </summary>
+        internal static Func<RectTransform, AbilityGrid, string, Action?>? Film;
+
+        private RectTransform screen = null!;
+        private Action? playing;
+        private float marked;
+        private bool filmed;
         private AbilityGrid grid = null!;
         private AbilityGridEntry[] entries = null!;
         /// <summary>Places in the grid, section by section. Random leads each of them.</summary>
@@ -50,6 +60,11 @@ namespace BoplAbilities.Core
             title = Words("section", 0f, 612f, 640f, 90f, 66f, TextAlignmentOptions.Center);
             about = Words("about", 0f, -505f, 600f, 250f, 54f, TextAlignmentOptions.Top);
             hint = Words("keys", 0f, -830f, 560f, 60f, 40f, TextAlignmentOptions.Center);
+            screen = (RectTransform)new GameObject("film", typeof(RectTransform)) { layer = gameObject.layer }.transform;
+            screen.SetParent(transform, worldPositionStays: false);
+            screen.sizeDelta = new Vector2(772f, 356f);
+            screen.localScale = Vector3.one * 0.72f;
+            screen.anchoredPosition = new Vector2(0f, -432f);
             grid.selectionCircle.SetAsLastSibling();
             Arrange(); // closed pickers wait right above the screen, and all abilities in one long list would hang down into it
         }
@@ -100,6 +115,7 @@ namespace BoplAbilities.Core
             for (int i = 0; i < grown.Length; i++) grown[i] = 0f;
             shown = -1;
             turned = 0f;
+            Clear();
             Arrange();
         }
 
@@ -176,6 +192,39 @@ namespace BoplAbilities.Core
             Show(keys);
         }
 
+        private void Clear()
+        {
+            playing = null;
+            filmed = false;
+            marked = 0f;
+            for (int i = screen.childCount - 1; i >= 0; i--) Destroy(screen.GetChild(i).gameObject);
+        }
+
+        /// <summary>The film starts when somebody stays on an ability for a moment.</summary>
+        private void Play(string ability)
+        {
+            marked += Time.deltaTime;
+            bool room = Film != null && ability != "Random";
+            about.rectTransform.anchoredPosition = new Vector2(0f, room ? -690f : -505f);
+            about.rectTransform.sizeDelta = new Vector2(600f, room ? 200f : 250f);
+            if (!room) return;
+            try
+            {
+                if (!filmed && marked > 0.12f)
+                {
+                    filmed = true;
+                    playing = Film!(screen, grid, ability);
+                }
+                playing?.Invoke();
+            }
+            catch (Exception e)
+            {
+                Film = null;
+                Clear();
+                Plugin.Log.LogWarning($"No moving pictures in the ability picker: {e}");
+            }
+        }
+
         private void Show(bool keys)
         {
             turned += Time.deltaTime;
@@ -184,12 +233,14 @@ namespace BoplAbilities.Core
             if (shown != at || title.text == "")
             {
                 shown = at;
+                Clear();
                 string name = NameOf(at);
                 grid.text.text = LocalizedText.localizationTable.GetText(name.ToLower(), Settings.Get().Language);
                 about.text = Sections.About(name).ToLower();
                 title.text = ((Section)page).ToString().ToLower();
             }
             title.text = ((Section)page).ToString().ToLower();
+            Play(NameOf(at));
             hint.text = keys ? "q and e change the section" : "lb and rb change the section";
             title.color = about.color = grid.text.color;
             hint.color = new Color(grid.text.color.r, grid.text.color.g, grid.text.color.b, 0.7f);

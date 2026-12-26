@@ -36,16 +36,17 @@ namespace AbilityWorkshop.PartLab
                         cell.localScale = Vector3.one * scale;
                         cell.anchoredPosition = new Vector2(column * 790f * scale + 4f, -(row * 372f * scale + 4f));
                         Preview.Frozen = times[column];
-                        try { Preview.Paint(cell, 0f, 0f, 772f, 356f, Me, new Build(name, with), SteamManager.instance.abilityIcons.sprites.First(s => s.name == name).sprite, new[] { Me.AbilityIcons[0], Me.AbilityIcons[1] }); }
+                        try { new Preview().Paint(cell, 0f, 0f, 772f, 356f, Me, new Build(name, with), SteamManager.instance.abilityIcons.sprites.First(s => s.name == name).sprite, new[] { Me.AbilityIcons[0], Me.AbilityIcons[1] }); }
                         catch (Exception e) { failed++; Say($"FAIL {name} at {times[column]}: {e}"); }
                         if (column == 0) Draw.Words(cell, 14f, 8f, 500f, 60f, name, 52f, Color.black);
                     }
                 yield return Shoot("films");
             }
             Preview.Frozen = null;
-            Preview.Paint(board.Root, 0f, 0f, 772f, 356f, Me, new Build(names[0], with), SteamManager.instance.abilityIcons.sprites[5].sprite, new[] { Me.AbilityIcons[0], Me.AbilityIcons[1] });
+            var last = new Preview();
+            last.Paint(board.Root, 0f, 0f, 772f, 356f, Me, new Build(names[0], with), SteamManager.instance.abilityIcons.sprites[5].sprite, new[] { Me.AbilityIcons[0], Me.AbilityIcons[1] });
             int pictures = 0; float start = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - start < 3f) { Preview.Tick(); pictures++; yield return null; }
+            while (Time.realtimeSinceStartup - start < 3f) { last.Tick(); pictures++; yield return null; }
             Say($"it runs at {pictures / 3f:0} pictures a second");
         }
     }

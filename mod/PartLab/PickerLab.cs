@@ -44,6 +44,18 @@ namespace AbilityWorkshop.PartLab
                 yield return Shoot("section" + i);
             }
             Check(seen.Count == grid.abilityIcons.sprites.Count - 1, $"every ability is in a section: {seen.Count} of {grid.abilityIcons.sprites.Count - 1}");
+            // The film of every ability, one after the other.
+            int stood = grid.SelectedIcon; float slowest = 0f, total = 0f; int pictures = 0; string where = "";
+            for (int i = 0; i < grid.abilityIcons.sprites.Count - 1; i++)
+            {
+                grid.SelectedIcon = i;
+                for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime) { yield return null; pictures++; total += Time.unscaledDeltaTime; if (Time.unscaledDeltaTime > slowest) { slowest = Time.unscaledDeltaTime; where = Name(); } }
+                if (i % 9 == 4) yield return Shoot("film-" + Name().Replace(" ", "").Replace("'", ""));
+            }
+            Say($"films: {pictures / total:0} pictures a second, the slowest took {slowest * 1000f:0} ms at {where}");
+            Check(AccessTools.Field(System.Type.GetType("BoplAbilities.Core.Picker, BoplAbilities"), "Film").GetValue(null) != null, "the films still play after all of them");
+            grid.SelectedIcon = stood;
+            yield return null;
             foreach (Key key in new[] { Key.D, Key.S, Key.S, Key.W, Key.A, Key.A, Key.A, Key.RightArrow, Key.UpArrow, Key.Q }) { yield return Tap(key); Say($"     {key}: {Name()}"); }
             string chosen = Name();
             yield return Tap(Key.Enter);

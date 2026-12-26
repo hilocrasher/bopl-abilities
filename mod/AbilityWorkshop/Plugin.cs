@@ -37,6 +37,7 @@ namespace AbilityWorkshop
             Round.Install(harmony);
             Match.Install(harmony);
             Pages.Install(harmony);
+            Screens.PickerFilm.Offer();
             Logger.LogInfo($"{Name} {Version} loaded");
         }
 

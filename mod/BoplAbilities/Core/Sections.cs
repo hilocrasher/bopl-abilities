@@ -30,8 +30,8 @@ namespace BoplAbilities.Core
             ["Mjolnir"] = (Section.Shoot, "Call the lightning, then throw it where you aim."),
             ["Web Shot"] = (Section.Shoot, "Wraps up whoever it hits. Sticky on platforms."),
 
-            ["Ant Swarm"] = (Section.Shoot, "Flying ants chase the nearest enemy. Run, or blast them."),
-            ["Rocket Rain"] = (Section.Shoot, "Five rockets from the sky where you aim. A roof helps."),
+            ["Ant Swarm"] = (Section.Shoot, "Hungry ants. Shoot them before they bite."),
+            ["Rocket Rain"] = (Section.Shoot, "Rockets from above. Hold to bring them closer."),
 
             ["Dash"] = (Section.Smash, "Cut through everyone in your way."),
             ["Rock"] = (Section.Smash, "Turn to stone and crush them. Rocks can't swim."),
@@ -50,9 +50,9 @@ namespace BoplAbilities.Core
             ["Tesla coil"] = (Section.Place, "Place two. Lightning jumps from one to the other."),
             ["Mine"] = (Section.Place, "Waits until somebody comes close."),
 
-            ["Sentry"] = (Section.Place, "A little turret that shoots at whoever it sees."),
-            ["Force Dome"] = (Section.Place, "A bubble that throws everything back, enemies too."),
-            ["Storm Cloud"] = (Section.Place, "Drifts along and drops lightning straight down."),
+            ["Sentry"] = (Section.Place, "A little turret that aims where you're going."),
+            ["Force Dome"] = (Section.Place, "A bubble. Press again to burst it in their face."),
+            ["Storm Cloud"] = (Section.Place, "Follows an enemy and drops lightning on them."),
 
             ["Teleport"] = (Section.Escape, "Mark a place, and swap it with where you are."),
             ["Grappling hook"] = (Section.Escape, "Swing from platforms on a rope."),
@@ -62,10 +62,10 @@ namespace BoplAbilities.Core
             ["Push"] = (Section.Escape, "Shove the platform you stand on."),
             ["Sling Ring"] = (Section.Escape, "Two portals. In here, out over there."),
 
-            ["Rewind"] = (Section.Escape, "Go back in time. What you just used is ready again."),
-            ["Decoy"] = (Section.Escape, "You vanish, a copy hops on. Don't touch the copy."),
-            ["Payback"] = (Section.Escape, "Take a hit without a scratch and give it back."),
-            ["Phase"] = (Section.Escape, "Be a ghost. Glide through platforms and danger."),
+            ["Rewind"] = (Section.Escape, "Back in time, abilities too. Hold to pick how far."),
+            ["Decoy"] = (Section.Escape, "You vanish, a copy hops on. Press again: boom."),
+            ["Payback"] = (Section.Escape, "Take hits and give them back. More hits, more boom."),
+            ["Phase"] = (Section.Escape, "Be a ghost. Come out under somebody to scare them."),
 
             ["Blink gun"] = (Section.Tricks, "What it hits is gone for a moment, even platforms."),
             ["Growth ray"] = (Section.Tricks, "Makes it bigger. Also works on you, off the water."),
@@ -74,9 +74,9 @@ namespace BoplAbilities.Core
             ["Duplicator"] = (Section.Tricks, "Makes another one of whatever it hits."),
             ["Magnet gun"] = (Section.Tricks, "Pull things in, then shoot them away."),
 
-            ["Swap Shot"] = (Section.Tricks, "Change places with whatever the ball hits."),
+            ["Swap Shot"] = (Section.Tricks, "Change places with what it hits. Bounces once."),
             ["Sky Beam"] = (Section.Tricks, "Lifts everything up, then slams it down."),
-            ["Upside Down"] = (Section.Tricks, "Everybody else around you falls up."),
+            ["Upside Down"] = (Section.Tricks, "They fall up. Press again to drop them hard."),
 
             ["Random"] = (Section.Shoot, "Something else every round."),
         };

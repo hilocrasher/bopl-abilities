@@ -65,7 +65,7 @@ def rain_drop(): return svg(30, 80, line("M15 10V70", 13, "#1B6FB8") + line("M15
 
 # ---- Phase
 def veil():
-    g = '<radialGradient id="v" cy=".42" r=".62"><stop offset=".35" stop-color="#E9FEFF" stop-opacity=".12"/><stop offset=".8" stop-color="#6FE6FA" stop-opacity=".62"/><stop offset="1" stop-color="#2FC4EA" stop-opacity=".95"/></radialGradient>'
+    g = '<radialGradient id="v" cy=".42" r=".62"><stop offset=".35" stop-color="#E9FEFF" stop-opacity=".3"/><stop offset=".8" stop-color="#6FE6FA" stop-opacity=".62"/><stop offset="1" stop-color="#2FC4EA" stop-opacity=".95"/></radialGradient>'
     tail = "M12 104C14 48 66 12 133 12C200 12 252 48 254 104C260 152 254 196 238 222Q220 194 198 214Q176 234 156 210Q133 190 110 212Q88 234 66 212Q46 194 28 222C12 196 6 152 12 104Z"
     return svg(266, 236, g + flat(tail, "url(#v)") + line(tail, 16, INK) + line(tail, 8, "#D8FBFF"), wobble=False)
 

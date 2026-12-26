@@ -81,6 +81,7 @@ namespace GameImprovements.Bots
         {
             Using = null;
             again = -1;
+            Presses = 0;
             noticed.Clear();
             Used[0] = Used[1] = Used[2] = 0;
             options.Clear();

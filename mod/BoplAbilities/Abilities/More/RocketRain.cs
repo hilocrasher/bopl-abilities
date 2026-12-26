@@ -112,9 +112,10 @@ namespace BoplAbilities.Abilities.More
         private FixTransform place = null!;
         private Fix scale, haste;
         private int owner;
+        private bool turned;
 
         internal float Size => (float)scale;
-        /// <summary>A Sky Beam has caught it and sends it back up.</summary>
+        /// <summary>A Sky Beam has caught it, or it bounced off a Force Dome: it flies back up.</summary>
         internal bool Rising { get; private set; }
         /// <summary>How far its blast reaches. A grenade's reaches about 5.4.</summary>
         internal static float Reach(float scale) => 5.4f * (float)Tuning.RocketRain.ExplosionSize * scale;
@@ -150,7 +151,8 @@ namespace BoplAbilities.Abilities.More
         {
             if (GameTime.IsTimeStopped()) return;
             Fix step = Tuning.RocketRain.Speed * haste * dt;
-            Rising = Column.Lifts(place.position);
+            if (!turned && Dome.Stops(place.position)) turned = true; // back to where it came from
+            Rising = turned || Column.Lifts(place.position);
             Vec2 way = Rising ? Vec2.up : Vec2.down;
             RaycastInformation hit = Ray.First(place.position, way, step, Ray.SolidMask(water: false), 0);
             if (hit)

@@ -78,6 +78,23 @@ namespace BoplAbilities.Abilities.More
             All.Add(dome);
         }
 
+        /// <summary>For what isn't a body of the game: does it touch a bubble here? It counts as a hit on it.</summary>
+        internal static bool Stops(Vec2 at)
+        {
+            foreach (Dome dome in All)
+            {
+                if (dome == null || dome.IsDestroyed) continue;
+                Vec2 out_ = at - dome.place.position;
+                Fix distance = Vec2.Magnitude(out_), reach = dome.size * Fix.Min(dome.age / Opening, Fix.One);
+                if (distance >= reach || distance < (Fix)0.3) continue;
+                dome.Hits++;
+                dome.HitAt = (Vector2)(dome.place.position + out_ / distance * dome.size);
+                AudioManager.Get().Play("rockBounce");
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Lightning went from here to there. Every bubble on the way keeps some of it.</summary>
         internal static void Charge(Vec2 from, Vec2 to)
         {

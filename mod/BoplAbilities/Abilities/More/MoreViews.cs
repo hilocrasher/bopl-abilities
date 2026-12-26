@@ -435,16 +435,16 @@ namespace BoplAbilities.Abilities.More
             Pose.Face(phase, transform);
             if (idle == null) idle = Pose.Idle(phase);
             if (idle != null) slime.sprite = idle;
-            float seen = slime.color.a, blink = phase.Left < 0.3f && Mathf.Repeat(phase.Left, 0.12f) < 0.05f ? 0.95f : 0.6f;
+            float seen = slime.color.a, blink = phase.Left < 0.3f && Mathf.Repeat(phase.Left, 0.12f) < 0.05f ? 1f : 0.82f;
             slime.color = new Color(1f, 1f, 1f, blink * seen);
             veil.color = new Color(1f, 1f, 1f, seen);
             // The hem of a ghost is never still.
-            veil.transform.localScale = new Vector3(1f + 0.04f * Mathf.Sin(Time.time * 13f), 1.03f + 0.07f * Mathf.Sin(Time.time * 9f), 1f);
+            veil.transform.localScale = new Vector3(1.24f + 0.05f * Mathf.Sin(Time.time * 13f), 1.26f + 0.08f * Mathf.Sin(Time.time * 9f), 1f);
             untilCopy -= Time.deltaTime;
             if (untilCopy > 0f || seen < 0.5f) return;
             untilCopy = 0.05f;
             float size = Mathf.Abs(transform.lossyScale.y);
-            Puffs.Begin("Ghost", 0.35f).Add(Artwork.Veil, transform.position, Vector2.zero, new Color(Pale.r, Pale.g, Pale.b, 0.5f), size, size * 0.55f, slime, -1);
+            Puffs.Begin("Ghost", 0.35f).Add(Artwork.Veil, transform.position, Vector2.zero, new Color(Pale.r, Pale.g, Pale.b, 0.8f), size * 1.15f, size * 0.6f, slime, -1);
         }
 
         /// <summary>A big ghost that bursts out of the place, and a ring if it scared somebody.</summary>

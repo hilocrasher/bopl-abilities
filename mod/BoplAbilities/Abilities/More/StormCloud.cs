@@ -91,7 +91,7 @@ namespace BoplAbilities.Abilities.More
                 place.position += way * step;
                 return;
             }
-            FixTransform? enemy = Crowd.Enemy(owner, place.position, Fix.MaxValue, inSight: false);
+            FixTransform? enemy = Crowd.Enemy(owner, place.position, (Fix)200L, inSight: false);
             if (enemy != null && Fix.Abs(enemy.position.x - place.position.x) > (Fix)0.5) way = new Vec2(enemy.position.x < place.position.x ? -Fix.One : Fix.One, Fix.Zero);
             Fix side = way.x < 0L ? -Fix.One : Fix.One;
             Vec2 next = place.position + new Vec2(side * Tuning.StormCloud.Drift * haste * dt, Fix.Zero);

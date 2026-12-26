@@ -30,7 +30,7 @@ namespace BoplAbilities.Abilities.More
         }
     }
 
-    internal sealed class FlipZone : MonoUpdatable, IPlaced
+    internal sealed class FlipZone : MonoUpdatable, IListens
     {
         private static readonly Fix LeastWeight = (Fix)1.5, Pop = (Fix)9L;
         private static readonly List<FlipZone> All = new List<FlipZone>();
@@ -73,6 +73,8 @@ namespace BoplAbilities.Abilities.More
                 if (zone != null && !zone.IsDestroyed && zone.begun && !Crowd.Friends(zone.owner, player) && zone.Inside(at)) return true;
             return false;
         }
+
+        void IListens.Tell(Signs signs) => signs.Mine(UpsideDown.Name, owner, (Vector2)place.position, (float)size, Left);
 
         private void Awake()
         {

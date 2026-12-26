@@ -34,7 +34,7 @@ namespace BoplAbilities.Abilities.More
         }
     }
 
-    internal sealed class DecoySlime : Thrown, IWarns
+    internal sealed class DecoySlime : Thrown, IWarns, IListens
     {
         private static readonly Fix Radius = (Fix)0.95, Weight = (Fix)6L, HopEvery = (Fix)0.12, HopSpeed = (Fix)17L;
         private static DecoySlime? template;
@@ -60,6 +60,8 @@ namespace BoplAbilities.Abilities.More
 
         // A slime that never shoots gives itself away sooner or later.
         void IWarns.Warn(Signs signs) => signs.Spot(Decoy.Name, owner, (Vector2)body.position, (Vector2)body.velocity, 1.2f + (float)age * 0.4f, 0f, 1f, Mathf.Clamp01(0.2f + (float)age * 0.4f));
+
+        void IListens.Tell(Signs signs) => signs.Mine(Decoy.Name, owner, (Vector2)body.position, 6.4f * (float)(Tuning.Decoy.ExplosionSize * place.Scale), (float)(Tuning.Decoy.Lasts - age));
 
         protected override void Touch(CollisionInformation hit, FixTransform it)
         {

@@ -80,6 +80,7 @@ namespace GameImprovements.Bots
         internal void NewRound()
         {
             Using = null;
+            again = -1;
             noticed.Clear();
             Used[0] = Used[1] = Used[2] = 0;
             options.Clear();
@@ -114,6 +115,8 @@ namespace GameImprovements.Bots
                 Using = Skills.Choose(this);
             }
 
+            Again();
+
             bool moves = !Me.Transformed || Using == null || Using.Walks;
             if (Using is { Steady: true } && !Me.Transformed) { } // the fingers stay where they are
             else if (moves)
@@ -131,6 +134,27 @@ namespace GameImprovements.Bots
             if (Using == null) Gaze();
             Hands.Apply();
         }
+
+        private int again = -1, againFor;
+
+        /// <summary>A second press for something that's already out there: a short tap, after the moment a person needs to see it.</summary>
+        private void Again()
+        {
+            if (again >= 0)
+            {
+                againFor++;
+                if (againFor > 0) Hands.Ability(again, againFor < 5);
+                if (againFor >= 5) again = -1;
+                return;
+            }
+            if (Using != null || Me.Transformed || alive % 3 != 0) return;
+            string what = Recalls.Now(this);
+            if (what == "") return;
+            for (int i = 0; i < 3; i++)
+                if (names[i] == what && !IsReady(i)) { again = i; againFor = -Random.Range(1, 6); Presses++; return; }
+        }
+
+        internal int Presses; // for tests
 
         private bool FindMe()
         {

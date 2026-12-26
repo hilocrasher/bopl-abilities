@@ -33,7 +33,7 @@ namespace BoplAbilities.SelfTest
                 ("extralooks", ExtraScenarios.Looks), ("web", ExtraScenarios.Web), ("webfloor", ExtraScenarios.WebFloor), ("webtable", ExtraScenarios.WebTable), ("webbed1", ExtraScenarios.WebbedFirst), ("webbed2", ExtraScenarios.WebbedRest), ("stonelooks", StoneScenarios.Looks), ("stones", StoneScenarios.Finding), ("powers", StoneScenarios.Powers), ("snap", StoneScenarios.Snaps), ("ring", ExtraScenarios.Ring), ("ringtable", ExtraScenarios.RingTable),
                 ("revival", LifeScenarios.Revival), ("friends", LifeScenarios.Friends), ("trail", LifeScenarios.Trail), ("platforms", LifeScenarios.Platforms), ("sudden", LifeScenarios.SuddenDeath), ("rounds", LifeScenarios.RoundEnds),
                 ("clash1", () => LifeScenarios.Clash(0, 2)), ("clash2", () => LifeScenarios.Clash(2, 4)), ("clash3", () => LifeScenarios.Clash(4, 6)), ("clash4", () => LifeScenarios.Clash(6, 8)),
-                ("new1looks", MoreScenarios.Looks1), ("new2looks", MoreScenarios.Looks2), ("new1", MoreScenarios.First), ("new2", MoreScenarios.Second), ("new3", MoreScenarios.Third), ("new4", MoreScenarios.Fourth),
+                ("new1looks", MoreScenarios.Looks1), ("new2looks", MoreScenarios.Looks2), ("new1", MoreScenarios.First), ("new2", MoreScenarios.Second), ("new3", MoreScenarios.Third), ("new4", MoreScenarios.Fourth), ("new5", MoreScenarios.Fifth),
                 ("mess1", () => MoreScenarios.Mess(0, 3)), ("mess2", () => MoreScenarios.Mess(3, 3)), ("mess3", () => MoreScenarios.Mess(6, 3)), ("mess4", () => MoreScenarios.Mess(9, 3)),
                 ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd), ("snapall", StoneScenarios.SnapAll), ("keys", StoneScenarios.Keys),
             };

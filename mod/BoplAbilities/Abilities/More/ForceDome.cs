@@ -31,7 +31,7 @@ namespace BoplAbilities.Abilities.More
         }
     }
 
-    internal sealed class Dome : MonoUpdatable, IPlaced
+    internal sealed class Dome : MonoUpdatable, IListens
     {
         private static readonly Fix Slowest = (Fix)22L, Opening = (Fix)0.12;
         private static readonly List<BoplBody> Things = new List<BoplBody>();
@@ -70,6 +70,8 @@ namespace BoplAbilities.Abilities.More
             dome.anchored = ground != null;
             if (ground != null) dome.anchor = new Anchor(ground, at);
         }
+
+        void IListens.Tell(Signs signs) => signs.Mine(ForceDome.Name, owner, (Vector2)place.position, (float)(size + Tuning.ForceDome.BurstRange * (size / Tuning.ForceDome.Size)), Left);
 
         private void Awake()
         {

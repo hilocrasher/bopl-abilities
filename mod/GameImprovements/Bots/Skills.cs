@@ -55,7 +55,7 @@ namespace GameImprovements.Bots
                 case "Decoy": return new Reach(5f, 18f, false, 0.5f);
                 case "Sentry": return new Reach(8f, 22f, true, 0.8f);
                 case "Ant Swarm": return new Reach(8f, 28f, false, 0.9f);
-                case "Force Dome": return new Reach(2f, 9f, false, 0.3f);
+                case "Force Dome": return new Reach(2f, 10f, false, 0.5f);
                 case "Payback": return new Reach(2f, 7f, false, 0.6f);
                 case "Storm Cloud": return new Reach(6f, 18f, false, 0.9f);
                 case "Sky Beam": return new Reach(5f, 21f, false, 0.5f);
@@ -512,7 +512,7 @@ namespace GameImprovements.Bots
                 case "Force Dome":
                     use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
                     if (me.Fear > 0.35f && Coming(me)) return 0.88f;
-                    return foe && away < 6f && my.Ground ? 0.5f : 0f;
+                    return foe && away < 8f && my.Ground && !me.Foe.Transformed ? 0.55f : 0f; // to burst it in their face
                 case "Payback":
                     use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
                     if (me.Fear > 0.6f && !lost) return 0.92f;
@@ -520,15 +520,16 @@ namespace GameImprovements.Bots
                 case "Storm Cloud":
                 {
                     if (!foe || away > 30f || calm < 0.4f) return 0f;
-                    // It flies 14 far, then drifts 3.4 on before it strikes. So aim for the place from where that ends above them.
+                    // It flies 14 far, then goes after them slowly. So send it to a place above them.
                     Vector2 to = me.Ahead(1.1f);
-                    float side = Mathf.Sign(to.x - my.At.x), over = to.x - side * 3.4f - my.At.x;
-                    if (Mathf.Abs(over) > 14.5f) return 0f;
+                    float side = Mathf.Sign(to.x - my.At.x), over = to.x - my.At.x;
+                    if (Mathf.Abs(over) > 16.5f) return 0f;
+                    over = Mathf.Clamp(over, -13.6f, 13.6f);
                     Vector2 way = new Vector2(over, Mathf.Sqrt(Mathf.Max(4f, 196f - over * over)));
                     if (way.x * side < 0f) way.x = side * 0.3f;
                     float free = me.View.Free(my.At + way.normalized * 1.5f, way.normalized, 14f, 0.4f);
                     if (free < 6f) return 0f;
-                    Vector2 cloud = my.At + way.normalized * Mathf.Min(14f, free) + Vector2.right * side * 3.4f;
+                    Vector2 cloud = my.At + way.normalized * Mathf.Min(14f, free);
                     if (cloud.y < to.y + 1f || !me.View.Clear(cloud, new Vector2(cloud.x, to.y + 0.8f), 0.3f)) return 0f;
                     use.Aim = () => me.Me.At + way; use.HoldMin = 7; use.HoldMax = 30; use.Close = 0.08f;
                     return 0.7f;
@@ -543,7 +544,14 @@ namespace GameImprovements.Bots
                 }
                 case "Phase":
                 {
-                    if (!lost && me.Fear < 0.7f) return 0f;
+                    if (!lost && me.Fear < 0.7f)
+                    {
+                        // Up through the floor under somebody's feet, to throw them into the air.
+                        if (!foe || away > 16f || !me.Foe.Ground || !my.Ground || calm < 0.6f) return 0f;
+                        use.Aim = () => me.Ahead(0.1f); use.HoldMin = 8; use.HoldMax = 60;
+                        use.LetGo = () => (use.From - me.Ahead(0f)).magnitude < 2.6f;
+                        return 0.3f + 0.3f * me.Persona.Tricky;
+                    }
                     if (!Refuge(me, 24f, out Vector2 ghost, through: true)) return lost ? 0f : 0.3f;
                     use.Aim = () => ghost; use.HoldMin = 8; use.HoldMax = 64;
                     use.LetGo = () => (use.From - ghost).magnitude < 1.6f;
@@ -559,7 +567,9 @@ namespace GameImprovements.Bots
                     Vector2 to = me.Ahead(1f);
                     if (Mathf.Abs(to.x - my.At.x) > 23f || Mathf.Abs(to.x - my.At.x) < 6.4f) return 0f;
                     if (me.View.Free(to + Vector2.up * 1.5f, Vector2.up, 40f, 0.3f) < 36f - to.y) return 0.1f; // a roof
-                    use.Aim = () => new Vector2(me.Ahead(1f).x, Mathf.Max(me.Ahead(1f).y, me.Me.At.y)); use.HoldMin = 7; use.HoldMax = 30; use.Close = 0.1f;
+                    use.Aim = () => new Vector2(me.Ahead(1f).x, Mathf.Max(me.Ahead(1f).y, me.Me.At.y)); use.HoldMin = 7; use.HoldMax = 60; use.Close = 0.1f;
+                    // Held for longer the rockets fall closer together: good against somebody who isn't going anywhere.
+                    if (calm > 0.7f && (me.Foe.Transformed || me.Foe.Speed.sqrMagnitude < 16f || me.Persona.Tricky > 0.6f)) use.HoldMin = 44;
                     return sees ? 0.7f : 0.45f;
                 }
                 default:

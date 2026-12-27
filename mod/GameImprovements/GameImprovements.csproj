@@ -48,6 +48,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/OneStart.cs" Link="Online/OneStart.cs" />
+    <Compile Include="../Shared/BotId.cs" Link="Online/BotId.cs" />
     <InternalsVisibleTo Include="GameImprovements.BotLab" />
   </ItemGroup>
 

@@ -85,6 +85,46 @@ namespace GameImprovements.Core
             border = Stretch(ring);
         }
 
+        /// <summary>A little slime: its body in white, so it can take any color, and the outline with the face on top.</summary>
+        internal static void Slime(int size, bool asleep, out Sprite body, out Sprite face)
+        {
+            var under = new Color32[size * size];
+            var over = new Color32[size * size];
+            float Dome(float x, float y) // how deep inside the body, in halves of its size
+            {
+                float up = y + 0.5f, wide = 0.9f, high = up > 0f ? 1.24f : 0.4f;
+                float round = Mathf.Pow(Mathf.Pow(Mathf.Abs(x) / wide, 2.5f) + Mathf.Pow(Mathf.Abs(up) / high, up > 0f ? 2.1f : 2.6f), 1f / 2.4f);
+                return (1f - round) * 0.82f;
+            }
+            float Spot(float x, float y, float atX, float atY, float w, float h) => (1f - new Vector2((x - atX) / w, (y - atY) / h).magnitude) * Mathf.Min(w, h);
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    float x = (i + 0.5f) / size * 2f - 1f, y = (j + 0.5f) / size * 2f - 1f, sharp = size / 2f;
+                    float deep = Dome(x, y), inside = Mathf.Clamp01(deep * sharp + 0.5f), line = 1f - Mathf.Clamp01((deep - 0.1f) * sharp + 0.5f);
+                    float shine = 0.82f + 0.18f * Mathf.Clamp01(Spot(x, y, -0.36f, 0.38f, 0.2f, 0.13f) * sharp + 0.5f), low = y < -0.55f ? 0.88f : 1f;
+                    byte lit = (byte)(255 * Mathf.Min(shine, 1f) * low);
+                    under[j * size + i] = new Color32(lit, lit, lit, (byte)(255 * Mathf.Clamp01((deep - 0.04f) * sharp + 0.5f)));
+                    float dark = inside * line, white = 0f;
+                    foreach (float side in new[] { -0.04f, 0.46f })
+                    {
+                        if (asleep)
+                        {
+                            float arc = 0.045f - Mathf.Abs(new Vector2((x - side) * 1f, (y + 0.02f) * 1.25f).magnitude - 0.15f);
+                            if (y < -0.03f) dark = Mathf.Max(dark, Mathf.Clamp01(arc * sharp + 0.5f));
+                            continue;
+                        }
+                        dark = Mathf.Max(dark, Mathf.Clamp01(Spot(x, y, side, -0.02f, 0.235f, 0.3f) * sharp + 0.5f));
+                        float eye = Mathf.Clamp01(Spot(x, y, side, -0.02f, 0.165f, 0.23f) * sharp + 0.5f), pupil = Mathf.Clamp01(Spot(x, y, side + 0.05f, -0.04f, 0.085f, 0.13f) * sharp + 0.5f);
+                        white = Mathf.Max(white, eye * (1f - pupil));
+                    }
+                    byte tone = (byte)(255 * white);
+                    over[j * size + i] = new Color32((byte)Mathf.Max(tone, 22), (byte)Mathf.Max(tone, 28), (byte)Mathf.Max(tone, 44), (byte)(255 * Mathf.Max(dark, white)));
+                }
+            body = Make(under, size, size);
+            face = Make(over, size, size);
+        }
+
         internal static Sprite Make(Color32[] pixels, int width, int height)
         {
             var picture = new Texture2D(width, height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };

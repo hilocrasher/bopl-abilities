@@ -7,7 +7,7 @@ Makes Bopl Battle nicer to play, with a mouse and alone.
 - **Final kill replay:** Every round ends with its last hit again, in slow motion and close up. Jump skips it.
 - **Graphics:** Full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
 - **Extras:** Your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
-- **Invites:** The invite button shows your online friends inside the game. Press **invite**, or **join** if they are already waiting, and their invite shows up on your screen too. No Steam window needed.
+- **Friends:** Your own friends list inside the game. Press **invite friend**, then **add friend**, and give a friend your code. One of you enters it once, and you're on each other's list. Anybody you play with shows up by themselves. You see who's on and what they're doing, and you can **join**, **invite** or **wave**. No Steam window needed.
 - **Controller on a Mac:** If the game doesn't notice your controller but the wrapper does, its buttons are handed on.
 - **Online:** If your friend presses next just after you started the round, the match no longer gets stuck.
 

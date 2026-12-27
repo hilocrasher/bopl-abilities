@@ -11,18 +11,17 @@ using UnityEngine.SceneManagement;
 
 namespace GameImprovements.Online
 {
-    /// <summary>A friend as the list needs them. Room is the lobby they sit in, 0 if there is none to join.</summary>
-    internal readonly struct Mate
+    /// <summary>Who asks you to come, and into which lobby.</summary>
+    internal readonly struct Asker
     {
         internal readonly ulong Id, Room;
         internal readonly string Name;
-        internal readonly bool Playing;
-        internal Mate(ulong id, string name, bool playing, ulong room) { Id = id; Name = name; Playing = playing; Room = room; }
+        internal Asker(ulong id, string name, ulong room) { Id = id; Name = name; Room = room; }
     }
 
     /// <summary>
-    /// Invites inside the game. The game itself only opens Steam's overlay, which never shows up under Wine.
-    /// The invites are ordinary Steam lobby invites, so they also reach friends without this mod.
+    /// Invites inside the game. The game itself only opens Steam's overlay, which never shows up under Wine. Friends on
+    /// your own list get them straight from game to game, and ordinary lobby invites show up here too.
     /// </summary>
     internal static class Invites
     {
@@ -30,19 +29,19 @@ namespace GameImprovements.Online
         private const string Online = "ChSelect_online";
 
         // Everything that talks to Steam goes through these, so the lab can test the rest without writing to anybody.
-        internal static Func<List<Mate>> Friends = FromSteam;
-        internal static Func<ulong, bool> Send = id => SteamManager.instance.currentLobby.InviteFriend(id);
+        /// <summary>Opens the lobby's door for somebody. Friends of the lobby's owner need nothing, others have to be asked in.</summary>
+        internal static Action<ulong> Ticket = id => { if (!new Friend(id).IsFriend) SteamManager.instance.currentLobby.InviteFriend(id); };
         internal static Action<ulong, ulong> Enter = (room, from) =>
             AccessTools.Method(typeof(SteamManager), "OnGameLobbyJoinRequestedCallback").Invoke(SteamManager.instance, new object[] { new Lobby(room), (SteamId)from });
         internal static Func<ulong> MyRoom = () => SteamManager.instance == null || !SteamClient.IsValid || SteamManager.instance.currentLobby.MemberCount < 1 ? 0 : SteamManager.instance.currentLobby.Id.Value;
 
         private static readonly Dictionary<ulong, float> sent = new Dictionary<ulong, float>();
-        private static ulong wanted, joining;
-        private static float wantedSince, joiningSince, cameAt;
+        private static ulong wanted, joining, knocking;
+        private static float wantedSince, joiningSince, knockedAt, cameAt = -100f;
         private static bool expecting;
 
         /// <summary>The newest invite that hasn't been answered.</summary>
-        internal static Mate? Waiting { get; private set; }
+        internal static Asker? Waiting { get; private set; }
 
         internal static void Install(Harmony harmony)
         {
@@ -51,21 +50,15 @@ namespace GameImprovements.Online
             harmony.PatchAll(typeof(FindButton));
             harmony.PatchAll(typeof(FindLook));
             FriendList.Install(harmony);
+            Buddies.Install();
             SteamMatchmaking.OnLobbyInvite += (friend, lobby) => Came(friend.Id.Value, friend.Name, lobby.Id.Value);
             Stage.Every("invites", Tick);
         }
 
         internal static bool InMenus => GameSession.inMenus && SceneManager.GetActiveScene().name is "MainMenu" or "CharacterSelect" or Online;
 
-        private static List<Mate> FromSteam()
-        {
-            if (!SteamClient.IsValid || !SteamClient.IsLoggedOn) return new List<Mate>();
-            return SteamFriends.GetFriends().Where(f => f.IsOnline).Select(f =>
-            {
-                bool playing = f.IsPlayingThisGame;
-                return new Mate(f.Id.Value, f.Name, playing, playing ? f.GameInfo?.Lobby?.Id.Value ?? 0 : 0);
-            }).ToList();
-        }
+        /// <summary>The lobby that friends may walk into right now, 0 while playing or when it's full.</summary>
+        internal static ulong Joinable() => InMenus && (SteamManager.instance == null || SteamManager.instance.connectedPlayers.Count < 3) ? MyRoom() : 0;
 
         internal static bool IsHere(ulong id) => SteamManager.instance != null && SteamManager.instance.connectedPlayers.Any(c => c.id.Value == id);
         internal static bool JustSent(ulong id) => sent.TryGetValue(id, out float at) && Time.unscaledTime - at < 4f;
@@ -92,14 +85,45 @@ namespace GameImprovements.Online
             Enter(room, from);
         }
 
+        /// <summary>Walks over to a friend who's waiting in a lobby. Their game has to open the door first.</summary>
+        internal static void Knock(Buddy friend)
+        {
+            if (Buddies.Mine == null || knocking == friend.Id && Time.unscaledTime - knockedAt < 3f) return;
+            knocking = friend.Id;
+            knockedAt = Time.unscaledTime;
+            AudioManager.Get()?.Play("accept");
+            Buddies.Mine.AskIn(friend);
+        }
+
+        /// <summary>A friend knocked. Tells them where to go, 0 if they can't come in.</summary>
+        internal static ulong Open(ulong id)
+        {
+            ulong room = Joinable();
+            if (room == 0) return 0;
+            Ticket(id);
+            expecting = true;
+            return room;
+        }
+
+        internal static void LetIn(ulong room, ulong from)
+        {
+            if (knocking != from) return; // nobody pulls me into a lobby
+            knocking = 0;
+            if (InMenus) Join(room, from);
+        }
+
+        internal static bool Knocking(ulong id) => knocking == id;
+
         internal static void Refuse() { Waiting = null; AudioManager.Get()?.Play("decline"); }
 
         internal static void Came(ulong id, string name, ulong room)
         {
             if (room == 0 || room == MyRoom()) return;
-            Waiting = new Mate(id, string.IsNullOrEmpty(name) ? "a friend" : name, true, room);
+            // The same invite may come in two ways.
+            bool again = Waiting is { } w && w.Id == id && w.Room == room;
+            Waiting = new Asker(id, string.IsNullOrEmpty(name) ? "a friend" : name, room);
             cameAt = Time.unscaledTime;
-            if (InMenus) AudioManager.Get()?.Play("startGame");
+            if (InMenus && !again) AudioManager.Get()?.Play("startGame");
         }
 
         private static void Tick()
@@ -110,13 +134,12 @@ namespace GameImprovements.Online
             {
                 if (MyRoom() != 0)
                 {
-                    bool gone = Send(wanted);
-                    if (!gone) { sent.Remove(wanted); Note.Show("the invite didn't go out", 3f); }
-                    expecting |= gone;
+                    if (Buddies.Mine?.Find(wanted) is { } friend) { Ticket(wanted); Buddies.Mine.Invite(friend, MyRoom()); expecting = true; }
                     wanted = 0;
                 }
                 else if (now - wantedSince > Patience) { sent.Remove(wanted); wanted = 0; Note.Show("steam is offline", 3f); }
             }
+            if (knocking != 0 && now - knockedAt > Patience * 0.6f) { knocking = 0; Note.Show("nobody opened, invite them instead", 3f); }
             if (joining != 0)
             {
                 if (MyRoom() == joining) { joining = 0; GoOnline(); }

@@ -121,16 +121,26 @@ namespace BoplAbilities.SelfTest
             Me.AbilityIcons[0] = mine.sprite;
         }
 
+        /// <summary>Ticks until a Repulsor can go off.</summary>
+        internal static int Charged => (int)System.Math.Ceiling((float)Tuning.Repulsor.WindUp * 60f) + 1;
+
         internal static IEnumerator Shoot(Vec2 aim, int hold = 14)
         {
             Aim = Vec2.NormalizedSafe(aim);
             Button = 1;
-            yield return hold;
+            yield return MyAbility == Abilities.Repulsor.Name ? System.Math.Max(hold, Charged) : hold;
             Button = 0; Jump = false;
             yield return 3;
         }
 
-        internal static IEnumerator ShootAt(FixTransform thing) => Shoot(thing.position - Body(Me)!.position, 9);
+        /// <summary>Follows it while the hand charges, like a player would.</summary>
+        internal static IEnumerator ShootAt(FixTransform thing)
+        {
+            Button = 1;
+            for (int i = 0; i < Charged; i++) { if (thing != null && !thing.IsDestroyed) Aim = Vec2.NormalizedSafe(thing.position - Body(Me)!.position); yield return 1; }
+            Button = 0; Jump = false;
+            yield return 3;
+        }
 
         internal static T Find<T>() where T : MonoUpdatable => Object.FindObjectsOfType<T>().First(t => !t.IsDestroyed);
         internal static int Count<T>() where T : MonoUpdatable => Object.FindObjectsOfType<T>().Count(t => !t.IsDestroyed);

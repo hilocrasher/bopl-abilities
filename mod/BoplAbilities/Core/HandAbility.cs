@@ -29,6 +29,9 @@ namespace BoplAbilities.Core
         /// <summary>From 0 to 1 while it winds up.</summary>
         internal float Charge => Mathf.Clamp01((float)(aiming / Fix.Max(WindUp, (Fix)0.01)));
 
+        /// <summary>Long enough that everybody should see when it's ready.</summary>
+        internal bool WindsUpSlowly => WindUp > (Fix)0.35;
+
         protected abstract void Fire();
 
         /// <summary>Runs every tick after firing. True means it moved the player itself.</summary>

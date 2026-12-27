@@ -115,7 +115,7 @@ namespace BoplAbilities.SelfTest
 
             yield return Stage(Left, Away);
             Button = 1; Aim = Vec2.right; yield return 1; Button = 0; yield return 3;
-            Check(Blasts == 0, "a quick tap still winds up first"); yield return 8;
+            Check(Blasts == 0, "a quick tap still winds up first"); yield return Charged - 10; Check(Blasts == 0, "and takes the whole charge"); yield return 10;
             Check(Blasts == 1, "a quick tap still fires");
 
             yield return Stage(Left, Away);
@@ -129,7 +129,7 @@ namespace BoplAbilities.SelfTest
             yield return Shoot(Vec2.right); yield return 20;
             Check(Blasts == 1, "can't fire again during the cooldown");
             float ready = -1f; for (int n = 0; n < 40 && ready < 0f; n++) { yield return Shoot(Vec2.right); yield return 2; if (Blasts > 1) ready = F(Updater.SimTimeSinceLevelLoaded); yield return 4; }
-            float waited = ready - shotAt; Check(waited > F(Tuning.Repulsor.Cooldown) - 0.1f && waited < F(Tuning.Repulsor.Cooldown) + 2.5f, $"can fire again after {F(Tuning.Repulsor.Cooldown):0.#} seconds (it took {waited:0.0})");
+            float waited = ready - shotAt; Check(waited > F(Tuning.Repulsor.Cooldown) - 0.1f && waited < F(Tuning.Repulsor.Cooldown) + F(Tuning.Repulsor.WindUp) + 2.5f, $"can fire again after {F(Tuning.Repulsor.Cooldown):0.#} seconds (it took {waited:0.0})");
             TestArena.NoCooldowns = true;
 
             yield return Stage(Left, Right);

@@ -205,7 +205,7 @@ namespace GameImprovements.Bots
                 }
                 case "Repulsor":
                     if (!sees || away > 25f) return 0f;
-                    use.Aim = Target; use.HoldMin = 8; use.HoldMax = 45; use.Close = 0.12f;
+                    use.Aim = Target; use.HoldMin = 31; use.HoldMax = 75; use.Close = 0.12f; // it takes half a second to charge
                     use.LetGo = () => me.Hands.Off(use.From, me.Ahead(0.04f)) < 0.14f && me.FoeAway < 25f;
                     use.Shot = () => 120f; use.ShotLasts = 0.2f;
                     return 0.75f * (away < 4f ? 0.5f : 1f);

@@ -10,7 +10,7 @@ namespace BoplAbilities.Abilities
 
         private HandAbility ability = null!;
         private SpriteRenderer slime = null!, glove = null!, glow = null!;
-        private float shown, sinceFired;
+        private float shown, sinceFired, sinceReady;
 
         /// <summary>The light in the palm, where the blast leaves the glove.</summary>
         internal Transform Palm => glow.transform;
@@ -32,7 +32,7 @@ namespace BoplAbilities.Abilities
             glow = transform.GetChild(0).GetComponent<SpriteRenderer>();
         }
 
-        private void OnEnable() => shown = sinceFired = 0f;
+        private void OnEnable() => shown = sinceFired = sinceReady = 0f;
 
         private void LateUpdate()
         {
@@ -56,7 +56,11 @@ namespace BoplAbilities.Abilities
             transform.localRotation = Quaternion.Euler(0f, 0f, mirrored ? -turn : turn);
             transform.localScale = new Vector3(mirrored ? -1f : 1f, aim.x < 0f ? -1f : 1f, 1f) * Mathf.Lerp(0.5f, 1f, raise);
 
-            float charge = ability.Fired ? kick : Mathf.Clamp01(shown / 0.35f) * (0.9f + 0.1f * Mathf.Sin(shown * 24f));
+            // The light grows until it can go off, and jumps up once when it is ready.
+            float ready = Mathf.Min(Mathf.Clamp01(shown / 0.35f), ability.Charge);
+            sinceReady = ability.Charge < 1f ? 0f : sinceReady + Time.deltaTime;
+            float jump = ability.WindsUpSlowly && ability.Charge >= 1f ? 0.45f * Mathf.Clamp01(1f - sinceReady / 0.18f) : 0f;
+            float charge = ability.Fired ? kick : ready * (0.9f + 0.1f * Mathf.Sin(shown * 24f)) + jump;
             glow.transform.localScale = Vector3.one * charge * 0.8f;
             glove.color = glow.color = new Color(1f, 1f, 1f, slime.color.a);
         }

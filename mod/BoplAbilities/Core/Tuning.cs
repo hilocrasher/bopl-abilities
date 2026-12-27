@@ -160,7 +160,7 @@ namespace BoplAbilities.Core
             Repulsor.BlastWidth = Number(file, r, "BlastWidth", 0.5f, 0f, 5f, "How close smoke must be to the blast to catch fire.");
             Repulsor.PushSpeed = Number(file, r, "PushSpeed", 28f, 0f, 200f, "How hard the blast shoves the thing it hits.");
             Repulsor.Recoil = Number(file, r, "Recoil", 12f, 0f, 100f, "How hard it kicks you back.");
-            Repulsor.WindUp = Number(file, r, "WindUp", 0.18f, 0f, 2f, "Shortest time between pressing the button and firing, in seconds.");
+            Repulsor.WindUp = Number(file, r, "WindUp", 0.5f, 0f, 2f, "Shortest time between pressing the button and firing, in seconds.");
             Repulsor.Recover = Number(file, r, "Recover", 0.2f, 0f, 2f, "Seconds after firing before you are a normal slime again.");
             Repulsor.WhiteHoleBend = Number(file, r, "WhiteHoleBend", 0.5f, 0f, 5f, "How strongly white holes push the end of the blast away.");
 

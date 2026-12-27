@@ -25,15 +25,15 @@ namespace AbilityWorkshop.PartLab
         private const string Usual = "foe 10 hold 14 len 2.6";
         private static readonly Dictionary<string, string> Scripts = new Dictionary<string, string>
         {
-            ["Bow"] = "foe 12 hold 50 aim 1,.13", ["Hawkeye's Bow"] = "foe 12 hold 50 aim 1,.13", ["Grenade"] = "foe 11 hold 9 aim 1,.55 len 3.6", ["Smoke"] = "foe 11 hold 9 aim 1,.5 len 3.4", ["Mine"] = "foe 9 hold 4 aim 1,-.3 foewalk 40 len 3",
-            ["Missile"] = "foe 14 hold 150 len 3.2", ["Throw"] = "foe 12 hold 60 aim 1,-2 len 2.6", ["Black hole"] = "foe 11 hold 4 len 3.4", ["Gust"] = "foe 5 hold 3", ["Growth ray"] = "foe 9 hold 16", ["Shrink ray"] = "foe 9 hold 16",
-            ["Blink gun"] = "foe 9 hold 16 len 3", ["Duplicator"] = "foe 9 hold 16", ["Beam"] = "foe 11 hold 120 len 3.2", ["Dash"] = "foe 8 hold 4 len 2", ["Roll"] = "foe 11 hold 66 len 3", ["Rock"] = "foe 12 hold 4 jump -20 keys -20-60,d len 2.6",
+            ["Bow"] = "foe 12 hold 50 aim 1,.13", ["Hawkeye's Bow"] = "foe 12 hold 50 aim 1,.13", ["Grenade"] = "foe 11 hold 9 aim 1,.55 len 3.6", ["Smoke"] = "foe 11 hold 9 aim 1,.5 len 3.4", ["Mine"] = "foe 9 kills 1 hold 4 aim 1,-.3 foewalk 40 len 3",
+            ["Missile"] = "foe 14 hold 150 len 3.2", ["Throw"] = "foe 12 hold 60 aim 1,-2 kills 1 len 2.6", ["Black hole"] = "foe 11 hold 4 len 3.4", ["Gust"] = "foe 5 hold 3", ["Growth ray"] = "foe 9 hold 16", ["Shrink ray"] = "foe 9 hold 16",
+            ["Blink gun"] = "foe 9 hold 16 len 3", ["Duplicator"] = "foe 9 hold 16", ["Beam"] = "foe 11 hold 120 len 3.2", ["Dash"] = "foe 8 hold 4 len 2", ["Roll"] = "foe 11 hold 66 len 3", ["Rock"] = "foe 12 kills 1 hold 4 jump -20 keys -20-60,d len 2.6",
             ["Drill"] = "foe 10 hold 70 aim .45,-1 turn 30,1,.5 len 2.8", ["Meteor"] = "foe 5 hold 4 jump -22 keys -22-30,d len 2.2", ["Magnet gun"] = "foe 9 hold 80 len 2.8", ["Teleport"] = "foe 14 hold 3 keys 14-60,d again 75 len 2.4", ["Time stop"] = "foe 11 hold 150 len 3.4",
             ["Invisibility"] = "foe 11 hold 3 keys 20-60,d;60-100,a", ["Tesla coil"] = "foe 6 hold 3 keys 8-34,a uses Tesla_coil len 2.8", ["Spike"] = "foe 6 hold 3", ["Grappling hook"] = "foe 11 hold 4 len 2",
-            ["Repulsor"] = "foe 9 hold 40", ["Shield"] = "foe 10 hold 12 len 3", ["Batons"] = "foe 9 hold 5 len 2", ["Mjolnir"] = "foe 9 hold 100 len 3.2", ["Hulk Smash"] = "foe 8 hold 4 keys 30-60,d again 62 len 3", ["Web Shot"] = "foe 10 hold 12 len 3",
+            ["Repulsor"] = "foe 9 hold 40", ["Shield"] = "foe 10 hold 12 len 3", ["Batons"] = "foe 9 hold 5 len 2", ["Mjolnir"] = "foe 9 hold 80 kills 1 len 2.8", ["Hulk Smash"] = "foe 8 hold 4 keys 30-60,d again 62 len 3", ["Web Shot"] = "foe 10 hold 12 len 3",
             ["Sling Ring"] = "foe 13 hold 20 aim 1,.12 keys 26-90,d len 2.6", ["Swap Shot"] = "foe 10 hold 10 aim 1,.12", ["Rewind"] = "foe 13 hold 3 keys -80-0,d len 2.2", ["Decoy"] = "foe 8 hold 4 keys 6-34,a again 88 len 2.6", ["Sentry"] = "foe 10 hold 10 aim 1,.6 len 3.2",
             ["Ant Swarm"] = "foe 10 hold 12", ["Force Dome"] = "foe 5 hold 3 again 75", ["Payback"] = "foe 4 hold 3 hit 25", ["Storm Cloud"] = "foe 9 hold 10 aim .75,1 len 3.6", ["Sky Beam"] = "foe 8 hold 12 aim 1,-.125 len 3", ["Phase"] = "foe 8 hold 40 aim .5,-1 turn 14,1,.3",
-            ["Upside Down"] = "foe 6 hold 3 again 58 len 2.6", ["Charged Card"] = "foe 9 hold 88 aim 1,.05 len 3.2", ["Rocket Rain"] = "foe 12 hold 12 aim 1,-.085 len 3.4",
+            ["Upside Down"] = "foe 6 hold 3 again 58 len 2.6", ["Charged Card"] = "foe 9 hold 88 aim 1,.05 len 3.2", ["Rocket Rain"] = "foe 12 kills 1 hold 12 aim 1,-.085 len 3.4",
             ["Suit Up"] = "foe 4.5 hold 3 hit 85 len 3", ["Rocket Boots"] = "foe 7 hold 3 aim 0,1 keys 4-12,w;12-70,d;70-90,s len 2.4", ["Smart Missiles"] = "foe 11 hold 62 len 3", ["Rocket Fist"] = "foe 6 hold 12 aim 1,.04 len 2.2", ["Unibeam"] = "foe 11 hold 60 len 2.8",
             ["Wrist Laser"] = "foe 5 hold 12 len 2", ["Nano Blade"] = "foe 4.6 hold 3 taps 10,20 len 1.8", ["Nano Wall"] = "foe 6.5 hold 5 again 55 len 2.4", ["Arc Reactor"] = "foe 7.5 hold 5 aim 1,-.12 again 120 len 3.2", ["EMP"] = "foe 7 hold 20 uses Hulk_Smash len 2.2",
             ["Tank"] = "foe 13 hold 4 keys 10-60,d again 62 aim 1,.1 len 2.6", ["Sticky Charge"] = "foe 9 hold 5 aim 1,.18 again 75 len 2.4", ["Sniper"] = "foe 14 hold 60 len 2.4", ["Airstrike"] = "foe 13 hold 5 aim 1,.1 len 3.4", ["Shotgun"] = "foe 4.6 hold 8 len 1.8",
@@ -43,6 +43,7 @@ namespace AbilityWorkshop.PartLab
         private sealed class Script
         {
             internal float Foe, Seconds;
+            internal bool Kills;
             internal int Hold, Again = 9999, Jump = 9999, Hit = 9999, Turn = 9999, FoeWalk = 9999;
             internal int[] Taps = Array.Empty<int>();
             internal Vector2 Aim, Then;
@@ -59,6 +60,7 @@ namespace AbilityWorkshop.PartLab
                     switch (words[i])
                     {
                         case "foe": Foe = n[0]; break;
+                        case "kills": Kills = true; break;
                         case "hold": Hold = (int)n[0]; break;
                         case "len": Seconds = n[0]; break;
                         case "again": Again = (int)n[0]; break;
@@ -82,6 +84,7 @@ namespace AbilityWorkshop.PartLab
         private static SlimeController? Slime(int id) => FindObjectsOfType<SlimeController>(true).FirstOrDefault(s => s.playerNumber == id && !s.IsDestroyed);
         private static Vec2 At(float x, float y) => new Vec2((Fix)(double)x, (Fix)(double)y);
         private Build now = null!;
+        private int seed = 7;
         private static readonly string[] Slimy = { "idle_final", "land_final", "fallLeft", "fallRight", "jump", "slimeTrail" };
         /// <summary>Names that more than one picture has. They get the name of their sheet, too.</summary>
         private static readonly HashSet<string> Twins = new HashSet<string>();
@@ -114,14 +117,19 @@ namespace AbilityWorkshop.PartLab
                 now = build;
                 Cases.Now = build.Ability + "|" + string.Join("+", build.Parts);
                 var film = new List<byte[]>();
-                IEnumerator run = One(build, film);
                 bool fine = true;
+                seed = 7;
+                again:
+                IEnumerator run = One(build, film);
                 while (true)
                 {
                     try { if (!run.MoveNext()) break; }
                     catch (Exception e) { PartLab.Log.WriteLine($"FAIL {Cases.Now}: {e}"); fine = false; break; }
                     yield return run.Current;
                 }
+                // Some moves are partly luck. A film should show one that works.
+                if (fine && seed < 14 && P(2).IsAlive && Scripts.TryGetValue(build.Ability, out string how) && how.Contains("kills")) { seed++; film.Clear(); goto again; }
+                if (fine && seed > 7) PartLab.Log.WriteLine($"{Cases.Now}: worked at try {seed - 6}, foe alive {P(2).IsAlive}");
                 if (!fine || film.Count == 0) { PartLab.Log.WriteLine($"NO FILM {Cases.Now}"); continue; }
                 File.WriteAllBytes(Path.Combine(PartLab.Folder, build.Ability + "__" + (build.Parts.Length == 0 ? "" : build.Parts[0].ToString()) + ".film"), film[0]);
                 bytes += film[0].Length;
@@ -154,7 +162,7 @@ namespace AbilityWorkshop.PartLab
             GameSession.inMenus = false;
             Host.recordReplay = false;
             Updater.PreLevelLoad();
-            Updater.InitSeed(7);
+            Updater.InitSeed((uint)seed);
             BlackHole.OnNewLevel();
             Rope.ropeNumber = 0u;
             SceneManager.LoadScene("Level1", LoadSceneMode.Single);

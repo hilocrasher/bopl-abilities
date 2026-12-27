@@ -72,15 +72,15 @@ namespace BoplAbilities.Core
 
         internal static class WristLaser
         {
-            [Number(6f, 0f, 60f, Wait)] internal static Fix Cooldown;
-            [Number(7.5f, 1f, 60f, "How far the cut reaches.")] internal static Fix Range;
-            [Number(0.5f, 0.1f, 5f, "Seconds for one time around.")] internal static Fix Around;
+            [Number(7f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(6.5f, 1f, 60f, "How far the cut reaches.")] internal static Fix Range;
+            [Number(0.6f, 0.1f, 5f, "Seconds for one time around.")] internal static Fix Around;
         }
 
         internal static class NanoBlade
         {
             [Number(6f, 0f, 60f, Wait)] internal static Fix Cooldown;
-            [Number(3.5f, 1f, 30f, "How far the blade reaches.")] internal static Fix Reach;
+            [Number(3.3f, 1f, 30f, "How far the blade reaches.")] internal static Fix Reach;
             [Number(0.17f, 0.03f, 2f, "Seconds one slash takes.")] internal static Fix SlashTime;
             [Number(0.4f, 0f, 3f, "Seconds you have to press again for the next slash.")] internal static Fix Window;
             [Number(15f, 0f, 100f, "How far a slash carries you.")] internal static Fix Lunge;
@@ -130,10 +130,10 @@ namespace BoplAbilities.Core
 
         internal static class StickyCharge
         {
-            [Number(6f, 0f, 60f, Wait)] internal static Fix Cooldown;
-            [Number(38f, 5f, 200f, "How fast you throw it.")] internal static Fix Speed;
+            [Number(7.5f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(34f, 5f, 200f, "How fast you throw it.")] internal static Fix Speed;
             [Number(6f, 0.5f, 60f, "Seconds until it goes off by itself.")] internal static Fix Fuse;
-            [Number(0.45f, 0f, 5f, "Seconds after it sticks before you can set it off.")] internal static Fix Arms;
+            [Number(0.65f, 0f, 5f, "Seconds after it sticks before you can set it off.")] internal static Fix Arms;
             [Number(0.95f, 0.1f, 5f, "Size of the blast. 1 is a normal grenade.")] internal static Fix ExplosionSize;
         }
 

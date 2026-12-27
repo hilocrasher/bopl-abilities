@@ -76,15 +76,15 @@ namespace BoplAbilities.Core
             var thing = new GameObject("section " + (Section)number, typeof(RectTransform), typeof(Image), typeof(Tab)) { layer = gameObject.layer };
             var place = (RectTransform)thing.transform;
             place.SetParent(transform, worldPositionStays: false);
-            place.sizeDelta = new Vector2(116f, 116f);
-            place.anchoredPosition = new Vector2((number - 2) * 126f, 762f);
+            place.sizeDelta = new Vector2(92f, 92f);
+            place.anchoredPosition = new Vector2((number - (pages.Length - 1) * 0.5f) * 98f, 762f);
             var disc = thing.GetComponent<Image>();
             disc.sprite = Artwork.Dot;
             Tab tab = thing.GetComponent<Tab>();
             tab.Pressed = () => { if (ByKeys(grid)) Turn(number - page, keepRow: false); };
             var sign = new GameObject("sign", typeof(RectTransform), typeof(Image)) { layer = gameObject.layer }.GetComponent<Image>();
             sign.rectTransform.SetParent(place, worldPositionStays: false);
-            sign.rectTransform.sizeDelta = new Vector2(82f, 82f);
+            sign.rectTransform.sizeDelta = new Vector2(66f, 66f);
             sign.sprite = Artwork.SectionSigns[number];
             sign.raycastTarget = false;
             tabs.Add((place, disc, sign));
@@ -238,9 +238,9 @@ namespace BoplAbilities.Core
                 string name = NameOf(at);
                 grid.text.text = LocalizedText.localizationTable.GetText(name.ToLower(), Settings.Get().Language);
                 about.text = Sections.About(name).ToLower();
-                title.text = ((Section)page).ToString().ToLower();
+                title.text = Sections.NameOf((Section)page).ToLower();
             }
-            title.text = ((Section)page).ToString().ToLower();
+            title.text = Sections.NameOf((Section)page).ToLower();
             Play(NameOf(at));
             hint.text = keys ? "q and e change the section" : "lb and rb change the section";
             title.color = about.color = grid.text.color;

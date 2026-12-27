@@ -11,6 +11,9 @@ namespace GameImprovements.BotLab
     {
         private static readonly Dictionary<int, List<Build>> now = new Dictionary<int, List<Build>>();
 
+        /// <summary>Somebody who has to wear these parts in this duel.</summary>
+        internal static (int player, string ability, string[] parts)? Sure;
+
         internal static void NewMatch(IEnumerable<Player> players)
         {
             now.Clear();
@@ -18,6 +21,7 @@ namespace GameImprovements.BotLab
                 now[player.Id] = player.Abilities.Select(a =>
                 {
                     float luck = Random.value;
+                    if (Sure is { } sure && sure.player == player.Id && sure.ability == a.name) return new Build(a.name, sure.parts.Select(p => (Part)System.Enum.Parse(typeof(Part), p)));
                     return new Build(a.name, Fits.For(a.name).OrderBy(_ => Random.value).Take(luck < 0.25f ? 0 : luck < 0.65f ? 1 : 2));
                 }).ToList();
             Round.Choices = player => now[player.Id];

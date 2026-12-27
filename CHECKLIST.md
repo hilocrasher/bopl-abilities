@@ -289,6 +289,26 @@ Switch any of them off under **Tune**, like the others.
 | **Upside Down**: enemies and loose things fall up, then come down again, or hard and at once when I press again | Pass | |
 | **Rocket Rain**: five rockets on the marked place, closer together when I hold longer. Into the water they only splash | Pass | |
 | **Charged Card**: a short press barely pushes, a full charge (the card flashes) throws a player far and shoves a platform away, which floats back. Close by is enough when it is charged | | |
+| **Suit Up**: armor flies in piece by piece. It takes one hit for you, and throws back whoever stands close when it breaks | | |
+| **Rocket Boots**: fly wherever you hold for a moment and a half. The flame under you burns whoever is below | | |
+| **Smart Missiles**: aim at someone to mark them, up to three times. Let go and the missiles find them | | |
+| **Rocket Fist**: a big fist that grabs someone and carries them off | | |
+| **Unibeam**: charge up, then a beam as thick as a slime burns everything in a line | | |
+| **Wrist Laser**: one quick cut all the way around you | | |
+| **Nano Blade**: press up to three times to slash. It knocks shots back | | |
+| **Nano Wall**: stops shots and enemies. Press again and it flies off | | |
+| **Arc Reactor**: your abilities are ready sooner close to it, and it zaps enemies nearby. Press again and it blows up | | |
+| **EMP**: nobody around you can use abilities for a moment | | |
+| **Tank**: drive over them, or press again to fire one big shell | | |
+| **Sticky Charge**: sticks to anything, even to people. Press again to blow it up | | |
+| **Sniper**: aim for a second, then one deadly shot right across the map | | |
+| **Airstrike**: throw a flare, and a plane drops a line of bombs over it | | |
+| **Shotgun**: deadly up close, a hard push further away | | |
+| **Flamethrower**: hold to spray fire. The ground keeps burning for a moment | | |
+| **Mortar**: hold to aim further away, then a big shell comes down on the mark | | |
+| **Tripwire**: a wire between you and what you aim at. Whoever touches it blows up | | |
+| **Supply Drop**: a crate on a parachute: armor, all abilities ready, or three missiles. First come, first served | | |
+| **Flashbang**: blinds everyone who can see it. They drop what they are doing | | |
 | Lightning through a **Force Dome** makes it yellow, and the next enemy who touches it gets zapped | Pass | |
 | Rockets bounce off a **Force Dome** | Pass | |
 | The ability screen plays a small film of the marked ability, and the workshop's preview shows the same one with my parts | Pass | |

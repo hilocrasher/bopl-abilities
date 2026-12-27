@@ -18,6 +18,9 @@ namespace AbilityWorkshop.Screens
 
         internal Pen(Transform area, float floor) { this.area = area; this.floor = floor; }
 
+        /// <summary>How much closer it looks, and what is at the left edge then.</summary>
+        internal float Zoom = 1f, Left;
+
         internal void Begin() => used = 0;
         internal void End() { for (int i = used; i < pool.Count; i++) if (pool[i].enabled) pool[i].enabled = false; }
 
@@ -35,8 +38,8 @@ namespace AbilityWorkshop.Screens
             image.color = color;
             RectTransform rect = image.rectTransform;
             rect.pivot = pivot;
-            rect.sizeDelta = new Vector2(Mathf.Abs(wide), Mathf.Abs(high)) * Unit;
-            rect.anchoredPosition = new Vector2(x * Unit, -(floor - y * Unit));
+            rect.sizeDelta = new Vector2(Mathf.Abs(wide), Mathf.Abs(high)) * (Unit * Zoom);
+            rect.anchoredPosition = new Vector2((x - Left) * Unit * Zoom, -(floor - y * Unit * Zoom));
             rect.localScale = new Vector3(wide < 0f ? -1f : 1f, high < 0f ? -1f : 1f, 1f);
             rect.localRotation = Quaternion.Euler(0f, 0f, turn);
             return image;
@@ -51,6 +54,16 @@ namespace AbilityWorkshop.Screens
             color.a *= alpha;
             Next(sprite, x, y, left ? -size.x : size.x, size.y * flat, turn, color, new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height));
         }
+
+        /// <summary>A picture with its own width and height, below zero turned round.</summary>
+        internal void Stretch(Sprite? sprite, float x, float y, float wide, float high, float turn, Color tone)
+        {
+            if (sprite == null) return;
+            Vector2 size = Props.SizeOf(sprite);
+            Next(sprite, x, y, size.x * wide, size.y * high, turn, tone, new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height));
+        }
+
+        internal void Bar(float x, float y, float along, float thick, float turn, Color tone) => Next(null, x, y, along, thick, turn, tone, middle);
 
         /// <summary>A soft shaft of light from the ground to the top.</summary>
         internal void Glow(Sprite? sprite, float x, float wide, float high, float alpha) { if (sprite != null) Next(sprite, x, high * 0.5f - 0.3f, wide, high, 0f, new Color(1f, 1f, 1f, alpha), middle); }

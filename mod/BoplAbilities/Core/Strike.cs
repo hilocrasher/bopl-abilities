@@ -73,6 +73,9 @@ namespace BoplAbilities.Core
             box.UpdatePhysicsPositions();
         }
 
+        /// <summary>Another size while it's already there. Half the width and half the length, before scaling.</summary>
+        internal void Resize(Vec2 halfSize) => box.SetExtents(halfSize * box.Scale);
+
         internal bool BelongsTo(MonoUpdatable thing) => owner == thing;
 
         internal int OwnerId => GetComponent<Explosion>().PlayerOwnerId;

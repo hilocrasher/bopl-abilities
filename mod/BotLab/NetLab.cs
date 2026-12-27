@@ -165,7 +165,7 @@ namespace GameImprovements.BotLab
             foreach (Player bot in PlayerHandler.Get().PlayerList().Where(Guests.Is))
             {
                 if (tick == 1) { botRounds++; living[bot.Id] = true; }
-                if (bot.AbilityButton_1_IsDown_RAW() || bot.AbilityButton_2_IsDown_RAW() || bot.AbilityButton_3_IsDown_RAW()) presses++;
+                if (bot.AbilityButton_1_IsDown() || bot.AbilityButton_2_IsDown() || bot.AbilityButton_3_IsDown()) presses++;
                 if (!living.TryGetValue(bot.Id, out bool was) || !was || bot.IsAlive) continue;
                 living[bot.Id] = false; died++;
                 if (bot.Position.y < SceneBounds.WaterHeight + (BoplFixedMath.Fix)3L) fell++;

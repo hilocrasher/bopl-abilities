@@ -84,6 +84,9 @@ namespace AbilityWorkshop.Screens
             ["Rocket Rain"] = new Film("hand_rain", Way.Above, "rocket", 0.95f, Fate.Blast, 19f, 0.4f),
         };
 
+        /// <summary>What happens to the ground itself isn't in the films, so these are still drawn.</summary>
+        private static readonly HashSet<string> Drawn = new HashSet<string> { "Platform", "Engine", "Push", "Revival" };
+
         private Build? build;
         private Pen? pen;
         private Material you = null!, them = null!;
@@ -115,6 +118,7 @@ namespace AbilityWorkshop.Screens
             foreach (PartInfo part in now.Parts.Select(PartInfo.Of)) { size *= (float)part.Size; speed *= (float)part.Speed; }
             tone = Look.Colors[now.Color];
             film = films.TryGetValue(now.Ability, out Film known) ? known : new Film("", Way.Shot, "", 0.75f, Fate.Die);
+            Load();
             string state = now.Ability + string.Join(",", now.Parts);
             if (state != shown) { shown = state; began = Time.unscaledTime; }
 
@@ -147,9 +151,45 @@ namespace AbilityWorkshop.Screens
             if (pen == null || back == null || build == null || film == null) return;
             back.Begin();
             pen.Begin();
-            Scene(pen, back, Frozen ?? (Time.unscaledTime - began) % Long);
+            if (reels.Count > 0) Play(Frozen is { } moment ? moment + Lead - Go : Time.unscaledTime - began);
+            else Scene(pen, back, Frozen ?? (Time.unscaledTime - began) % Long);
             back.End();
             pen.End();
+        }
+
+        // ---- real moves, if there is a film of them
+
+        /// <summary>Films start this long before the button goes down.</summary>
+        private const float Lead = 0.4f, Pause = 0.35f, Beside = 3.4f;
+        private readonly List<Reel> reels = new List<Reel>();
+
+        /// <summary>One film for each part. With two parts they take turns.</summary>
+        private void Load()
+        {
+            reels.Clear();
+            if (Drawn.Contains(build!.Ability)) return;
+            foreach (Part part in build.Plain ? new[] { Part.None } : build.Parts)
+            {
+                Reel? reel = Reel.Of(build.Ability, part);
+                if (reel == null) { reels.Clear(); return; }
+                reels.Add(reel);
+            }
+        }
+
+        private void Play(float time)
+        {
+            float all = 0f;
+            foreach (Reel one in reels) all += one.Seconds + Pause;
+            time %= all;
+            Reel now = reels[0];
+            foreach (Reel one in reels) { now = one; if (time < one.Seconds + Pause) break; time -= one.Seconds + Pause; }
+            // As close as possible with both of them in the picture.
+            float across = Mathf.Max(13f, now.Foe + 2f * Beside);
+            pen!.Zoom = wide / across;
+            pen.Left = now.Foe * 0.5f - across * 0.5f;
+            now.Draw(pen, Mathf.Min(time, now.Seconds - 0.01f), you, them);
+            pen.Zoom = 1f;
+            pen.Left = 0f;
         }
 
         private static float Ease(float t) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));

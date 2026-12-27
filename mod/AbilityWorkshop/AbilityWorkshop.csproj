@@ -49,6 +49,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Art/*.png" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Art/films.bin" LogicalName="films.bin" Condition="Exists('Art/films.bin')" />
     <Compile Include="../Shared/OneStart.cs" Link="Online/OneStart.cs" />
     <Compile Include="../Shared/BotId.cs" Link="Online/BotId.cs" />
     <InternalsVisibleTo Include="AbilityWorkshop.PartLab" />

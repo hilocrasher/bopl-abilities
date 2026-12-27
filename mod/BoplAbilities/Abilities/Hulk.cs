@@ -10,7 +10,7 @@ namespace BoplAbilities.Abilities
     /// A huge, slow slime for a few seconds. The game's own "kills on contact" rule smashes everyone who
     /// touches it, from any side. Pressing the button again pounds the ground.
     /// </summary>
-    internal sealed class Hulk : CustomAbility, ICollisionCallback
+    internal sealed class Hulk : BigForm, ICollisionCallback
     {
         internal const string Name = "Hulk Smash";
 
@@ -19,10 +19,6 @@ namespace BoplAbilities.Abilities
         private static readonly Vec2 HalfBody = new Vec2((Fix)2.75, (Fix)2.0);
         /// <summary>How high its middle is above the ground.</summary>
         private static readonly Fix Height = (Fix)2.1;
-        private static readonly Fix SlimeHeight = (Fix)0.76;
-        private static readonly AccessTools.FieldRef<PlayerPhysics, bool>
-            Falls = AccessTools.FieldRefAccess<PlayerPhysics, bool>("ApplyGravity"),
-            Tilts = AccessTools.FieldRefAccess<PlayerPhysics, bool>("SyncRotationToPlatform");
         private static readonly Fix WindUpTime = (Fix)0.2, RecoverTime = (Fix)0.25;
         private const int TicksUntouchedByOwnShock = 3, TicksBetweenBounces = 8, MagnetTicks = 3;
 
@@ -50,24 +46,11 @@ namespace BoplAbilities.Abilities
             SetBody(template, HalfBody);
             template.GetComponent<DPhysicsBox>().MaxScale = Tuning.Hulk.LargestSize;
 
-            // Walks, jumps and falls like the slime itself, only heavier.
-            var legs = template.GetComponent<PlayerPhysics>();
-            PlayerPhysics slime = GameAssets.Prefab<SlimeController>("Player").GetComponent<PlayerPhysics>();
-            legs.radius = Height;
-            legs.Speed = Tuning.Hulk.WalkSpeed;
-            legs.jumpStrength = Tuning.Hulk.JumpStrength;
-            legs.accel = slime.accel;
-            legs.airAccel = slime.airAccel;
-            legs.gravity_accel = slime.gravity_accel;
-            legs.gravity_maxFallSpeed = slime.gravity_maxFallSpeed;
-            legs.jumpKeptMomentum = slime.jumpKeptMomentum;
-            Falls(legs) = Tilts(legs) = true;
-            legs.inverseMass01 = slime.inverseMass01 * Tuning.Hulk.PushedBy; // Gusts and holes move it less
+            // Walks, jumps and falls like the slime itself, only heavier. Gusts and holes move it less.
+            Legs(template, Height, Tuning.Hulk.WalkSpeed, Tuning.Hulk.JumpStrength, Tuning.Hulk.PushedBy);
             HulkView.AddTo(template);
             return template;
         }
-
-        protected override Sprite? ExitPose => null;
 
         protected override void Awake()
         {
@@ -89,18 +72,6 @@ namespace BoplAbilities.Abilities
             MakeRoom();
             AudioManager.Get().Play("transform3");
             AudioManager.Get().Play("grow");
-        }
-
-        public override void ExitAbility(AbilityExitInfo exit)
-        {
-            // Give the slime its own height back, or it would stand in the air.
-            Fix height = physics.radius, slime = SlimeHeight * player.Scale;
-            StickyRoundedRectangle ground = physics.getAttachedGround();
-            if (!exit.isDead && physics.IsGrounded() && ground != null && !ground.IsDestroyed)
-                SetSpot(physics, SameSpot(ground, physics.LocalPlatformPos, height, slime));
-            physics.radius = slime;
-            base.ExitAbility(exit);
-            physics.radius = height;
         }
 
         public override void UpdateSim(Fix dt)
@@ -172,18 +143,6 @@ namespace BoplAbilities.Abilities
             PoundView.Show((Vector2)feet, (Vector2)up, (float)body.fixtrans.Scale);
             AudioManager.Get().Play("spikeRock");
             AudioManager.Get().Play("debris");
-        }
-
-        /// <summary>It's a lot bigger than the slime it came from, so in the air it has to back out of platforms.</summary>
-        private void MakeRoom()
-        {
-            if (physics.IsGrounded()) return;
-            Fix room = physics.radius * (Fix)0.85;
-            StickyRoundedRectangle? wall = Landing.InTheWay(body.position, room, null);
-            if (wall == null) return;
-            Vec2 edge = wall.GetClosestPoint(body.position), away = wall.currentNormal(edge);
-            body.position = edge + away * room;
-            hurtbox.UpdatePhysicsPositions();
         }
 
         public void OnCollide(CollisionInformation hit)

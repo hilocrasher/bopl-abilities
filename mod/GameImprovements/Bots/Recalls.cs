@@ -51,6 +51,15 @@ namespace GameImprovements.Bots
                     // It's worth more than the shelter when nothing is coming, or when they are about to walk off anyway.
                     good = there < reach - 1.2f && me.Fear < 0.5f && !me.Foe.Transformed;
                     break;
+                case "Sticky Charge":
+                case "Arc Reactor":
+                    // The reactor is worth more than one blast as long as nobody stands next to it.
+                    good = there < reach * 0.88f && (me.Me.At - at).magnitude > reach + 0.8f && !(me.Foe.Doing is "Phase" or "Payback");
+                    break;
+                case "Nano Wall":
+                    // Only forward, and only if they are right in front of it.
+                    good = there < 10f && Vector2.Dot(foe - at, at - me.Me.At) > 0f && Mathf.Abs(Vector2.Dot(foe - at, Vector2.Perpendicular((at - me.Me.At).normalized))) < reach + 0.6f && me.Fear < 0.6f;
+                    break;
                 case "Upside Down":
                 {
                     if (there > reach * 0.95f || me.Foe.Ground) break;

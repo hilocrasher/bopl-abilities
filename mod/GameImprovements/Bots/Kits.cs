@@ -9,12 +9,12 @@ namespace GameImprovements.Bots
     {
         private static readonly Dictionary<string, string[]> likes = new Dictionary<string, string[]>
         {
-            ["Rusher"] = new[] { "Dash", "Roll", "Drill", "Batons", "Hulk Smash", "Rock", "Mjolnir", "Grenade", "Web Shot", "Shrink ray", "Payback", "Ant Swarm", "Upside Down" },
-            ["Sniper"] = new[] { "Bow", "Hawkeye's Bow", "Beam", "Missile", "Repulsor", "Blink gun", "Shield", "Shrink ray", "Growth ray", "Invisibility", "Rocket Rain", "Sentry", "Swap Shot", "Charged Card" },
-            ["Trickster"] = new[] { "Duplicator", "Teleport", "Sling Ring", "Magnet gun", "Push", "Black hole", "Smoke", "Invisibility", "Mine", "Time stop", "Web Shot", "Swap Shot", "Charged Card", "Decoy", "Upside Down", "Sky Beam" },
-            ["Jumper"] = new[] { "Meteor", "Grappling hook", "Dash", "Gust", "Mjolnir", "Grenade", "Rock", "Hulk Smash", "Blink gun", "Phase", "Storm Cloud", "Sky Beam", "Rewind" },
-            ["Careful"] = new[] { "Mine", "Tesla coil", "Platform", "Revival", "Spike", "Engine", "Shield", "Grenade", "Bow", "Smoke", "Sentry", "Force Dome", "Rewind", "Payback", "Storm Cloud" },
-            ["All-rounder"] = new[] { "Bow", "Grenade", "Missile", "Shield", "Dash", "Gust", "Repulsor", "Throw", "Spike", "Roll", "Ant Swarm", "Rocket Rain", "Storm Cloud", "Force Dome", "Charged Card" },
+            ["Rusher"] = new[] { "Dash", "Roll", "Drill", "Batons", "Hulk Smash", "Rock", "Mjolnir", "Grenade", "Web Shot", "Shrink ray", "Payback", "Ant Swarm", "Upside Down", "Rocket Boots", "Nano Blade", "Wrist Laser", "Shotgun", "Flamethrower", "Tank", "Rocket Fist" },
+            ["Sniper"] = new[] { "Bow", "Hawkeye's Bow", "Beam", "Missile", "Repulsor", "Blink gun", "Shield", "Shrink ray", "Growth ray", "Invisibility", "Rocket Rain", "Sentry", "Swap Shot", "Charged Card", "Sniper", "Unibeam", "Smart Missiles", "Mortar", "Airstrike" },
+            ["Trickster"] = new[] { "Duplicator", "Teleport", "Sling Ring", "Magnet gun", "Push", "Black hole", "Smoke", "Invisibility", "Mine", "Time stop", "Web Shot", "Swap Shot", "Charged Card", "Decoy", "Upside Down", "Sky Beam", "EMP", "Flashbang", "Tripwire", "Sticky Charge", "Nano Wall", "Rocket Fist", "Supply Drop" },
+            ["Jumper"] = new[] { "Meteor", "Grappling hook", "Dash", "Gust", "Mjolnir", "Grenade", "Rock", "Hulk Smash", "Blink gun", "Phase", "Storm Cloud", "Sky Beam", "Rewind", "Rocket Boots", "Shotgun", "Mortar", "Rocket Fist", "Nano Blade" },
+            ["Careful"] = new[] { "Mine", "Tesla coil", "Platform", "Revival", "Spike", "Engine", "Shield", "Grenade", "Bow", "Smoke", "Sentry", "Force Dome", "Rewind", "Payback", "Storm Cloud", "Suit Up", "Nano Wall", "Arc Reactor", "Tripwire", "Tank", "Mortar", "Supply Drop" },
+            ["All-rounder"] = new[] { "Bow", "Grenade", "Missile", "Shield", "Dash", "Gust", "Repulsor", "Throw", "Spike", "Roll", "Ant Swarm", "Rocket Rain", "Storm Cloud", "Force Dome", "Charged Card", "Smart Missiles", "Suit Up", "Sticky Charge", "Airstrike", "Unibeam", "Shotgun", "Tank", "Flashbang" },
         };
 
         private static NamedSpriteList? icons;

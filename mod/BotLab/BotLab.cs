@@ -340,14 +340,16 @@ namespace GameImprovements.BotLab
             var usable = icons.sprites.Where(a => a.associatedGameObject != null && a.name != "NullAbility" && a.name != "Random" && (pool.Length == 0 || pool.Contains(a.name))).ToList();
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
             string[] levels = BotLab.Order("levels", "Normal").Split(',');
+            Worn.Sure = null;
             for (int i = 0; i < bots; i++)
             {
                 var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true };
                 var bag = usable.OrderBy(_ => UnityEngine.Random.value).Take(3).ToList();
                 // "focus": one side always has one of these, the sides take turns.
                 string[] focus = BotLab.Order("focus", "").Replace('_', ' ').Split(',').Where(s => s != "").ToArray();
-                if (focus.Length > 0 && i == played % 2 && usable.FirstOrDefault(a => a.name == focus[(played / 2 + int.Parse(BotLab.Order("first", "0"))) % focus.Length]) is { name: not null } wantedOne)
+                if (focus.Length > 0 && i == played % 2 && focus[(played / 2 + int.Parse(BotLab.Order("first", "0"))) % focus.Length].Split('+') is var both && usable.FirstOrDefault(a => a.name == both[0]) is { name: not null } wantedOne)
                 {
+                    if (both.Length > 1) Worn.Sure = (player.Id, both[0], both.Skip(1).ToArray()); // "Bow+Echo": always with this part
                     bag.RemoveAll(a => a.name == wantedOne.name);
                     bag.Insert(UnityEngine.Random.Range(0, 3), wantedOne);
                 }

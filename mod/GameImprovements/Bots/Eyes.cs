@@ -321,12 +321,23 @@ namespace GameImprovements.Bots
                     threat.Kind = Danger.Blast; threat.Speed = Vector2.zero; threat.Size = 5f * body.Size; threat.Until = 0.4f; threat.Weight = 0.3f; break;
                 case "Batons":
                     threat.Size = 3f * body.Size; threat.Until = 0.5f; break;
+                case "Tank":
+                    threat.Size = 2.4f * body.Size; break;
+                case "Rocket Boots":
+                    threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + Vector2.down * 4.6f; threat.Size = 1.1f * body.Size; threat.Until = 0.5f; break;
+                case "Nano Blade":
+                    threat.Size = 4.6f * body.Size; threat.Until = 0.4f; break;
+                case "Wrist Laser":
+                    threat.Kind = Danger.Blast; threat.Speed = Vector2.zero; threat.Size = 8.5f * body.Size; threat.From = 0.05f; threat.Until = 0.6f; break;
+                case "Shotgun": case "Flamethrower":
+                    if (body.Aim == Vector2.zero) return;
+                    threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * 7f; threat.Size = 1.8f; threat.Until = 0.6f; threat.Weight = 0.9f; break;
                 case "Meteor": case "Mjolnir":
                     threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + Vector2.down * 45f; threat.Size = 1.5f * body.Size; threat.Until = 2f; threat.From = 0.05f; threat.Weight = 0.8f; break;
                 case "Beam":
                     if (body.Aim == Vector2.zero || body.DoingFor > 6f) return;
                     threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * view.Free(body.At + body.Aim * 3f, body.Aim, 120f); threat.Size = 0.9f; threat.From = 0.1f; threat.Until = 2f; threat.Weight = 0.7f; break;
-                case "Bow": case "Hawkeye's Bow": case "Repulsor": case "Shrink ray": case "Charged Card":
+                case "Bow": case "Hawkeye's Bow": case "Repulsor": case "Shrink ray": case "Charged Card": case "Smart Missiles": case "Rocket Fist": case "Unibeam":
                     // An aimed weapon: get off that line before it goes off.
                     if (body.Aim == Vector2.zero) return;
                     threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * view.Free(body.At + body.Aim * 2f, body.Aim, 45f); threat.Size = 1f; threat.From = 0.15f; threat.Until = 1f; threat.Weight = 0.3f; break;

@@ -11,7 +11,7 @@ namespace BoplAbilities.Core
         /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
         private static readonly (string name, string file)[] IconFiles =
         {
-            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Sling Ring", "sling_ring"), ("Swap Shot", "swap_shot"), ("Rewind", "rewind"), ("Decoy", "decoy"), ("Sentry", "sentry"), ("Ant Swarm", "ant_swarm"), ("Force Dome", "force_dome"), ("Payback", "payback"), ("Storm Cloud", "storm_cloud"), ("Sky Beam", "sky_beam"), ("Phase", "phase"), ("Upside Down", "upside_down"), ("Rocket Rain", "rocket_rain"), ("Charged Card", "charged_card"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Sling Ring", "sling_ring"), ("Swap Shot", "swap_shot"), ("Rewind", "rewind"), ("Decoy", "decoy"), ("Sentry", "sentry"), ("Ant Swarm", "ant_swarm"), ("Force Dome", "force_dome"), ("Payback", "payback"), ("Storm Cloud", "storm_cloud"), ("Sky Beam", "sky_beam"), ("Phase", "phase"), ("Upside Down", "upside_down"), ("Rocket Rain", "rocket_rain"), ("Charged Card", "charged_card"), ("Suit Up", "suit_up"), ("Rocket Boots", "rocket_boots"), ("Smart Missiles", "smart_missiles"), ("Rocket Fist", "rocket_fist"), ("Unibeam", "unibeam"), ("Wrist Laser", "wrist_laser"), ("Nano Blade", "nano_blade"), ("Nano Wall", "nano_wall"), ("Arc Reactor", "arc_reactor"), ("EMP", "emp"), ("Tank", "tank"), ("Sticky Charge", "sticky_charge"), ("Sniper", "sniper"), ("Airstrike", "airstrike"), ("Shotgun", "shotgun"), ("Flamethrower", "flamethrower"), ("Mortar", "mortar"), ("Tripwire", "tripwire"), ("Supply Drop", "supply_drop"), ("Flashbang", "flashbang"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
         };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
@@ -102,6 +102,21 @@ namespace BoplAbilities.Core
 
         internal static Sprite Icon(string name) => Icons[name];
 
+        private static readonly Dictionary<string, Sprite> GearPictures = new Dictionary<string, Sprite>();
+        /// <summary>Pictures of the Stark and Military weapons that aren't simply turned around their middle: where they are held, and how large they are.</summary>
+        private static readonly Dictionary<string, (float x, float y, float perUnit)> GearHolds = new Dictionary<string, (float, float, float)>
+        {
+            ["fire_jet"] = (0f, 0.5f, 100f), ["nano_blade"] = (0.06f, 0.5f, 100f), ["tank_gun"] = (40f / 240f, 0.5f, 100f), ["chute"] = (0.5f, 0f, 100f), ["trip_peg"] = (0.5f, 0.1f, 100f),
+        };
+
+        /// <summary>A picture of one of the newer weapons, by its file's name.</summary>
+        internal static Sprite Gear(string name)
+        {
+            if (GearPictures.TryGetValue(name, out Sprite known) && known != null) return known;
+            var (x, y, perUnit) = name.StartsWith("hand_") ? (40f / 240f, 80f / 240f, 114f) : GearHolds.TryGetValue(name, out var held) ? held : (0.5f, 0.5f, 100f);
+            return GearPictures[name] = Picture(name, new Vector2(x, y), perUnit);
+        }
+
         internal static void Load(Sprite gameIcon)
         {
             LoadIcons(gameIcon);
@@ -136,7 +151,7 @@ namespace BoplAbilities.Core
             Dot = Picture("dot", middle, 56f, allWhite: true); // 1 across
             Halo = Picture("halo", middle, 182f, allWhite: true); // 1 across, a round line
             Gems = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "space", "mind", "reality", "power", "time", "soul" }, n => Picture("gem_" + n, middle, 90f)));
-            SectionSigns = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "shoot", "smash", "place", "escape", "tricks" }, n => Picture("sign_" + n, middle, 100f, allWhite: true)));
+            SectionSigns = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "shoot", "smash", "place", "escape", "tricks", "stark", "military" }, n => Picture("sign_" + n, middle, 100f, allWhite: true)));
             foreach (string hand in new[] { "swap", "rewind", "decoy", "sentry", "ants", "dome", "storm", "sky", "flip", "rain", "card" }) Hands[hand] = Picture("hand_" + hand, wrist, 114f);
             SwapBall = Picture("swap_ball", middle, 66f);
             Card = Picture("card", middle, 100f);
@@ -195,24 +210,27 @@ namespace BoplAbilities.Core
         {
             Texture2D theirs = gameIcon.texture;
             var cell = gameIcon.rect.size;
-            var sheet = Keep(new Texture2D(theirs.width, theirs.height, TextureFormat.RGBA32, mipChain: true));
-            sheet.filterMode = theirs.filterMode;
-            sheet.anisoLevel = theirs.anisoLevel;
-            sheet.SetPixels32(new Color32[theirs.width * theirs.height]);
-            DrawDisc(sheet, 169, theirs.height - 141);
-            int perRow = theirs.width / (int)cell.x;
-            for (int i = 0; i < IconFiles.Length; i++)
+            int wide = (int)cell.x, high = (int)cell.y, perRow = theirs.width / wide, perSheet = perRow * (theirs.height / high - 1); // the disc has the top row for itself
+            for (int first = 0; first < IconFiles.Length; first += perSheet)
             {
-                Texture2D icon = Decode("icon_" + IconFiles[i].file);
-                if (icon.width != (int)cell.x || icon.height != (int)cell.y)
-                    throw new InvalidDataException($"Icon {IconFiles[i].file} is {icon.width}x{icon.height}, expected {cell.x}x{cell.y}.");
-                var area = new RectInt(i % perRow * icon.width, i / perRow * icon.height, icon.width, icon.height);
-                sheet.SetPixels32(area.x, area.y, area.width, area.height, icon.GetPixels32());
-                UnityEngine.Object.Destroy(icon);
-                Icons[IconFiles[i].name] = Keep(Sprite.Create(sheet, new Rect(area.x, area.y, area.width, area.height),
-                    new Vector2(0.5f, 0.5f), gameIcon.pixelsPerUnit, 0, SpriteMeshType.FullRect));
+                var sheet = Keep(new Texture2D(theirs.width, theirs.height, TextureFormat.RGBA32, mipChain: true));
+                sheet.filterMode = theirs.filterMode;
+                sheet.anisoLevel = theirs.anisoLevel;
+                sheet.SetPixels32(new Color32[theirs.width * theirs.height]);
+                DrawDisc(sheet, 169, theirs.height - 141);
+                for (int i = first; i < IconFiles.Length && i < first + perSheet; i++)
+                {
+                    Texture2D icon = Decode("icon_" + IconFiles[i].file);
+                    if (icon.width != wide || icon.height != high)
+                        throw new InvalidDataException($"Icon {IconFiles[i].file} is {icon.width}x{icon.height}, expected {wide}x{high}.");
+                    var area = new RectInt((i - first) % perRow * wide, (i - first) / perRow * high, wide, high);
+                    sheet.SetPixels32(area.x, area.y, wide, high, icon.GetPixels32());
+                    UnityEngine.Object.Destroy(icon);
+                    Icons[IconFiles[i].name] = Keep(Sprite.Create(sheet, new Rect(area.x, area.y, wide, high),
+                        new Vector2(0.5f, 0.5f), gameIcon.pixelsPerUnit, 0, SpriteMeshType.FullRect));
+                }
+                sheet.Apply(updateMipmaps: true, makeNoLongerReadable: true);
             }
-            sheet.Apply(updateMipmaps: true, makeNoLongerReadable: true);
         }
 
         /// <summary>The disc behind every icon. White and grey, because the game multiplies it by the team colour.</summary>

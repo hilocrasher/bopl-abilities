@@ -81,6 +81,14 @@ namespace GameImprovements.Mouse
                 case "Swap Shot": shot.Speed = shot.Full = Theirs("SwapShot", "Speed", 52f); shot.Fall = Gravity * 0.35f; shot.Size = 0.6f; shot.Bounces = 1; return true;
                 case "Charged Card": shot.Speed = shot.Full = Theirs("ChargedCard", "Speed", 56f); shot.Fall = Gravity * 0.2f; shot.Size = 0.55f; return true;
                 case "Beam": shot.Speed = shot.Full = 1000f; return true;
+                case "Smart Missiles": shot.Speed = shot.Full = 1000f; shot.Range = Theirs("SmartMissiles", "Range", 34f); return true;
+                case "Rocket Fist": shot.Speed = shot.Full = Theirs("RocketFist", "Speed", 48f); shot.Range = Theirs("RocketFist", "Range", 26f); shot.Size = 0.95f; return true;
+                case "Unibeam": shot.Speed = shot.Full = 1000f; shot.Range = Theirs("Unibeam", "Range", 45f); return true;
+                case "Arc Reactor": shot.Speed = shot.Full = 36f; shot.Fall = Gravity; shot.Size = 0.6f; return true;
+                case "Sticky Charge": shot.Speed = shot.Full = Theirs("StickyCharge", "Speed", 38f); shot.Fall = Gravity * 0.8f; shot.Size = 0.55f; return true;
+                case "Airstrike": shot.Speed = shot.Full = Theirs("Airstrike", "ThrowSpeed", 34f); shot.Fall = Gravity * 0.9f; shot.Size = 0.45f; return true;
+                case "Flashbang": shot.Speed = shot.Full = Theirs("Flashbang", "Speed", 36f); shot.Fall = Gravity; shot.Size = 0.45f; shot.Bounces = 1; return true;
+                case "Tank": shot.Speed = shot.Full = Theirs("Tank", "ShellSpeed", 46f); shot.Fall = Gravity * 0.7f; shot.Size = 0.55f; return true;
             }
             return false;
         }

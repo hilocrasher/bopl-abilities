@@ -160,6 +160,7 @@ namespace BoplAbilities.Core
     {
         private static bool Prefix(PlayerCollision __instance, int killerId, bool ignoreInvulnerability, ref bool __result)
         {
+            if (!ignoreInvulnerability && Abilities.Stark.Armor.Takes(__instance)) { __result = false; return false; }
             if (ignoreInvulnerability || !__instance.TryGetComponent(out IUntouchable form) || !form.Shrugs(killerId)) return true;
             __result = false;
             return false;

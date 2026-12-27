@@ -109,6 +109,26 @@ Details to remember:
 | Phase | The same stop in `killPlayer` as Payback, and it's moved without asking the platforms |
 | Swap Shot | Mirrors its speed at the first platform. Two positions and two speeds change places in the same tick |
 | Charged Card | Kills nobody by itself. It brings what it hits up to a speed that grows with the charge, so two at once do not add up. Platforms get it as momentum at the place it hit, so big ones move less and small ones turn. The burst lights smoke. Its owner is never knocked away |
+| Suit Up | Takes one deadly hit, not the water. The slime underneath can use its other abilities as usual |
+| Rocket Boots | Touching ground or pressing again ends it. The flame is deadly like fire from the game and lights smoke |
+| Smart Missiles | A mark is lost if they turn invisible. Roofs, walls and other shots set the missiles off early. A dome or gust turns them around |
+| Rocket Fist | It lets go at the first platform in the way. The Hulk is too heavy. It punches platforms and loose things instead |
+| Unibeam | Platforms stop it and get pushed. A Nano Wall stops it. The kick can throw you off a small platform |
+| Wrist Laser | Platforms are cover. It hits everyone in reach, also behind you |
+| Nano Blade | Arrows, grenades, missiles and shells fly back and belong to you then |
+| Nano Wall | Your own things pass through. Explosions break it |
+| Arc Reactor | A zap leaves them helpless for a moment but does not kill. Any blast sets it off |
+| EMP | Throws people out of forms that can be pushed. Reactors, charges, wires and sentries nearby die |
+| Tank | Its armor takes one hit, then it falls apart. It falls into water like any slime |
+| Sticky Charge | It moves along with what it sticks to and goes off by itself after a while |
+| Sniper | Everybody sees the laser. Platforms and a Nano Wall stop the shot |
+| Airstrike | The bombs fall in the direction of the throw. Roofs are cover |
+| Shotgun | It kicks you back, which can save you above the water |
+| Flamethrower | Fire on the ground burns everybody, you too. It lights smoke |
+| Mortar | The mark shows the first thing it would hit, so roofs help |
+| Tripwire | Only one at a time. It goes when its platforms drift too far apart. Friends can walk through |
+| Supply Drop | Enemies can take it. What's inside comes from the game's own synced random |
+| Flashbang | Platforms and a Nano Wall are cover. The thrower is never blinded |
 | Sky Beam, Upside Down | Only speeds: they change what gravity does to players and loose things, platforms stay where they are. The beam sweeps the way it was aimed, carries the others along and grabs whoever walks into it |
 | Second press | Decoy, Force Dome and Upside Down read the same synced button as the ability itself. It counts while the ability isn't ready yet and only after the button was let go once |
 | Lightning and Force Dome | A bolt of a Storm Cloud or Mjolnir that crosses the bubble charges it, whoever sent it. The next enemy at the rim gets a real `Explosion` in the shape of a line, then the charge is gone |

@@ -10,7 +10,7 @@ namespace BoplAbilities.Core
     /// Gameplay values become the game's fixed-point type straight away, so no float maths reaches
     /// the simulation. Everyone in an online match needs the same gameplay values.
     /// </summary>
-    internal static class Tuning
+    internal static partial class Tuning
     {
         internal static bool ArenaEnabled { get; private set; }
         internal static bool MacFocusEnabled { get; private set; }
@@ -351,6 +351,7 @@ namespace BoplAbilities.Core
             ChargedCard.PlatformMax = Number(file, c, "PlatformMax", 50f, 0f, 300f, "The same, fully charged. Big platforms move less.");
             ChargedCard.ReachMin = Number(file, c, "ReachMin", 0.6f, 0.1f, 30f, "How far around it others are knocked away too, without any charge.");
             ChargedCard.ReachMax = Number(file, c, "ReachMax", 3.4f, 0.1f, 30f, "The same, fully charged.");
+            LoadGear(file);
         }
 
         private static Fix Number(ConfigFile file, string section, string key, float value, float min, float max, string about) =>

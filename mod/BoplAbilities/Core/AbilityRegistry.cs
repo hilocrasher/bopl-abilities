@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using BoplAbilities.Abilities;
 using BoplAbilities.Abilities.Extras;
+using BoplAbilities.Abilities.Military;
 using BoplAbilities.Abilities.More;
+using BoplAbilities.Abilities.Stark;
 using BoplAbilities.Stones;
 using HarmonyLib;
 using UnityEngine;
@@ -42,6 +44,26 @@ namespace BoplAbilities.Core
             (UpsideDown.Name, UpsideDown.CreateTemplate),
             (RocketRain.Name, RocketRain.CreateTemplate),
             (ChargedCard.Name, ChargedCard.CreateTemplate),
+            (SuitUp.Name, SuitUp.CreateTemplate),
+            (RocketBoots.Name, RocketBoots.CreateTemplate),
+            (SmartMissiles.Name, SmartMissiles.CreateTemplate),
+            (RocketFist.Name, RocketFist.CreateTemplate),
+            (Unibeam.Name, Unibeam.CreateTemplate),
+            (WristLaser.Name, WristLaser.CreateTemplate),
+            (NanoBlade.Name, NanoBlade.CreateTemplate),
+            (NanoWall.Name, NanoWall.CreateTemplate),
+            (ArcReactor.Name, ArcReactor.CreateTemplate),
+            (EMP.Name, EMP.CreateTemplate),
+            (Tank.Name, Tank.CreateTemplate),
+            (StickyCharge.Name, StickyCharge.CreateTemplate),
+            (Sniper.Name, Sniper.CreateTemplate),
+            (Airstrike.Name, Airstrike.CreateTemplate),
+            (Shotgun.Name, Shotgun.CreateTemplate),
+            (Flamethrower.Name, Flamethrower.CreateTemplate),
+            (Mortar.Name, Mortar.CreateTemplate),
+            (Tripwire.Name, Tripwire.CreateTemplate),
+            (SupplyDrop.Name, SupplyDrop.CreateTemplate),
+            (Flashbang.Name, Flashbang.CreateTemplate),
         };
 
         private static Transform? shelf;

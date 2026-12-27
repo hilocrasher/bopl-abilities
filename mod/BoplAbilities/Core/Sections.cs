@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace BoplAbilities.Core
 {
-    internal enum Section { Shoot, Smash, Place, Escape, Tricks }
+    internal enum Section { Shoot, Smash, Place, Escape, Tricks, Stark, Military }
 
     /// <summary>
     /// Which section of the ability picker everything is in, and one line about what it does. Only for menus:
@@ -16,6 +16,7 @@ namespace BoplAbilities.Core
         internal static readonly Color[] Colors =
         {
             new Color32(0xFF, 0x9A, 0x2E, 255), new Color32(0xF0, 0x4F, 0x4F, 255), new Color32(0x4F, 0xC9, 0x5A, 255), new Color32(0x4F, 0xD8, 0xF0, 255), new Color32(0xB7, 0x7B, 0xF2, 255),
+            new Color32(0xE8, 0xB5, 0x2C, 255), new Color32(0x8C, 0xA3, 0x4B, 255),
         };
 
         private static readonly Dictionary<string, (Section section, string about)> Table = new Dictionary<string, (Section, string)>(StringComparer.OrdinalIgnoreCase)
@@ -25,7 +26,7 @@ namespace BoplAbilities.Core
             ["Missile"] = (Section.Shoot, "A rocket that you steer yourself."),
             ["Throw"] = (Section.Shoot, "Tear a rock out of the ground and throw it."),
             ["Beam"] = (Section.Shoot, "Charge up, then burn everything in a line."),
-            ["Repulsor"] = (Section.Shoot, "A short blast from the palm. It pushes you back."),
+            ["Repulsor"] = (Section.Stark, "A short blast from the palm. It pushes you back."),
             ["Hawkeye's Bow"] = (Section.Shoot, "Three arrows in turn: explosive, fire, gravity."),
             ["Mjolnir"] = (Section.Shoot, "Call the lightning, then throw it where you aim."),
             ["Web Shot"] = (Section.Shoot, "Wraps up whoever it hits. Sticky on platforms."),
@@ -79,6 +80,27 @@ namespace BoplAbilities.Core
             ["Upside Down"] = (Section.Tricks, "They fall up. Press again to drop them hard."),
             ["Charged Card"] = (Section.Tricks, "The longer you hold it, the harder it knocks away."),
 
+            ["Suit Up"] = (Section.Stark, "Armor flies in. It takes one hit for you."),
+            ["Rocket Boots"] = (Section.Stark, "Fly where you like, and burn whoever is below."),
+            ["Smart Missiles"] = (Section.Stark, "Aim at them to mark them. Three marks, three hits."),
+            ["Rocket Fist"] = (Section.Stark, "A flying fist that carries them off."),
+            ["Unibeam"] = (Section.Stark, "Charge up, then a beam as thick as a slime."),
+            ["Wrist Laser"] = (Section.Stark, "One quick cut, all the way around you."),
+            ["Nano Blade"] = (Section.Stark, "Press up to three times. Sends shots back, too."),
+            ["Nano Wall"] = (Section.Stark, "Stops shots and enemies. Press again to ram them."),
+            ["Arc Reactor"] = (Section.Stark, "Faster abilities close to it. Press again: boom."),
+            ["EMP"] = (Section.Stark, "Nobody around you can use abilities for a moment."),
+            ["Tank"] = (Section.Military, "Run them over, or fire one big shell. Takes a hit."),
+            ["Sticky Charge"] = (Section.Military, "Sticks to anything, even them. Press again: boom."),
+            ["Sniper"] = (Section.Military, "Aim for long, shoot right across the map."),
+            ["Airstrike"] = (Section.Military, "Throw a flare. A plane drops bombs along a line."),
+            ["Shotgun"] = (Section.Military, "Two shots. Deadly up close, and it kicks you back."),
+            ["Flamethrower"] = (Section.Military, "Hold to spray. The ground keeps burning."),
+            ["Mortar"] = (Section.Military, "Hold to aim further. A big shell from above."),
+            ["Tripwire"] = (Section.Military, "A wire they had better not touch."),
+            ["Supply Drop"] = (Section.Military, "A crate with a surprise. First come, first served."),
+            ["Flashbang"] = (Section.Military, "Blinds whoever sees it. They drop everything."),
+
             ["Random"] = (Section.Shoot, "Something else every round."),
         };
 
@@ -91,6 +113,8 @@ namespace BoplAbilities.Core
             List<int> order = Enumerable.Range(1, list.sprites.Count - 1).OrderBy(i => list.sprites[i].name == "Random" ? -1 : (int)Of(list.sprites[i].name)).ThenBy(i => i).ToList();
             return order[(Math.Max(0, order.IndexOf(from)) + by + order.Count) % order.Count];
         }
+
+        internal static string NameOf(Section section) => section == Section.Stark ? "Stark Industries" : section.ToString();
 
         internal static string About(string ability) => Table.TryGetValue(ability, out var row) ? row.about : "";
     }

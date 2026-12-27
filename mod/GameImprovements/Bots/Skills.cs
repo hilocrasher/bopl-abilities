@@ -63,6 +63,26 @@ namespace GameImprovements.Bots
                 case "Phase": return new Reach(6f, 20f, false, 0.1f);
                 case "Upside Down": return new Reach(2f, 9f, false, 0.7f);
                 case "Rocket Rain": return new Reach(9f, 24f, false, 0.9f);
+                case "Suit Up": return new Reach(4f, 16f, false, 0.5f);
+                case "Rocket Boots": return new Reach(4f, 16f, false, 0.7f);
+                case "Smart Missiles": return new Reach(8f, 28f, true, 0.9f);
+                case "Rocket Fist": return new Reach(6f, 20f, true, 0.9f);
+                case "Unibeam": return new Reach(8f, 36f, true, 0.9f);
+                case "Wrist Laser": return new Reach(3f, 7f, true, 1f);
+                case "Nano Blade": return new Reach(2f, 5.5f, true, 1f);
+                case "Nano Wall": return new Reach(5f, 11f, true, 0.5f);
+                case "Arc Reactor": return new Reach(5f, 14f, false, 0.4f);
+                case "EMP": return new Reach(5f, 12f, false, 0.6f);
+                case "Tank": return new Reach(6f, 22f, false, 1f);
+                case "Sticky Charge": return new Reach(8f, 22f, false, 0.8f);
+                case "Sniper": return new Reach(16f, 50f, true, 1f);
+                case "Airstrike": return new Reach(12f, 30f, false, 0.8f);
+                case "Shotgun": return new Reach(2f, 5f, true, 1f);
+                case "Flamethrower": return new Reach(3f, 6.5f, true, 1f);
+                case "Mortar": return new Reach(10f, 30f, false, 0.8f);
+                case "Tripwire": return new Reach(8f, 18f, false, 0.5f);
+                case "Supply Drop": return new Reach(14f, 28f, false, 0.2f);
+                case "Flashbang": return new Reach(7f, 18f, false, 0.6f);
                 default: return new Reach(12f, 24f, false, 0.05f);
             }
         }
@@ -99,7 +119,7 @@ namespace GameImprovements.Bots
         }
 
         /// <summary>Over in a moment, also in the middle of a fall, and harmless for whoever uses them.</summary>
-        private static readonly HashSet<string> Short = new HashSet<string> { "Bow", "Smoke", "Web Shot", "Repulsor", "Shrink ray", "Growth ray", "Duplicator", "Blink gun", "Push", "Swap Shot", "Charged Card", "Shield", "Invisibility", "Storm Cloud", "Rocket Rain", "Sky Beam", "Sentry", "Ant Swarm", "Hawkeye's Bow" };
+        private static readonly HashSet<string> Short = new HashSet<string> { "Bow", "Smoke", "Web Shot", "Repulsor", "Shrink ray", "Growth ray", "Duplicator", "Blink gun", "Push", "Swap Shot", "Charged Card", "Shield", "Rocket Fist", "Shotgun", "EMP", "Sticky Charge", "Airstrike", "Flashbang", "Tripwire", "Supply Drop", "Arc Reactor", "Nano Wall", "Suit Up", "Invisibility", "Storm Cloud", "Rocket Rain", "Sky Beam", "Sentry", "Ant Swarm", "Hawkeye's Bow" };
         private const float KickBack = 38f, KickUp = 12f, HopUp = 60f;
 
         /// <summary>What the parts from the Ability Workshop change about an ability: some are worth more than the ability itself for a moment.</summary>
@@ -585,6 +605,163 @@ namespace GameImprovements.Bots
                     if (calm > 0.7f && (me.Foe.Transformed || me.Foe.Speed.sqrMagnitude < 16f || me.Persona.Tricky > 0.6f)) use.HoldMin = 44;
                     return sees ? 0.7f : 0.45f;
                 }
+                // ---- Stark
+                case "Suit Up":
+                    use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
+                    if (lost || !foe) return 0f;
+                    if (me.Fear > 0.35f && Coming(me)) return 0.88f;
+                    return away < 26f && away > 5f ? 0.6f : 0f;
+                case "Rocket Boots":
+                {
+                    use.HoldMin = 1; use.HoldMax = 3; use.LetGo = () => true;
+                    bool safe = Refuge(me, 45f, out Vector2 home, through: false);
+                    if (lost && !safe) return 0f;
+                    bool chase = !lost && me.Fear < 0.6f;
+                    if (chase && (!foe || away > 17f || me.Foe.Doing == "Payback" || !me.View.Clear(my.At + Vector2.up * 2f, me.Ahead(0f) + Vector2.up * 3f, 0.5f))) return 0f;
+                    use.Drive = t =>
+                    {
+                        if (t < 1000) return;
+                        t -= 1000;
+                        // The flame hangs below the boots, so the place to be is right above their head. The last bit of fuel is for the way home.
+                        bool hunting = chase && me.HasFoe && t < 58;
+                        if (!hunting && t % 12 == 0 && Refuge(me, 45f, out Vector2 near)) home = near;
+                        Vector2 to = (hunting ? me.Ahead(0.1f) + Vector2.up * 2.9f : home + Vector2.up * (t < 70 ? 3f : 0f)) - me.Me.At;
+                        me.Hands.Press(to.sqrMagnitude < 0.3f ? Vector2.zero : to.normalized);
+                    };
+                    return lost ? 0.98f : chase ? 0.68f : 0.45f + 0.4f * me.Fear;
+                }
+                case "Smart Missiles":
+                    if (!sees || away > 32f || calm < 0.35f) return 0f;
+                    use.Aim = Target; use.HoldMin = 58; use.HoldMax = 90; use.Close = 0.3f;
+                    return 0.74f * (away < 5f ? 0.6f : 1f);
+                case "Rocket Fist":
+                {
+                    if (!sees || away > 25f) return 0f;
+                    float quick = Gear.Of(me, use.Name).Speed;
+                    use.Aim = () => me.Ahead(me.FoeAway / (48f * quick)); use.HoldMin = 7; use.HoldMax = 40; use.Close = 0.09f;
+                    Vector2 thrown = me.Ahead(0f) + (me.Ahead(0f) - my.At).normalized * 23f;
+                    return me.View.Free(thrown, Vector2.down, 60f) > 55f || thrown.y < me.View.Water ? 0.8f : 0.6f;
+                }
+                case "Unibeam":
+                    if (!sees || away > 42f || calm < 0.35f || !my.Ground) return 0f;
+                    use.Aim = () => me.Ahead(0.08f); use.HoldMin = 53; use.HoldMax = 120; use.Close = 0.12f;
+                    use.LetGo = () => me.Hands.Off(use.From, me.Ahead(0.05f)) < 0.13f && me.Sees();
+                    return 0.72f * (away < 5f ? 0.6f : 1f);
+                case "Wrist Laser":
+                    if (!foe || away > 8f || !me.View.Clear(my.At, me.Ahead(0.1f), 0.2f)) return 0f;
+                    use.Aim = Target; use.HoldMin = 7; use.HoldMax = 14; use.Close = 0.5f;
+                    return 0.84f;
+                case "Nano Blade":
+                {
+                    use.HoldMin = 2; use.HoldMax = 3; use.LetGo = () => true; use.AimFirst = true; use.Close = 0.3f;
+                    use.Drive = t => { if (t > 1000) me.Hands.Ability(use.Slot, me.HasFoe && me.FoeAway < 8f && (t - 1000) % 9 > 4); };
+                    if (me.Fear > 0.45f && Shots(me) is { } shot) { use.Aim = () => Follow(me, shot.Id, shot.At); return 0.88f; }
+                    if (!foe || away > 6.6f || !me.View.Clear(my.At, me.Ahead(0.05f), 0.2f)) return 0f;
+                    use.Aim = Target;
+                    return Landing(me, my.At + (me.Ahead(0f) - my.At).normalized * 3f, (me.Ahead(0f) - my.At).normalized * 18f) ? 0.86f : 0f;
+                }
+                case "Nano Wall":
+                    use.HoldMin = 5; use.HoldMax = 14; use.Close = 0.4f;
+                    if (me.Fear > 0.4f && Shots(me) is { } coming) { use.Aim = () => Follow(me, coming.Id, coming.At); use.HoldMin = 2; return 0.84f; }
+                    if (!sees || away > 13f || away < 4f || !my.Ground) return 0f;
+                    use.Aim = Target;
+                    return 0.55f;
+                case "Arc Reactor":
+                {
+                    if (!my.Ground || my.Up.y < 0.6f || calm < 0.6f || !foe || away < 6f || away > 45f) return 0f;
+                    float side = Mathf.Sign(me.Ahead(0f).x - my.At.x);
+                    use.Aim = () => me.Me.At + new Vector2(side * 5f, away < 16f ? 1.5f : -4f); use.HoldMin = 4; use.HoldMax = 20; use.Close = 0.3f;
+                    return 0.56f;
+                }
+                case "EMP":
+                    use.HoldMin = 20; use.HoldMax = 26; use.LetGo = () => true;
+                    if (!foe || away > 13f || lost) return 0f;
+                    return me.Foe.Transformed && me.Foe.Doing != "Phase" ? 0.86f : 0.5f;
+
+                // ---- Military
+                case "Tank":
+                {
+                    if (!foe || away > 34f || !my.Ground) return 0f;
+                    use.HoldMin = 2; use.HoldMax = 5; use.LetGo = () => true; use.Walks = true;
+                    float speed = 46f * Gear.Of(me, use.Name).Speed, fall = Fall(0.7f);
+                    bool can = false;
+                    use.Aim = () =>
+                    {
+                        can = Lob(me, me.Me.At + me.Me.Up * 0.75f, speed, fall, out Vector2 way);
+                        return can ? me.Me.At + way * 12f : me.Ahead(0f);
+                    };
+                    use.Drive = t => { if (t > 1000) me.Hands.Ability(use.Slot, t > 1022 && (t > 1270 || can && me.FoeAway > 6.5f && me.Hands.Off(use.From, use.Goal) < 0.09f) && t % 6 > 2); };
+                    return 0.72f;
+                }
+                case "Sticky Charge":
+                case "Airstrike":
+                case "Flashbang":
+                {
+                    bool flash = use.Name == "Flashbang", raid = use.Name == "Airstrike";
+                    if (!foe || lost || away > (raid ? 38f : flash ? 26f : 34f) || away < (raid ? 9f : flash ? 5f : 6.5f)) return 0f;
+                    if (raid && me.View.Free(me.Ahead(0f) + Vector2.up * 1.5f, Vector2.up, 40f, 0.3f) < 36f - me.Ahead(0f).y) return 0f; // a roof
+                    float speed = (raid ? 34f : flash ? 36f : 38f) * Gear.Of(me, use.Name).Speed, fall = Fall(raid ? 0.9f : flash ? 1f : 0.8f);
+                    if (!Lob(me, my.At, speed, fall, out Vector2 way)) return 0f;
+                    use.Aim = () => me.Me.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * 12f;
+                    use.HoldMin = 4; use.HoldMax = 34; use.Close = 0.1f;
+                    return raid ? 0.7f : flash ? 0.56f + (me.Foe.Transformed ? 0.15f : 0f) : 0.68f;
+                }
+                case "Sniper":
+                    if (!sees || away > 85f || calm < 0.45f) return 0f;
+                    use.Aim = () => me.Ahead(0.05f); use.HoldMin = 56; use.HoldMax = 150; use.Close = 0.045f;
+                    use.LetGo = () => me.Sees() && me.Hands.Off(use.From, me.Ahead(0.03f)) < Mathf.Min(0.07f, 0.9f / Mathf.Max(8f, me.FoeAway));
+                    return 0.74f * (away < 7f ? 0.5f : 1f);
+                case "Shotgun":
+                {
+                    if (lost)
+                    {
+                        // The kick is strong enough to get back up.
+                        for (int i = 0; i < 12; i++)
+                        {
+                            var down = new Vector2(Mathf.Sin(i * Mathf.PI / 6f), -Mathf.Cos(i * Mathf.PI / 6f));
+                            if (!Landing(me, my.At, (my.Speed + my.Push) * 0.4f - down * 27f)) continue;
+                            use.Aim = () => use.From + down * 12f; use.HoldMin = 5; use.HoldMax = 12; use.Close = 0.3f;
+                            return 0.93f;
+                        }
+                        return 0f;
+                    }
+                    if (!sees || away > 11f) return 0f;
+                    use.Aim = Target; use.HoldMin = 5; use.HoldMax = 24; use.Close = 0.2f;
+                    if (away < 6.2f) return 0.86f;
+                    Vector2 thrown = me.Ahead(0f) + (me.Ahead(0f) - my.At).normalized * 12f;
+                    return me.View.Free(thrown, Vector2.down, 60f) > 55f ? 0.66f : 0.2f;
+                }
+                case "Flamethrower":
+                    if (!sees || away > 9.5f) return 0f;
+                    use.Aim = () => me.Ahead(0.06f); use.HoldMin = 24; use.HoldMax = 90; use.Close = 3.2f;
+                    use.LetGo = () => me.FoeAway > 12f || me.Me.Ground && Fires(me);
+                    return away < 7.5f ? 0.82f : 0.45f;
+                case "Mortar":
+                {
+                    if (!foe || calm < 0.4f || lost) return 0f;
+                    const float near = 5f, far = 34f, hold = 1.1f, gone = 1.45f;
+                    float quick = Gear.Of(me, use.Name).Speed;
+                    float Off() => Mathf.Abs(me.Ahead(gone / quick).x - me.Me.At.x);
+                    if (Off() < near + 1.5f || Off() > far - 2f || me.View.Free(me.Ahead(0f) + Vector2.up * 1.5f, Vector2.up, 40f, 0.3f) < 36f - me.Ahead(0f).y) return 0f;
+                    use.Aim = () => new Vector2(me.Ahead(0.5f).x, me.Me.At.y + 2f); use.HoldMin = 8; use.HoldMax = 84;
+                    use.LetGo = () => near + (far - near) * Mathf.Clamp01((use.Time / 60f - 0.1f) * quick / hold) > Off() - 0.6f;
+                    return 0.7f;
+                }
+                case "Tripwire":
+                {
+                    if (!foe || !my.Ground || calm < 0.5f || away > 24f || away < 4f) return 0f;
+                    // Somewhere they are about to be, with something behind it that holds the wire.
+                    Vector2 to = me.Ahead(0.7f), way = (to - my.At).normalized;
+                    if (!me.View.Clear(my.At, to, 0.2f) || me.View.Free(to + way, way, 20f, 0.1f) > 19f - away) return 0f;
+                    use.Aim = () => me.Me.At + way * 12f; use.HoldMin = 4; use.HoldMax = 16; use.Close = 0.1f;
+                    return 0.55f + 0.1f * me.Persona.Tricky;
+                }
+                case "Supply Drop":
+                    if (!my.Ground || my.Up.y < 0.6f || calm < 0.55f || foe && away < 9f) return 0f;
+                    if (me.View.Free(my.At + Vector2.up * 1.5f, Vector2.up, 40f, 0.5f) < 36f - my.At.y) return 0f;
+                    use.Aim = () => me.Me.At + new Vector2(0.4f, 12f); use.HoldMin = 7; use.HoldMax = 24; use.Close = 0.2f;
+                    return 0.58f;
+
                 default:
                     if (use.Name == "") return 0f;
                     // Something from another mod: point at the enemy and press.
@@ -914,6 +1091,21 @@ namespace GameImprovements.Bots
         {
             foreach (Threat threat in me.Old.Threats)
                 if (threat.Kind != Danger.Line && threat.Owner != me.Player.Id && threat.What != "Black hole pull" && (threat.At - me.Me.At).magnitude < 14f && Vector2.Dot(threat.Speed, me.Me.At - threat.At) > 0f) return true;
+            return false;
+        }
+
+        /// <summary>Something that flies and that a blade or a wall can send back, about to arrive.</summary>
+        private static Threat? Shots(Brain me)
+        {
+            foreach (Threat threat in me.Old.Threats)
+                if (threat.Kind != Danger.Line && threat.Owner != me.Player.Id && threat.Speed.sqrMagnitude > 100f && (threat.At - me.Me.At).magnitude < threat.Speed.magnitude * 0.3f + 2f && Vector2.Dot(threat.Speed.normalized, (me.Me.At - threat.At).normalized) > 0.8f) return threat;
+            return null;
+        }
+
+        /// <summary>Fire on the ground close by, also its own.</summary>
+        private static bool Fires(Brain me)
+        {
+            foreach (Threat threat in me.Old.Threats) if (threat.What == "Flamethrower" && threat.Kind != Danger.Line && (threat.At - me.Me.At).magnitude < 2.2f) return true;
             return false;
         }
 

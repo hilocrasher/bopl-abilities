@@ -32,7 +32,7 @@ if __name__ == "__main__":
         shoot(f"<style>body{{margin:0}}svg{{display:block}}</style>{improvements.improvements()}", HERE.parent / "mod/release/GameImprovements/icon.png", 256, 256)
         import workshop
         shoot(f"<style>body{{margin:0}}svg{{display:block}}</style>{workshop.workshop()}", HERE.parent / "mod/release/AbilityWorkshop/icon.png", 256, 256)
-    if "icons" in want: import extras, icons, night, cards; save("icons", {**icons.ICONS, **extras.ICONS, **night.ICONS})
+    if "icons" in want: import extras, icons, night, cards, gear; save("icons", {**icons.ICONS, **extras.ICONS, **night.ICONS})
     if "forms" in want: from forms import FORMS; save("forms", FORMS)
     if "sheet" in want: from sheet import html, W, H; shoot(html(), HERE / "preview.png", W, H, 2)
     if "mod" in want:
@@ -41,7 +41,7 @@ if __name__ == "__main__":
             for n, zoom in zooms.items(): embed(kind[n](), f"icon_{n}", 340, 292, zoom)
             for n, (w, h) in parts.items(): embed(kind[f"part_{n}"](), n, w, h)
     if "night" in want or "night3" in want:
-        import night, night3, cards
+        import night, night3, cards, gear
         from concurrent.futures import ThreadPoolExecutor
         only = set(filter(None, os.environ.get("ONLY", "").split(",")))
         with ThreadPoolExecutor(6) as pool:

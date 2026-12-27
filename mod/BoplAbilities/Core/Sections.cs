@@ -77,6 +77,7 @@ namespace BoplAbilities.Core
             ["Swap Shot"] = (Section.Tricks, "Change places with what it hits. Bounces once."),
             ["Sky Beam"] = (Section.Tricks, "Sweeps along, lifts everything, slams it down."),
             ["Upside Down"] = (Section.Tricks, "They fall up. Press again to drop them hard."),
+            ["Charged Card"] = (Section.Tricks, "The longer you hold it, the harder it knocks away."),
 
             ["Random"] = (Section.Shoot, "Something else every round."),
         };

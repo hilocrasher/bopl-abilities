@@ -70,6 +70,7 @@ namespace AbilityWorkshop.Screens
             ["Web Shot"] = new Film("web_glove", Way.Shot, "web_ball", 0.65f, Fate.Wrap),
             ["Sling Ring"] = new Film("ring_hand", Way.Own, "portal", 0.5f, Fate.None),
             ["Swap Shot"] = new Film("hand_swap", Way.Shot, "swap_ball", 0.65f, Fate.Swap),
+            ["Charged Card"] = new Film("hand_card", Way.Shot, "card", 0.6f, Fate.Fling),
             ["Rewind"] = new Film("hand_rewind", Way.Own, "clock", 0.3f, Fate.None),
             ["Decoy"] = new Film("hand_decoy", Way.Own, "", 1.35f, Fate.Blast, 17f, 0.45f),
             ["Sentry"] = new Film("hand_sentry", Way.Own, "sentry_ball", 1.35f, Fate.Die),
@@ -253,6 +254,15 @@ namespace AbilityWorkshop.Screens
                 return;
             }
             Slime(p, you, meX, meY, small, false, seen);
+            if (Is("Charged Card") && s < 0.35f)
+            {
+                // It fills up in your hand until you let go.
+                float charge = Mathf.Clamp01((s + Go) / Go), x = meX + 1.35f, y = meY + Stand + 0.1f, shake = 0.05f * charge * Mathf.Sin(s * 90f);
+                if (s < 0f) p.Put(Props.Ours("card_shine"), x + 1.28f, y + 0.2f, 0.75f + 0.33f * charge, -14f, seen * charge);
+                p.Put(Props.Ours(film.Form), x, y, small, 0f, seen);
+                if (s < 0f) { p.Put(Props.Ours("card"), x + 1.28f + shake, y + 0.2f, 1f, -14f, seen); p.Put(Props.Ours("card_thumb"), x, y, small, 0f, seen); }
+                return;
+            }
             if (busy && film.Form.Length > 0) p.Put(Props.Ours(film.Form), meX + 1.35f * small, meY + (Stand + 0.1f) * small, small, 0f, seen);
         }
 
@@ -506,6 +516,10 @@ namespace AbilityWorkshop.Screens
                             p.Put(Props.Ours("ant"), at.x + off.x, at.y + 0.4f + off.y, size, 8f * Mathf.Sin(s * 11f + i));
                         }
                         break;
+                    case "Charged Card":
+                        p.Put(Props.Ours("card_shine"), at.x, at.y, size, -s * 900f);
+                        p.Put(Props.Ours("card"), at.x, at.y, size, -s * 900f);
+                        break;
                     default:
                         Sprite? thing = Props.Ours(film.Thing);
                         if (thing != null) p.Put(thing, at.x, at.y, size, -s * 500f);
@@ -514,6 +528,11 @@ namespace AbilityWorkshop.Screens
                 }
             }
             if (film.Fate == Fate.Blast) Bang(p, film.Foe, Stand, hit, film.Bang * size);
+            if (Is("Charged Card") && hit > 0f && hit < 0.32f)
+            {
+                p.Ring(film.Foe, Stand, (1f + 9f * hit) * size, Hex("FF3DA5"));
+                p.Put(Props.Ours("card_bang"), film.Foe, Stand, size * Mathf.Lerp(0.6f, 1.15f, hit / 0.12f), 0f, Mathf.Clamp01((0.32f - hit) * 6f));
+            }
             if (film.Fate == Fate.Swap && hit > 0f && hit < 0.5f)
                 for (int i = 0; i < 2; i++)
                 {

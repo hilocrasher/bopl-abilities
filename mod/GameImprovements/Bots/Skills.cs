@@ -51,6 +51,7 @@ namespace GameImprovements.Bots
                 case "Hulk Smash": return new Reach(3f, 14f, false, 1f);
                 case "Sling Ring": return new Reach(14f, 24f, true, 0.3f);
                 case "Swap Shot": return new Reach(8f, 26f, true, 0.4f);
+                case "Charged Card": return new Reach(8f, 24f, true, 0.8f);
                 case "Rewind": return new Reach(4f, 20f, false, 0.1f);
                 case "Decoy": return new Reach(5f, 18f, false, 0.5f);
                 case "Sentry": return new Reach(8f, 22f, true, 0.8f);
@@ -98,7 +99,7 @@ namespace GameImprovements.Bots
         }
 
         /// <summary>Over in a moment, also in the middle of a fall, and harmless for whoever uses them.</summary>
-        private static readonly HashSet<string> Short = new HashSet<string> { "Bow", "Smoke", "Web Shot", "Repulsor", "Shrink ray", "Growth ray", "Duplicator", "Blink gun", "Push", "Swap Shot", "Shield", "Invisibility", "Storm Cloud", "Rocket Rain", "Sky Beam", "Sentry", "Ant Swarm", "Hawkeye's Bow" };
+        private static readonly HashSet<string> Short = new HashSet<string> { "Bow", "Smoke", "Web Shot", "Repulsor", "Shrink ray", "Growth ray", "Duplicator", "Blink gun", "Push", "Swap Shot", "Charged Card", "Shield", "Invisibility", "Storm Cloud", "Rocket Rain", "Sky Beam", "Sentry", "Ant Swarm", "Hawkeye's Bow" };
         private const float KickBack = 38f, KickUp = 12f, HopUp = 60f;
 
         /// <summary>What the parts from the Ability Workshop change about an ability: some are worth more than the ability itself for a moment.</summary>
@@ -486,6 +487,18 @@ namespace GameImprovements.Bots
                     bool bad = !my.Ground && me.View.Free(my.At, Vector2.down, 60f) > 55f, theirs = !me.Foe.Ground && me.View.Free(me.Foe.At, Vector2.down, 60f) > 55f;
                     if (theirs) return 0f;
                     return bad ? 0.8f : me.Fear > 0.6f ? 0.72f : 0.12f + 0.2f * me.Persona.Tricky;
+                }
+                case "Charged Card":
+                {
+                    if (!foe || away > 34f || away < 3f || lost) return 0f;
+                    float speed = 56f * Gear.Of(me, use.Name).Speed, fall = Fall(0.2f);
+                    if (!Lob(me, my.At, speed, fall, out Vector2 way)) return 0f;
+                    use.Aim = () => me.Me.At + (Lob(me, me.Me.At, speed, fall, out Vector2 now) ? now : way) * 12f;
+                    // The longer the better, but nobody stands still for that long with somebody close.
+                    bool falling = !me.Foe.Ground && me.View.Free(me.Foe.At, Vector2.down, 60f) > 55f;
+                    use.HoldMin = falling ? 12 : (int)Mathf.Lerp(26f, 84f, (away - 4f) / 12f * calm); use.HoldMax = use.HoldMin + 34; use.Close = 0.1f;
+                    use.Shot = () => speed; use.ShotFall = fall; use.ShotLasts = 1f;
+                    return falling ? 0.82f : 0.7f * (away < 5f ? 0.7f : 1f);
                 }
                 case "Rewind":
                     use.HoldMin = 1; use.HoldMax = 4; use.LetGo = () => true;

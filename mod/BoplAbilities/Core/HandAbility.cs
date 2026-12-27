@@ -27,7 +27,7 @@ namespace BoplAbilities.Core
         /// <summary>Where the hand points. Only for show.</summary>
         internal virtual Vec2 Pointing => Aim;
         /// <summary>From 0 to 1 while it winds up.</summary>
-        internal float Charge => Mathf.Clamp01((float)(aiming / Fix.Max(WindUp, (Fix)0.01)));
+        internal virtual float Charge => Mathf.Clamp01((float)(aiming / Fix.Max(WindUp, (Fix)0.01)));
 
         /// <summary>Long enough that everybody should see when it's ready.</summary>
         internal bool WindsUpSlowly => WindUp > (Fix)0.35;

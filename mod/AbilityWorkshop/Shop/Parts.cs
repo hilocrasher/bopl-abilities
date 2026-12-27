@@ -119,6 +119,7 @@ namespace AbilityWorkshop.Shop
             ["Sky Beam"] = "QBEK",
             ["Phase"] = "QF",
             ["Upside Down"] = "QBEK",
+            ["Charged Card"] = "QBFTEKS",
             ["Rocket Rain"] = "QBFK", // no Echo: ten rockets with one press left no way out
         });
 

@@ -65,6 +65,7 @@ Already have Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikar
 | Swap Shot | Change places with whatever it hits, speed included. It bounces off a platform once |
 | Sky Beam | A column of light that sweeps the way you aim. It lifts everything it touches, rockets too, and then throws it down so hard that the ground shakes. Aim straight up and it stays with you |
 | Upside Down | Everybody else around you falls up instead of down for a moment. Press again to throw them down |
+| Charged Card | Hold a playing card to charge it, then throw it. The longer you hold it, the harder it knocks away the player or platform it hits |
 
 The list where you pick abilities is split into sections: shoot, up close, place, escape and tricks, so you find things quickly.
 

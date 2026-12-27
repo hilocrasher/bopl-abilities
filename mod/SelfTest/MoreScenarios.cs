@@ -15,7 +15,7 @@ namespace BoplAbilities.SelfTest
     internal static class MoreScenarios
     {
         private static readonly Vec2 Left = At(-12, -3), Middle = At(-1, -3), Right = At(8, -3), Away = At(-0.4, 14), OverWater = At(33, 6);
-        internal static readonly string[] Names = { SwapShot.Name, Rewind.Name, Decoy.Name, Sentry.Name, AntSwarm.Name, ForceDome.Name, Payback.Name, StormCloud.Name, SkyBeam.Name, Phase.Name, UpsideDown.Name, RocketRain.Name };
+        internal static readonly string[] Names = { SwapShot.Name, Rewind.Name, Decoy.Name, Sentry.Name, AntSwarm.Name, ForceDome.Name, Payback.Name, StormCloud.Name, SkyBeam.Name, Phase.Name, UpsideDown.Name, RocketRain.Name, ChargedCard.Name };
 
         private static float F(Fix x) => (float)x;
         private static Vec2 Place => Form(Me)?.position ?? At(-99, -99);

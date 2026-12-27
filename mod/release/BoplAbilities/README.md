@@ -1,6 +1,6 @@
 # BoplAbilities
 
-Twenty new abilities for Bopl Battle.
+Twenty-one new abilities for Bopl Battle.
 
 - **Avengers-inspired:** Repulsor, Shield, Batons, Hawkeye's Bow, Mjolnir, Hulk Smash, Web Shot and Sling Ring.
 - **Ant Swarm:** Flying ants that chase the nearest enemy. Any blast scatters them.
@@ -15,6 +15,7 @@ Twenty new abilities for Bopl Battle.
 - **Swap Shot:** Change places with whatever it hits, speed included.
 - **Sky Beam:** A column of light that lifts everything in it and then throws it down.
 - **Upside Down:** Everybody else around you falls up instead of down for a moment.
+- **Charged Card:** Hold it to charge it, then throw it. The longer you hold it, the harder it knocks players and platforms away.
 
 The list where you pick abilities is split into sections, so you find things quickly.
 

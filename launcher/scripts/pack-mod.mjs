@@ -6,7 +6,7 @@ import path from "node:path";
 import { zipSync } from "fflate";
 
 const mods = {
-  BoplAbilities: { settings: "boplabilities.cfg", about: "Twenty new abilities and six Infinity Stones to collect." },
+  BoplAbilities: { settings: "boplabilities.cfg", about: "Twenty-one new abilities and six Infinity Stones to collect." },
   GameImprovements: { settings: "gameimprovements.cfg", about: "Smart bots, easier mouse aiming, a final kill replay and nicer graphics." },
   AbilityWorkshop: { settings: "abilityworkshop.cfg", about: "Win coins, buy parts, and build your own abilities." },
 };

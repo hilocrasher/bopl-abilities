@@ -11,7 +11,7 @@ namespace BoplAbilities.Core
         /// <summary>Name and picture. The last ones aren't abilities, they show which arrow comes next.</summary>
         private static readonly (string name, string file)[] IconFiles =
         {
-            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Sling Ring", "sling_ring"), ("Swap Shot", "swap_shot"), ("Rewind", "rewind"), ("Decoy", "decoy"), ("Sentry", "sentry"), ("Ant Swarm", "ant_swarm"), ("Force Dome", "force_dome"), ("Payback", "payback"), ("Storm Cloud", "storm_cloud"), ("Sky Beam", "sky_beam"), ("Phase", "phase"), ("Upside Down", "upside_down"), ("Rocket Rain", "rocket_rain"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
+            ("Repulsor", "repulsor"), ("Shield", "shield"), ("Batons", "batons"), ("Hawkeye's Bow", "bow_explosive"), ("Mjolnir", "mjolnir"), ("Hulk Smash", "hulk_smash"), ("Web Shot", "web_shot"), ("Sling Ring", "sling_ring"), ("Swap Shot", "swap_shot"), ("Rewind", "rewind"), ("Decoy", "decoy"), ("Sentry", "sentry"), ("Ant Swarm", "ant_swarm"), ("Force Dome", "force_dome"), ("Payback", "payback"), ("Storm Cloud", "storm_cloud"), ("Sky Beam", "sky_beam"), ("Phase", "phase"), ("Upside Down", "upside_down"), ("Rocket Rain", "rocket_rain"), ("Charged Card", "charged_card"), ("bow_fire", "bow_fire"), ("bow_gravity", "bow_gravity"),
         };
         private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         private static Material? plain;
@@ -47,6 +47,12 @@ namespace BoplAbilities.Core
         /// <summary>In the order of the Stone list.</summary>
         internal static Sprite[] Gems { get; private set; } = null!;
         internal static Sprite SwapBall { get; private set; } = null!;
+        internal static Sprite Card { get; private set; } = null!;
+        internal static Sprite CardShine { get; private set; } = null!;
+        /// <summary>Lies over the card, so the hand really holds it.</summary>
+        internal static Sprite CardThumb { get; private set; } = null!;
+        internal static Sprite CardBit { get; private set; } = null!;
+        internal static Sprite CardBang { get; private set; } = null!;
         internal static Sprite Swirl { get; private set; } = null!;
         internal static Sprite Clock { get; private set; } = null!;
         internal static Sprite ClockHand { get; private set; } = null!;
@@ -131,8 +137,13 @@ namespace BoplAbilities.Core
             Halo = Picture("halo", middle, 182f, allWhite: true); // 1 across, a round line
             Gems = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "space", "mind", "reality", "power", "time", "soul" }, n => Picture("gem_" + n, middle, 90f)));
             SectionSigns = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(new[] { "shoot", "smash", "place", "escape", "tricks" }, n => Picture("sign_" + n, middle, 100f, allWhite: true)));
-            foreach (string hand in new[] { "swap", "rewind", "decoy", "sentry", "ants", "dome", "storm", "sky", "flip", "rain" }) Hands[hand] = Picture("hand_" + hand, wrist, 114f);
+            foreach (string hand in new[] { "swap", "rewind", "decoy", "sentry", "ants", "dome", "storm", "sky", "flip", "rain", "card" }) Hands[hand] = Picture("hand_" + hand, wrist, 114f);
             SwapBall = Picture("swap_ball", middle, 66f);
+            Card = Picture("card", middle, 100f);
+            CardShine = Picture("card_shine", middle, 100f);
+            CardThumb = Picture("card_thumb", wrist, 114f);
+            CardBit = Picture("card_bit", middle, 100f);
+            CardBang = Picture("card_bang", middle, 90f);
             Swirl = Picture("swirl", middle, 100f);
             Clock = Picture("clock", middle, 110f);
             ClockHand = Picture("clock_hand", middle, 110f);

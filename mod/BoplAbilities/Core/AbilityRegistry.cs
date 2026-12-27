@@ -41,6 +41,7 @@ namespace BoplAbilities.Core
             (Phase.Name, Phase.CreateTemplate),
             (UpsideDown.Name, UpsideDown.CreateTemplate),
             (RocketRain.Name, RocketRain.CreateTemplate),
+            (ChargedCard.Name, ChargedCard.CreateTemplate),
         };
 
         private static Transform? shelf;

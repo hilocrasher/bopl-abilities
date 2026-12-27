@@ -64,7 +64,8 @@ namespace BoplAbilities.Core
             circle.RegisterCollisionCallback(this);
         }
 
-        public override void Init() { }
+        /// <summary>A copy from the Duplicator still needs its place in the physics, or it would hang in the air.</summary>
+        public override void Init() { if (!spent && !circle.initHasBeenCalled) circle.ManualInit(); }
 
         public override void UpdateSim(Fix dt) { }
 

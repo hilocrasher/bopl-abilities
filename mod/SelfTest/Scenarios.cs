@@ -34,7 +34,8 @@ namespace BoplAbilities.SelfTest
                 ("revival", LifeScenarios.Revival), ("friends", LifeScenarios.Friends), ("trail", LifeScenarios.Trail), ("platforms", LifeScenarios.Platforms), ("sudden", LifeScenarios.SuddenDeath), ("rounds", LifeScenarios.RoundEnds),
                 ("clash1", () => LifeScenarios.Clash(0, 2)), ("clash2", () => LifeScenarios.Clash(2, 4)), ("clash3", () => LifeScenarios.Clash(4, 6)), ("clash4", () => LifeScenarios.Clash(6, 8)),
                 ("new1looks", MoreScenarios.Looks1), ("new2looks", MoreScenarios.Looks2), ("new1", MoreScenarios.First), ("new2", MoreScenarios.Second), ("new3", MoreScenarios.Third), ("new4", MoreScenarios.Fourth), ("new5", MoreScenarios.Fifth),
-                ("mess1", () => MoreScenarios.Mess(0, 3)), ("mess2", () => MoreScenarios.Mess(3, 3)), ("mess3", () => MoreScenarios.Mess(6, 3)), ("mess4", () => MoreScenarios.Mess(9, 3)),
+                ("mess1", () => MoreScenarios.Mess(0, 3)), ("mess2", () => MoreScenarios.Mess(3, 3)), ("mess3", () => MoreScenarios.Mess(6, 3)), ("mess4", () => MoreScenarios.Mess(9, 3)), ("mess5", () => MoreScenarios.Mess(12, 1)),
+                ("cardlooks", CardScenarios.Looks), ("card", CardScenarios.Table),
                 ("online", OnlineScenarios.All), ("sync", Sync), ("end", RoundEnd), ("snapall", StoneScenarios.SnapAll), ("keys", StoneScenarios.Keys),
             };
             // An empty list means everything.
@@ -409,7 +410,7 @@ namespace BoplAbilities.SelfTest
                 Dummy.UseAbility(); yield return 15;
                 for (int i = 0; i < 4; i++)
                 {
-                    Aim = new Vec2(Updater.RandomFix(Fix.Zero, Fix.Pi)); Button = 1; yield return mine == Abilities.Mjolnir.Name ? 50 : 12; Button = 0; yield return 30;
+                    Aim = new Vec2(Updater.RandomFix(Fix.Zero, Fix.Pi)); Button = 1; yield return mine == Abilities.Mjolnir.Name || mine == Abilities.More.ChargedCard.Name ? 50 : 12; Button = 0; yield return 30;
                 }
                 TestArena.Do(() => { Stones.StoneRound.Current?.GiveAll(Me); Spawner.Place("White hole", At(10, 5)); }); Select = true; yield return 60; Select = false;
                 Aim = Vec2.right; Button = 1; yield return 12; Button = 0; yield return 60;

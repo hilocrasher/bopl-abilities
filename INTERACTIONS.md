@@ -108,6 +108,7 @@ Details to remember:
 | Payback | Stops `PlayerCollision.killPlayer` while it's up. Water and holes ask it to ignore protection, so they still count |
 | Phase | The same stop in `killPlayer` as Payback, and it's moved without asking the platforms |
 | Swap Shot | Mirrors its speed at the first platform. Two positions and two speeds change places in the same tick |
+| Charged Card | Kills nobody by itself. It brings what it hits up to a speed that grows with the charge, so two at once do not add up. Platforms get it as momentum at the place it hit, so big ones move less and small ones turn. The burst lights smoke. Its owner is never knocked away |
 | Sky Beam, Upside Down | Only speeds: they change what gravity does to players and loose things, platforms stay where they are. The beam sweeps the way it was aimed, carries the others along and grabs whoever walks into it |
 | Second press | Decoy, Force Dome and Upside Down read the same synced button as the ability itself. It counts while the ability isn't ready yet and only after the button was let go once |
 | Lightning and Force Dome | A bolt of a Storm Cloud or Mjolnir that crosses the bubble charges it, whoever sent it. The next enemy at the rim gets a real `Explosion` in the shape of a line, then the charge is gone |

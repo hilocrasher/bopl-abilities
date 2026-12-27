@@ -326,7 +326,7 @@ namespace GameImprovements.Bots
                 case "Beam":
                     if (body.Aim == Vector2.zero || body.DoingFor > 6f) return;
                     threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * view.Free(body.At + body.Aim * 3f, body.Aim, 120f); threat.Size = 0.9f; threat.From = 0.1f; threat.Until = 2f; threat.Weight = 0.7f; break;
-                case "Bow": case "Hawkeye's Bow": case "Repulsor": case "Shrink ray":
+                case "Bow": case "Hawkeye's Bow": case "Repulsor": case "Shrink ray": case "Charged Card":
                     // An aimed weapon: get off that line before it goes off.
                     if (body.Aim == Vector2.zero) return;
                     threat.Kind = Danger.Line; threat.Speed = Vector2.zero; threat.To = body.At + body.Aim * view.Free(body.At + body.Aim * 2f, body.Aim, 45f); threat.Size = 1f; threat.From = 0.15f; threat.Until = 1f; threat.Weight = 0.3f; break;

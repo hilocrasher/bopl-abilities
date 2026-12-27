@@ -288,6 +288,7 @@ Switch any of them off under **Tune**, like the others.
 | **Phase**: through platforms and blasts. Let go inside a platform, I come out at its edge. Coming out next to an enemy throws them up. Water still kills | Pass | |
 | **Upside Down**: enemies and loose things fall up, then come down again, or hard and at once when I press again | Pass | |
 | **Rocket Rain**: five rockets on the marked place, closer together when I hold longer. Into the water they only splash | Pass | |
+| **Charged Card**: a short press barely pushes, a full charge (the card flashes) throws a player far and shoves a platform away, which floats back. Close by is enough when it is charged | | |
 | Lightning through a **Force Dome** makes it yellow, and the next enemy who touches it gets zapped | Pass | |
 | Rockets bounce off a **Force Dome** | Pass | |
 | The ability screen plays a small film of the marked ability, and the workshop's preview shows the same one with my parts | Pass | |

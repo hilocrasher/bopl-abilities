@@ -78,6 +78,8 @@ namespace GameImprovements.Mouse
                 case "Sling Ring": shot.Speed = shot.Full = 1000f; shot.Range = Theirs("SlingRing", "Range", 26f); return true;
                 case "Shield": shot.Speed = shot.Full = Theirs("Shield", "Speed", 50f); shot.Range = 60f; shot.Bounces = Mathf.Min(2, (int)Theirs("Shield", "Bounces", 4f)); shot.Size = 1f; return true;
                 case "Web Shot": shot.Speed = shot.Full = Theirs("WebShot", "Speed", 52f); shot.Fall = Gravity * 0.28f; shot.Size = 0.8f; return true;
+                case "Swap Shot": shot.Speed = shot.Full = Theirs("SwapShot", "Speed", 52f); shot.Fall = Gravity * 0.35f; shot.Size = 0.6f; shot.Bounces = 1; return true;
+                case "Charged Card": shot.Speed = shot.Full = Theirs("ChargedCard", "Speed", 56f); shot.Fall = Gravity * 0.2f; shot.Size = 0.55f; return true;
                 case "Beam": shot.Speed = shot.Full = 1000f; return true;
             }
             return false;

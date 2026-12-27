@@ -25,6 +25,7 @@ namespace GameImprovements.BotLab
         {
             Application.runInBackground = true;
             yield return For(1.5f);
+            if (BotLab.Order("bridge", "") != "") { yield return Bridge(); BotLab.Finish(); yield break; }
             BotLab.Say($"real controllers now: {Gamepad.all.Count}, wrapper {Wine.Here}");
             var clock = Stopwatch.StartNew(); Pads.FromOldWay(); double first = clock.Elapsed.TotalMilliseconds;
             clock.Restart(); for (int i = 0; i < 20; i++) Pads.FromOldWay();
@@ -69,6 +70,107 @@ namespace GameImprovements.BotLab
             wrapper = Hold(0, 1f); yield return For(1.3f);
             Check(me.inputDevice == StandIn && Walks(me) > 0.5f, "and plays on when it's back");
             BotLab.Finish();
+        }
+
+        private static readonly System.Net.Sockets.UdpClient mouth = new System.Net.Sockets.UdpClient();
+
+        /// <summary>The same letter that the launcher sends.</summary>
+        private static void Post(Pads.Hands? hands, byte slot = 0)
+        {
+            Pads.Hands h = hands ?? default;
+            var bytes = new List<byte> { (byte)'B', (byte)'P', (byte)'A', (byte)'D', slot, (byte)(hands == null ? 0 : 1), (byte)h.Buttons, (byte)(h.Buttons >> 8), (byte)(h.LeftTrigger * 255), (byte)(h.RightTrigger * 255) };
+            foreach (float side in new[] { h.Left.x, h.Left.y, h.Right.x, h.Right.y }) bytes.AddRange(System.BitConverter.GetBytes((short)(side * 32767)));
+            mouth.Send(bytes.ToArray(), bytes.Count, "127.0.0.1", MacPads.Port);
+        }
+
+        private static Pads.Hands? held;
+        private static IEnumerator Holding() { while (true) { Post(held); yield return null; } }
+        private static IEnumerator Do(ushort buttons, float x = 0f, float y = 0f, float seconds = 0.12f) { held = Hold(buttons, x, y); yield return For(seconds); held = Hold(); yield return For(0.18f); }
+        private static IEnumerator Shoot(string name) { ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, name + ".png")); yield return For(0.3f); }
+
+        /// <summary>
+        /// Order bridge=1: the launcher's helper plays a made-up controller from outside, every button once. After that
+        /// the lab sends the same letters itself and goes through the ability screen and a match with them.
+        /// </summary>
+        private IEnumerator Bridge()
+        {
+            BotLab.Say($"real controllers: {Gamepad.all.Count}, in front {Application.isFocused}");
+            var seen = new HashSet<string>();
+            float until = Time.realtimeSinceStartup + 30f, longest = 0f, lastBeat = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup < until && seen.Count < 24)
+            {
+                if (StandIn is { } pad)
+                {
+                    foreach (UnityEngine.InputSystem.Controls.ButtonControl b in pad.allControls.OfType<UnityEngine.InputSystem.Controls.ButtonControl>()) if (b.isPressed) seen.Add(b.path.Substring(pad.path.Length + 1));
+                }
+                longest = Mathf.Max(longest, Time.realtimeSinceStartup - lastBeat); lastBeat = Time.realtimeSinceStartup;
+                yield return null;
+            }
+            string[] wanted = { "dpad/up", "dpad/down", "dpad/left", "dpad/right", "start", "select", "leftStickPress", "rightStickPress", "leftShoulder", "rightShoulder", "buttonSouth", "buttonEast", "buttonWest", "buttonNorth",
+                "leftTrigger", "rightTrigger", "leftStick/up", "leftStick/down", "leftStick/left", "leftStick/right", "rightStick/up", "rightStick/down", "rightStick/left", "rightStick/right" };
+            Check(wanted.All(seen.Contains), $"from the launcher's helper into the game: {wanted.Count(seen.Contains)} of {wanted.Length} buttons and directions" + (wanted.All(seen.Contains) ? "" : ", missing " + string.Join(", ", wanted.Where(w => !seen.Contains(w)))));
+            for (float t = 0f; t < 50f && MacPads.Count > 0; t += Time.unscaledDeltaTime) yield return null;
+            yield return For(2f);
+            Check(StandIn == null, "helper gone: the controller is gone too");
+
+            StartCoroutine(Holding());
+            SceneManager.LoadScene("CharacterSelect"); yield return For(1.5f);
+            held = Hold(); yield return For(0.3f);
+            for (int i = 0; i < 3 && FindObjectsOfType<CharacterSelectBox>().All(b => b.currentGamePad == null); i++) yield return Do(0x1000);
+            CharacterSelectBox seat = FindObjectsOfType<CharacterSelectBox>().FirstOrDefault(b => b.currentGamePad != null);
+            Check(seat != null, "cross takes a seat");
+            if (seat == null) yield break;
+            yield return For(0.5f); yield return Shoot("pad-seat");
+            SelectAbility first = seat.selectables.OfType<SelectAbility>().First();
+            string before = first.abilityIcons.sprites[first.SelectedIndex].name;
+            for (int i = 0; i < 6 && seat.menuState != CharSelectMenu.abilityGrid; i++) { yield return Do(0x1000); if (seat.menuState != CharSelectMenu.abilityGrid) yield return Do(0x2); }
+            Check(seat.menuState == CharSelectMenu.abilityGrid, "cross opens the abilities");
+            yield return Do(0x200); yield return Shoot("pad-tab");
+            yield return Do(0x8); yield return Do(0x2); yield return Do(0, 1f); yield return Shoot("pad-grid");
+            yield return Do(0x1000); yield return For(0.4f);
+            string picked = string.Join(", ", seat.selectables.OfType<SelectAbility>().Select(a => a.abilityIcons.sprites[a.SelectedIndex].name));
+            Check(seat.menuState != CharSelectMenu.abilityGrid, $"and picks one with d-pad, stick and shoulder: first was {before}, now {picked}");
+            for (int i = 0; i < 10 && seat.menuState != CharSelectMenu.ready; i++) { yield return Do(0x2); yield return Do(0x10); }
+            Check(seat.menuState == CharSelectMenu.ready, "options gets ready: " + seat.menuState);
+            yield return Shoot("pad-ready");
+            yield return Do(0x2000); yield return For(0.2f);
+            Check(seat.menuState != CharSelectMenu.ready, "circle goes back: " + seat.menuState);
+
+            yield return Match(StandIn!);
+            Player me = PlayerHandler.Get().PlayerList()[0];
+            held = Hold(0, 1f); yield return For(0.4f); float right = Walks(me);
+            held = Hold(0, -1f); yield return For(0.4f); float left = Walks(me);
+            Check(right > 0.5f && left < -0.5f, $"the stick walks both ways ({right:0.0}, {left:0.0})");
+            held = Hold(); yield return For(0.2f);
+            var jobs = new Dictionary<ushort, string>();
+            foreach (ushort button in new ushort[] { 0x1000, 0x2000, 0x4000, 0x8000, 0x100, 0x200 })
+            {
+                held = Hold(button);
+                string what = "";
+                for (int i = 0; i < 8 && what == ""; i++) { yield return null; what = me.JumpButton_isDown_RAW() ? "jump" : me.AbilityButtonIsDown(0) ? "ability 1" : me.AbilityButtonIsDown(1) ? "ability 2" : me.AbilityButtonIsDown(2) ? "ability 3" : ""; }
+                jobs[button] = what;
+                held = Hold(); yield return For(0.5f);
+            }
+            Check(new[] { "jump", "ability 1", "ability 2", "ability 3" }.All(jobs.ContainsValue), "in the match: " + string.Join(", ", jobs.Select(j => $"{j.Key:x} {j.Value}")));
+            yield return For(1f);
+            ushort bow = jobs.First(j => j.Value == "ability 1").Key;
+            held = Hold(bow, 0.7f, 0.7f); yield return For(0.5f);
+            Vector2 aim = (Vector2)me.AimVector(); yield return Shoot("pad-aim");
+            held = Hold(bow, -0.7f, 0.7f); yield return For(0.3f);
+            Vector2 other = (Vector2)me.AimVector();
+            Check(aim.x > 0.4f && aim.y > 0.4f && other.x < -0.4f && other.y > 0.4f, $"aiming follows the stick: {aim}, then {other}");
+            held = Hold(); yield return For(0.4f);
+            // How long from the letter to the game's own button.
+            var waits = new List<double>();
+            ushort jump = jobs.First(j => j.Value == "jump").Key;
+            for (int i = 0; i < 12; i++)
+            {
+                var clock = Stopwatch.StartNew(); held = Hold(jump);
+                while (!me.JumpButton_isDown_RAW() && clock.ElapsedMilliseconds < 500) yield return null;
+                waits.Add(clock.Elapsed.TotalMilliseconds); held = Hold(); yield return For(0.25f);
+            }
+            waits.Sort();
+            Check(waits[waits.Count / 2] < 60, $"from pressing to jumping: usually {waits[waits.Count / 2]:0} ms, at most {waits.Last():0} ms, a picture takes {Time.smoothDeltaTime * 1000f:0} ms");
         }
 
         private static float Walks(Player me) => (float)me.HorizontalAxis();

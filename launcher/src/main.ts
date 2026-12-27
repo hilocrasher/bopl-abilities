@@ -14,7 +14,7 @@ if (pretend) app.setPath("userData", path.join(path.dirname(pretend), "launcher 
 const thisComputer = (): Platform => {
   if (pretend) return new Pretend(pretend, process.env.BOPL_PRETEND_KIND);
   if (process.platform === "win32") return new Windows();
-  if (process.platform === "darwin") return new Mac(undefined, undefined, mainScreen);
+  if (process.platform === "darwin") return new Mac(undefined, undefined, mainScreen, path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), "out"), "pads"));
   throw new Error("BoplLauncher works on Windows and Mac.");
 };
 

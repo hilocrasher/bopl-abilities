@@ -10,8 +10,8 @@ using UnityEngine.InputSystem.LowLevel;
 namespace GameImprovements.Core
 {
     /// <summary>
-    /// On a Mac the game sometimes doesn't notice a controller, although the wrapper around it does. Then a stand-in
-    /// takes the wrapper's word for what is pressed and hands it on. It only steps in once the game has clearly missed
+    /// On a Mac the game sometimes doesn't notice a controller, although the wrapper around it or the launcher does. Then
+    /// a stand-in takes their word for what is pressed and hands it on. It only steps in once the game has clearly missed
     /// something, so a controller that works is left alone.
     /// </summary>
     internal static class Pads
@@ -37,7 +37,7 @@ namespace GameImprovements.Core
         };
 
         /// <summary>Asks for one of the four places. Null means nobody is there. Tests put their own in.</summary>
-        internal static Func<int, Hands?> Read = FromWrapper;
+        internal static Func<int, Hands?> Read = FromBoth;
 
         private static readonly Gamepad?[] standIns = new Gamepad?[Slots];
         private static readonly float[] missed = new float[Slots], twice = new float[Slots], lookAt = new float[Slots];
@@ -163,6 +163,14 @@ namespace GameImprovements.Core
             for (int i = 0; i < order.Length; i++) if ((state.Buttons >> i & 1) != 0) hands.Buttons |= order[i];
             if (state.Hat < 36000) hands.Buttons |= hats[state.Hat / 4500 % 8];
             return hands;
+        }
+
+        /// <summary>Whoever has something to say. The launcher also hears a controller that never got into the wrapper, but it doesn't know whether the game is in front.</summary>
+        private static Hands? FromBoth(int slot)
+        {
+            Hands? wrapper = FromWrapper(slot), launcher = MacPads.Read(slot);
+            if (launcher is { } hands && !Application.isFocused) launcher = new Hands();
+            return launcher is { Busy: true } || wrapper == null ? launcher : wrapper;
         }
 
         private static Hands? FromWrapper(int slot)

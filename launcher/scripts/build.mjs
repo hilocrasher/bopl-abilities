@@ -1,6 +1,7 @@
 // Bundles the app into out/. Set REPO to "owner/name" so the finished app knows where to look for updates.
 import { build } from "esbuild";
 import { copyFile, cp, mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, ".."), out = path.join(root, "out");
@@ -17,6 +18,9 @@ await Promise.all([
 ]);
 await copyFile(path.join(root, "src/ui/index.html"), path.join(out, "ui/index.html"));
 await cp(path.join(root, "../art/icons"), path.join(out, "ui/icons"), { recursive: true });
+
+// The little program that reads controllers on a Mac.
+if (process.platform === "darwin") execFileSync("xcrun", ["swiftc", "-O", "-target", "arm64-apple-macos12", path.join(root, "native/pads.swift"), "-o", path.join(out, "pads")], { stdio: "inherit" });
 
 const zips = [];
 for (const id of ["BoplAbilities", "GameImprovements", "AbilityWorkshop"]) {

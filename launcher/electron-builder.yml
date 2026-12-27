@@ -10,6 +10,7 @@ electronLanguages: [en]
 files:
   - out/**
   - "!out/*.zip"
+  - "!out/pads"
   - package.json
   - THIRD-PARTY.txt
 extraResources:
@@ -24,6 +25,9 @@ mac:
   # "-" signs the app only for itself. Without it, Apple Silicon Macs call it damaged.
   identity: "-"
   hardenedRuntime: false
+  extraResources:
+    - from: out/pads
+      to: pads
   target:
     - target: dmg
       arch: [arm64]

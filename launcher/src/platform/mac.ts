@@ -14,6 +14,9 @@ const CROSSOVER = "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/
 const STEAM_EXE = "C:\\Program Files (x86)\\Steam\\steam.exe";
 const OVERRIDES = `HKCU\\Software\\Wine\\AppDefaults\\${GAME_EXE}\\DllOverrides`;
 
+/** Where the mod listens for controllers, the same number as in MacPads.cs. */
+export const PADS_PORT = "47810";
+
 /** The folder that holds drive_c. */
 export const prefixOf = (wine: WineHome) => (wine.kind === "app" ? path.join(wine.home, "Contents/SharedSupport/prefix") : wine.home);
 
@@ -43,10 +46,12 @@ export class Mac implements Platform {
   private readonly appFolders: string[];
   private readonly bottles: string;
   private readonly screen: () => Size[];
+  private readonly pads: string | undefined;
 
-  /** `screen` tells the size of the main screen, in points and in pixels. */
-  constructor(home = os.homedir(), applications = "/Applications", screen: () => Size[] = () => []) {
+  /** `screen` tells the size of the main screen, in points and in pixels. `pads` is the little program that reads controllers. */
+  constructor(home = os.homedir(), applications = "/Applications", screen: () => Size[] = () => [], pads?: string) {
     this.screen = screen;
+    this.pads = pads;
     this.appFolders = [applications, path.join(home, "Applications"), path.join(home, "Applications/Sikarugir"), path.join(applications, "Sikarugir")];
     this.bottles = path.join(home, "Library/Application Support/CrossOver/Bottles");
     this.setup = new MacSetup({
@@ -117,6 +122,8 @@ export class Mac implements Platform {
     say("Opening Bopl Battle");
     await this.fitScreen(wine).catch(() => undefined); // the game starts without it too
     const options = modded ? MODS_ON : [];
+    // Wine loses controllers now and then. The mod takes over from here what the game misses, and this ends with the game.
+    if (modded && this.pads && existsSync(this.pads)) await start(this.pads, [PADS_PORT]).catch(() => undefined);
     // Starting the game directly, instead of through Steam, also gives it the keyboard right away.
     await this.startWine(wine, [GAME_EXE, ...options], game, { SteamAppId: GAME_ID, SteamGameId: GAME_ID, ...(modded ? { WINEDLLOVERRIDES: "winhttp=n,b" } : {}) });
     if (await this.staysOpen(40_000)) return;

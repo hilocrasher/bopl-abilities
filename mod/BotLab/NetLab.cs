@@ -20,7 +20,7 @@ namespace GameImprovements.BotLab
     /// </summary>
     internal sealed class NetLab : MonoBehaviour
     {
-        private static int round, tick, compared, apart, resets, givenUp, partRounds, menus, left, swaps;
+        private static int round, tick, compared, apart, resets, givenUp, partRounds, menus, left, swaps, apartTicks;
         private static bool apartNow, told;
         private static readonly Dictionary<(int, int), ulong> mine = new Dictionary<(int, int), ulong>(), theirs = new Dictionary<(int, int), ulong>();
         private static readonly Dictionary<int, string> trail = new Dictionary<int, string>();
@@ -117,6 +117,7 @@ namespace GameImprovements.BotLab
         [HarmonyPatch(typeof(InputUpdater), "Update")]
         private static class NoKeyboard { private static bool Prefix() => !GameLobby.isOnlineGame; }
 
+        private static readonly PropertyInfo Died = AccessTools.Property(typeof(Player), nameof(Player.TimestampWhenKilled));
         private static readonly FieldInfo Dice = AccessTools.Field(typeof(Updater), "random");
 
         [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
@@ -139,9 +140,12 @@ namespace GameImprovements.BotLab
                 }
                 foreach (Player player in PlayerHandler.Get().PlayerList())
                 {
-                    ulong one = (ulong)player.Id * 31UL + (player.IsAlive ? 7UL : 3UL) + (ulong)player.Kills * 1009UL + (ulong)player.GamesWon * 65537UL + (ulong)player.Position.x.m_rawValue * 5UL + (ulong)player.Scale.m_rawValue * 11UL;
-                    all += one * 1099511628211UL;
-                    lines.Add($"player {player.Id} alive {player.IsAlive} kills {player.Kills} won {player.GamesWon} scale {(float)player.Scale:0.###}");
+                    // Outside a round this is left over from the last one, where everybody counts on for a while of their own.
+                    bool alive = !GameSessionHandler.HasGameEnded() && player.IsAlive;
+                    ulong one = (ulong)player.Id * 31UL + (alive ? 7UL : 3UL) + (ulong)player.Kills * 1009UL + (ulong)player.GamesWon * 65537UL + (ulong)player.Position.x.m_rawValue * 5UL + (ulong)player.Scale.m_rawValue * 11UL;
+                    // Mixed for each player, or two players with swapped wins would look the same.
+                    all += (one ^ (one >> 29)) * (1099511628211UL + 2UL * (ulong)player.Id);
+                    lines.Add($"player {player.Id} alive {alive} kills {player.Kills} won {player.GamesWon} scale {(float)player.Scale:0.###}");
                 }
                 Bots();
                 lines.Sort(StringComparer.Ordinal);
@@ -152,7 +156,13 @@ namespace GameImprovements.BotLab
                 PretendSteam.SendState(mail);
                 Compare(round, tick);
                 // Nobody waits forever. Both copies do this in the same tick.
-                if (tick == longest) { givenUp++; GameSessionHandler.EndGameImmediately(); }
+                if (tick == longest && !GameSessionHandler.HasGameEnded())
+                {
+                    givenUp++;
+                    // The game lets the last one to die win, and these times are still from an older round.
+                    foreach (Player player in PlayerHandler.Get().PlayerList()) Died.SetValue(player, (long)((player.Id + round) % 2));
+                    GameSessionHandler.EndGameImmediately();
+                }
             }
         }
 
@@ -177,6 +187,7 @@ namespace GameImprovements.BotLab
             if (r != round || !mine.TryGetValue((r, t), out ulong a) || !theirs.TryGetValue((r, t), out ulong b)) return;
             mine.Remove((r, t)); theirs.Remove((r, t));
             compared++;
+            if (a != b) apartTicks++;
             if (a == b || apartNow) return;
             apartNow = true; apart++;
             BotLab.Say($"APART in round {r} at tick {t}");
@@ -427,7 +438,7 @@ namespace GameImprovements.BotLab
             enabled = false;
             Time.timeScale = 1f;
             bool enough = round >= Mathf.Min(wanted, 3);
-            BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart, sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {Diary.Late} late presses, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
+            BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart ({apartTicks} ticks), sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {Diary.Late} late presses, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
             if (botRounds > 0) BotLab.Say($"GAME bots: {botRounds} rounds, died {died}, of those {fell} in the water, {presses / botRounds} ticks of abilities a round, thinking {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms a tick, late by {Wire.Late}");
             BotLab.Say($"abilities seen {usedAbilities.Count}: {string.Join(", ", usedAbilities.OrderBy(a => a))}");
             BotLab.Say($"parts seen {usedParts.Count}: {string.Join(", ", usedParts.OrderBy(a => a))}");

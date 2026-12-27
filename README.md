@@ -45,7 +45,7 @@ Already have Windows Steam in [Sikarugir](https://github.com/Sikarugir-App/Sikar
 
 | Ability | What it does |
 |---|---|
-| Repulsor | A short blast that ends in an explosion. Bounces off water |
+| Repulsor | Charges for half a second, then a short blast that ends in an explosion. Bounces off water |
 | Shield | You become the shield, bounce around, and fly back |
 | Batons | Dash forward and swing an electric baton |
 | Hawkeye's Bow | Explosive, Fire and Gravity arrows, one after the other |

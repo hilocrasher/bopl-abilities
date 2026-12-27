@@ -87,7 +87,7 @@ namespace GameImprovements.Bots
                 foreach (Player gone in new List<Player>(brains.Keys)) if (!all.Contains(gone) || GameLobby.isOnlineGame && !Guests.Is(gone)) brains.Remove(gone);
                 // Online only the owner of the lobby thinks for the bots. Everyone else just gets their buttons.
                 if (GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay && all.Any(p => p.Id == 1 && p.IsLocalPlayer))
-                    foreach (Player bot in all.Where(p => Guests.Is(p) && !brains.ContainsKey(p)))
+                    foreach (Player bot in all.Where(p => Guests.Is(p) && !BotId.IsPerson(p.steamId) && !brains.ContainsKey(p)))
                         Add(bot, Level.All[Math.Min(BotId.Level(bot.steamId), Level.All.Length - 1)], Persona.All[Math.Min(BotId.Persona(bot.steamId), Persona.All.Length - 1)]);
                 try { ArenaRules.Fit(brains.Count > 0); } catch (Exception e) { Plugin.Once("arena", e); }
                 if (brains.Count == 0) return;
@@ -106,7 +106,7 @@ namespace GameImprovements.Bots
         [HarmonyPatch(typeof(InputUpdater), "Update")]
         private static class NobodyHome
         {
-            private static bool Prefix(Player ___linkedPlayer) => ___linkedPlayer == null || !brains.ContainsKey(___linkedPlayer) && !Guests.Is(___linkedPlayer);
+            private static bool Prefix(Player ___linkedPlayer) => ___linkedPlayer == null || Couch.Is(___linkedPlayer) || !brains.ContainsKey(___linkedPlayer) && !Guests.Is(___linkedPlayer);
         }
 
         /// <summary>Beating bots shouldn't hand out Steam achievements.</summary>

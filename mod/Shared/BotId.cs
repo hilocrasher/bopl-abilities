@@ -12,5 +12,12 @@ namespace BoplShared
         internal static ulong Make(int seat, int level, int persona) => Mark << 56 | (ulong)seat << 16 | (ulong)level << 8 | (uint)persona;
         internal static int Level(ulong id) => (int)(id >> 8 & 0xFF);
         internal static int Persona(ulong id) => (int)(id & 0xFF);
+
+        // A second person on the owner's computer has no Steam account here either.
+        private const int Person = 0xFF;
+        internal static ulong MakePerson(int seat, bool mouse) => Make(seat, Person, mouse ? 1 : 0);
+        internal static bool IsPerson(ulong id) => Is(id) && Level(id) == Person;
+        /// <summary>Bots aim with a mouse, people with whatever they hold.</summary>
+        internal static bool HasMouse(ulong id) => !IsPerson(id) || Persona(id) == 1;
     }
 }

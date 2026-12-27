@@ -76,7 +76,7 @@ namespace GameImprovements.Extras
         {
             Dictionary<string, string> known = Read();
             string who = Who(box);
-            if (!box.UseskeyboardMouse && !GameLobby.isOnlineGame && UnityEngine.Object.FindObjectsOfType<CharacterSelectBox>().Any(b => b != box && !b.UseskeyboardMouse && b.menuState != CharSelectMenu.join && !Bots.Seats.IsBot(b))) return; // the second gamepad is somebody else
+            if (!box.UseskeyboardMouse && UnityEngine.Object.FindObjectsOfType<CharacterSelectBox>().Any(b => b != box && !b.UseskeyboardMouse && b.menuState != CharSelectMenu.join && !Bots.Seats.IsBot(b))) return; // the second gamepad is somebody else
             if (known.TryGetValue(who + ".abilities", out string names))
             {
                 List<SelectAbility> picks = box.selectables.OfType<SelectAbility>().ToList();

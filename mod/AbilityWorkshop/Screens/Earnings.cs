@@ -24,6 +24,7 @@ namespace AbilityWorkshop.Screens
                     int coins = !draw && player.IsMostRecentWinner ? Wallet.ForWinning : Wallet.ForLosing;
                     Last[player.Id] = coins;
                     if (Seats.IsHere(player)) Seats.Wallet(player).Earn(coins);
+                    else if (Seats.IsGuest(player)) { if (player.IsLocalPlayer) Seats.GuestWallet.Earn(coins); }
                     else if (Seats.IsBot(player)) BotParts.Earn(player, coins);
                 }
             }

@@ -9,6 +9,8 @@ using AbilityWorkshop.Shop;
 using GameImprovements.Bots;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
 
@@ -42,6 +44,7 @@ namespace GameImprovements.BotLab
         {
             PretendSteam.Lag = int.Parse(BotLab.Order("lag", "40")); PretendSteam.Jitter = int.Parse(BotLab.Order("jitter", "15")); PretendSteam.LossPercent = int.Parse(BotLab.Order("loss", "3"));
             mash = BotLab.Order("mash", "") != "";
+            second = Host ? BotLab.Order("couch", "") : "";
             longest = int.Parse(BotLab.Order("ticks", "4500"));
             PretendSteam.Install(harmony, run);
             foreach (Type type in new[] { typeof(AfterTick), typeof(Fingers), typeof(NoKeyboard), typeof(NewRound) }) harmony.PatchAll(type);
@@ -64,6 +67,107 @@ namespace GameImprovements.BotLab
         private static int rate;
         private bool pictured;
         private float shotAt;
+
+        // ---- a second person at this computer ("couch=pad" or "couch=mouse")
+
+        private static string second = "";
+        private static Gamepad? pad;
+        private static int couchStep, couchSwaps, listTries, listLeaks;
+        private static readonly bool[] thumbs = new bool[5];
+        private static Vector2 lean;
+        private static float letGoAt;
+
+        /// <summary>What the made-up controller does in a round: walk, jump and use everything.</summary>
+        private static void Thumbs()
+        {
+            if (pad == null) return;
+            for (int i = 0; i < thumbs.Length; i++) if (Random.value < (thumbs[i] ? 0.12f : 0.04f)) thumbs[i] = !thumbs[i];
+            if (Random.value < 0.06f) lean = Random.insideUnitCircle.normalized * (Random.value < 0.2f ? 0f : 1f);
+            var state = new GamepadState { leftStick = lean };
+            if (thumbs[0]) state = state.WithButton(GamepadButton.South);
+            if (thumbs[1]) state = state.WithButton(GamepadButton.West);
+            if (thumbs[2]) state = state.WithButton(GamepadButton.North);
+            if (thumbs[3]) state = state.WithButton(GamepadButton.East);
+            if (thumbs[4]) state = state.WithButton(GamepadButton.RightShoulder);
+            InputSystem.QueueStateEvent(pad, state);
+        }
+
+        private static void Photo(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, name + ".png"));
+
+        /// <summary>The second person's way through the lobby. True once they're ready.</summary>
+        private bool Second(float now)
+        {
+            if (!(CouchSeat.Current is { } seat)) { BotLab.Say("COUCH there is no second seat"); pressAt = now + 1f; return false; }
+            CharacterSelectBox box = seat.Box;
+            if (letGoAt > 0f && pad != null) { InputSystem.QueueStateEvent(pad, new GamepadState()); letGoAt = 0f; pressAt = now + 0.15f; return false; }
+            if (couchStep == 0) { couchStep = 1; if (menus == 1) Photo("couch-1-free"); pressAt = now + (menus == 1 ? 1.5f : 0.1f); return false; }
+            if (couchStep == 1 && !seat.Taken)
+            {
+                if (!box.gameObject.activeSelf) BotLab.Say($"COUCH the seat is hidden: mine {Guests.Mine}, room {Guests.Room}");
+                if (second == "mouse") { box.UseskeyboardMouse = true; box.OnEnterSelect(); }
+                else { pad ??= InputSystem.AddDevice<Gamepad>(); InputSystem.QueueStateEvent(pad, new GamepadState(GamepadButton.South)); letGoAt = now; }
+                pressAt = now + 0.15f;
+                return false;
+            }
+            if (couchStep == 1)
+            {
+                couchStep = 2;
+                BotLab.Say($"COUCH sat down in menu {menus}: {box.menuState}, controller {box.currentGamePad?.name ?? "none"}, mouse {box.UseskeyboardMouse}, team {box.playerInit.team}, color {box.playerInit.color}, abilities {box.playerInit.ability0} {box.playerInit.ability1} {box.playerInit.ability2}");
+                pressAt = now + 1f;
+                return false;
+            }
+            if (couchStep == 2)
+            {
+                couchStep = 3;
+                if (menus == 1) Photo("couch-2-picking");
+                int[] pick = Kit();
+                for (int i = 0; i < 3; i++) box.selectables[2 + i].Select(pick[i]);
+                if (Random.value < 0.5f) box.selectables[0].Select(seat.Owner.selectables.OfType<SelectColor>().First().selectedIndex); // the owner's color, on purpose
+                if (BotLab.Order("coop", "") != "") box.selectables[1].Select(0);
+                CharacterSelectHandler_online.TryStartGame(false); // mustn't work yet
+                BotLab.Say($"COUCH picking: may start {CharacterSelectHandler_online.startButtonAvailable}");
+                pressAt = now + 0.8f;
+                return false;
+            }
+            if (couchStep == 3)
+            {
+                couchStep = 4;
+                box.OnEnterReady();
+                BotLab.Say($"COUCH ready: color {box.playerInit.color}, the owner's {seat.Owner.playerInit.color}, guests {string.Join(";", Guests.All.Select(g => g.Name + " " + g.Ready + " " + g.Color))}");
+                pressAt = now + 1f;
+                return false;
+            }
+            if (couchStep == 4) { couchStep = 5; if (menus == 1) Photo("couch-3-ready"); pressAt = now + 0.4f; }
+            return true;
+        }
+
+        /// <summary>Between rounds: sometimes other abilities, and sometimes an open list that has to hold up the next round.</summary>
+        private bool Between(CharacterStatsList list, float now)
+        {
+            if (!(Couch.Player is { } person)) return true;
+            if (couchStep == 0)
+            {
+                couchStep = 1;
+                if (!person.WonThisRound && Random.value < 0.6f)
+                {
+                    NamedSpriteList icons = SteamManager.instance.abilityIcons;
+                    int slot = Random.Range(0, 3), pick = Kit().First(k => person.Abilities.All(a => a.name != icons.sprites[k].name));
+                    person.Abilities[slot] = icons.sprites[pick].associatedGameObject;
+                    person.AbilityIcons[slot] = icons.sprites[pick].sprite;
+                    couchSwaps++;
+                }
+                if (Random.value < 0.25f)
+                {
+                    listTries++;
+                    person.HasAbilitySelectOpenend = true;
+                    int before = round;
+                    list.OnClick_NextLevel();
+                    if ((bool)AccessTools.Field(typeof(CharacterStatsList), "isLoading").GetValue(list) || round != before) { listLeaks++; BotLab.Say("COUCH the round started over an open list"); }
+                    person.HasAbilitySelectOpenend = false;
+                }
+            }
+            return true;
+        }
 
         // ---- the match itself
 
@@ -100,11 +204,11 @@ namespace GameImprovements.BotLab
             private static void Prefix(int hostPlayerId)
             {
                 Player player = PlayerHandler.Get().GetPlayer(hostPlayerId);
-                if (player == null) return;
+                if (player == null || Couch.Is(player) && second != "mouse") return; // they really hold a controller
                 if (GameSession.inMenus || GameSessionHandler.HasGameEnded()) { player.ForceSetInputProfile(false, false, false, false, false, false, 0, false, false, false, false); return; }
                 try
                 {
-                    if (brain != null) { Eyes.Look(); brain.Tick(); return; }
+                    if (brain != null && !Couch.Is(player)) { Eyes.Look(); brain.Tick(); return; }
                 }
                 catch (Exception e) { BotLab.Say("bot stumbled " + e); brain = null; }
                 for (int i = 0; i < held.Length; i++) if (Random.value < (held[i] ? 0.09f : i < 4 ? 0.03f : 0.05f)) held[i] = !held[i];
@@ -115,7 +219,7 @@ namespace GameImprovements.BotLab
         }
 
         [HarmonyPatch(typeof(InputUpdater), "Update")]
-        private static class NoKeyboard { private static bool Prefix() => !GameLobby.isOnlineGame; }
+        private static class NoKeyboard { private static bool Prefix(Player ___linkedPlayer) => !GameLobby.isOnlineGame || Couch.Is(___linkedPlayer) && second != "mouse"; }
 
         private static readonly PropertyInfo Died = AccessTools.Property(typeof(Player), nameof(Player.TimestampWhenKilled));
         private static readonly FieldInfo Dice = AccessTools.Field(typeof(Updater), "random");
@@ -253,15 +357,17 @@ namespace GameImprovements.BotLab
             if (!met) { if (now - started > wait && Time.frameCount % 10 == 0) PretendSteam.Say("hello"); return; }
 
             string here = GameSession.inMenus ? "menu" : Scores ? "scores" : "round";
-            if (here != scene) { if (scene == "menu") BotLab.Say($"the menu took {now - sceneSince:0.0} s"); scene = here; sceneSince = now; chosen = prepared = false; pressAt = now + Random.Range(0.2f, 1.2f); lastTick = -1; }
+            if (here != scene) { if (scene == "menu") BotLab.Say($"the menu took {now - sceneSince:0.0} s"); scene = here; sceneSince = now; chosen = prepared = false; couchStep = 0; pressAt = now + Random.Range(0.2f, 1.2f); lastTick = -1; }
             if (here == "round")
             {
                 if (Time.timeScale > 0f) Time.timeScale = speed;
+                Thumbs();
                 if (tick != lastTick) { lastTick = tick; lastTickAt = now; } else if (tick > 0 && !GameSessionHandler.HasGameEnded()) worstStop = Mathf.Max(worstStop, now - lastTickAt);
                 if (Alarm && !told) { told = true; BotLab.Say($"the sign says out of sync, round {round} tick {tick}"); }
                 if (leaving && tick > 200) { leaving = false; left++; BotLab.Say($"I leave in round {round}"); PretendSteam.Say("left"); GameSessionHandler.LeaveGame(true); PretendSteam.Leave(); pressAt = now + 4f; StartCoroutine(Again(4f)); }
                 return;
             }
+            if (pad != null && letGoAt == 0f) InputSystem.QueueStateEvent(pad, new GamepadState());
             Time.timeScale = Mathf.Min(speed, 3f);
             if (!PretendSteam.Together) return;
             if (here == "scores" && now - sceneSince > 12f && now > sayAt)
@@ -360,6 +466,8 @@ namespace GameImprovements.BotLab
                 pressAt = now + 0.6f;
                 return;
             }
+            if (second != "" && box.menuState != CharSelectMenu.select && !Second(now)) return;
+            if (!Host && !pictured && Guests.All.Any(g => g.Person && g.Ready)) { pictured = true; Photo("couch-from-the-friend"); BotLab.Say("COUCH the friend sees " + string.Join(";", Guests.All.Select(g => g.Name + " " + g.Color + " " + g.Team))); pressAt = now + 0.3f; return; }
             if (now - sceneSince > 3f && now > sayAt)
             {
                 sayAt = now + 1.5f;
@@ -426,6 +534,7 @@ namespace GameImprovements.BotLab
                 pressAt = now + Random.Range(0.1f, 1.1f);
                 return;
             }
+            Between(list, now);
             AbilityWorkshop.Screens.Pages.Tell(Doing.Ready);
             NamedSpriteList all = SteamManager.instance.abilityIcons;
             SteamManager.instance.BroadcastAbilityChoiceUpdate(all.IndexOf(me.Abilities[0].name), all.IndexOf(me.Abilities[1].name), all.IndexOf(me.Abilities[2].name));
@@ -440,6 +549,7 @@ namespace GameImprovements.BotLab
             Time.timeScale = 1f;
             bool enough = round >= Mathf.Min(wanted, 3);
             BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart ({apartTicks} ticks), sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {Diary.Late} late presses, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
+            if (second != "") BotLab.Say($"GAME second player: {couchSwaps} swaps, {listTries} open lists, {listLeaks} of them didn't hold");
             if (botRounds > 0) BotLab.Say($"GAME bots: {botRounds} rounds, died {died}, of those {fell} in the water, {presses / botRounds} ticks of abilities a round, thinking {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms a tick, late by {Wire.Late}");
             BotLab.Say($"abilities seen {usedAbilities.Count}: {string.Join(", ", usedAbilities.OrderBy(a => a))}");
             BotLab.Say($"parts seen {usedParts.Count}: {string.Join(", ", usedParts.OrderBy(a => a))}");

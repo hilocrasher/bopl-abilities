@@ -24,7 +24,11 @@ namespace AbilityWorkshop.Screens
             return bot(player);
         }
 
-        internal static bool IsHere(Player player) => GameLobby.isOnlineGame ? player.IsLocalPlayer : !IsBot(player);
+        /// <summary>A second person on the computer of the lobby's owner. They play with what "player 2" built in local games.</summary>
+        internal static bool IsGuest(Player player) => GameLobby.isOnlineGame && BoplShared.BotId.IsPerson(player.steamId);
+        internal static Wallet GuestWallet => Shop.Wallet.Of(1);
+
+        internal static bool IsHere(Player player) => GameLobby.isOnlineGame ? player.IsLocalPlayer && !IsGuest(player) : !IsBot(player);
 
         /// <summary>The people on this computer, in the order they sit.</summary>
         internal static List<Player> Here => PlayerHandler.Get().PlayerList().Where(IsHere).OrderBy(p => p.Id).ToList();

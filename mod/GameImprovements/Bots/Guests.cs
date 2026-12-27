@@ -10,14 +10,18 @@ using UnityEngine;
 
 namespace GameImprovements.Bots
 {
-    /// <summary>A bot that waits in an online lobby.</summary>
+    /// <summary>A bot that waits in an online lobby, or a second person on the owner's computer.</summary>
     internal sealed class Guest
     {
         internal int Level, Persona, Color, Team;
         internal int[] Kit = { 1, 2, 3 };
+        internal bool Person, Ready = true, Mouse = true;
 
-        internal string Name => Bots.Persona.All[Persona].Name.ToLower();
-        private string Write() => string.Join(",", new[] { Level, Persona, Color, Team }.Concat(Kit));
+        internal string Name => Person ? "guest" : Bots.Persona.All[Persona].Name.ToLower();
+        /// <summary>There is only one of each in a lobby.</summary>
+        internal int Who => Person ? 1000 : Persona;
+        internal ulong Id(int seat) => Person ? BotId.MakePerson(seat, Mouse) : BotId.Make(seat, Level, Persona);
+        private string Write() => string.Join(",", new[] { Level, Persona, Color, Team }.Concat(Kit).Append((Person ? 1 : 0) | (Ready ? 2 : 0) | (Mouse ? 4 : 0)));
         internal static string Write(IEnumerable<Guest> all) => string.Join(";", all.Select(g => g.Write()));
 
         internal static List<Guest> Read(string text)
@@ -26,8 +30,8 @@ namespace GameImprovements.Bots
             foreach (string one in text.Split(';'))
             {
                 int[] n = one.Split(',').Select(s => int.TryParse(s, out int number) ? number : -1).ToArray();
-                if (n.Length != 7 || n.Any(i => i < 0) || n[0] >= Bots.Level.All.Length || n[1] >= Bots.Persona.All.Length) continue;
-                all.Add(new Guest { Level = n[0], Persona = n[1], Color = n[2], Team = n[3], Kit = new[] { n[4], n[5], n[6] } });
+                if (n.Length != 8 || n.Any(i => i < 0) || n[0] >= Bots.Level.All.Length || n[1] >= Bots.Persona.All.Length) continue;
+                all.Add(new Guest { Level = n[0], Persona = n[1], Color = n[2], Team = n[3], Kit = new[] { n[4], n[5], n[6] }, Person = (n[7] & 1) != 0, Ready = (n[7] & 2) != 0, Mouse = (n[7] & 4) != 0 });
             }
             return all;
         }
@@ -49,6 +53,7 @@ namespace GameImprovements.Bots
         private static float next, lackingSince = -1f;
 
         internal static IReadOnlyList<Guest> All => all;
+        internal static List<Guest> Bots => all.Where(g => !g.Person).ToList();
         internal static bool InLobby => SteamManager.instance != null && SteamClient.IsValid && SteamManager.instance.currentLobby.Id.Value != 0;
         internal static bool Mine => InLobby && SteamManager.LocalPlayerIsLobbyOwner;
         internal static bool Room => Mine && all.Count + SteamManager.instance.connectedPlayers.Count < Most;
@@ -63,6 +68,7 @@ namespace GameImprovements.Bots
             foreach (Type part in new[] { typeof(NewMatch), typeof(NextRound), typeof(Written), typeof(ForReplay), typeof(Started), typeof(Stay), typeof(Running), typeof(OneTeam) }) harmony.PatchAll(part);
             Wire.Install(harmony);
             GuestSeats.Install(harmony);
+            Couch.Install(harmony);
         }
 
         // ---- the lobby
@@ -99,10 +105,10 @@ namespace GameImprovements.Bots
             else if (lackingSince < 0f) lackingSince = Time.unscaledTime;
             else if (Time.unscaledTime - lackingSince > Patience) { all.Clear(); Excuse(lacking); return; }
             for (int i = 0; i < all.Count; i++)
-                if (Taken(all[i], i).Contains(all[i].Color) && FreeColor(all[i]) is var free && free >= 0) all[i].Color = free;
+                if (!all[i].Person && Taken(all[i], i).Contains(all[i].Color) && FreeColor(all[i]) is var free && free >= 0) all[i].Color = free;
         }
 
-        internal static void Excuse(SteamConnection who) => Note.Show(who.steamName + " needs the same mods for bots", 4f);
+        internal static void Excuse(SteamConnection who) => Note.Show(who.steamName + " needs the same mods for that", 4f);
 
         /// <summary>Colors of the people, and of the bots that came before this one.</summary>
         private static HashSet<int> Taken(Guest guest, int before)
@@ -127,14 +133,31 @@ namespace GameImprovements.Bots
             NamedSpriteList icons = SteamManager.instance.abilityIcons;
             int allowed = SteamManager.instance.dlc.HasDLC() ? icons.sprites.Count : screen.characterSelectBox.abilityGrid.abilityIcons_demo.sprites.Count;
             Kits.Know(icons, allowed);
-            List<int> characters = Enumerable.Range(0, Persona.All.Length).Where(p => all.All(g => g.Persona != p)).ToList();
-            var teams = new HashSet<int>(SteamManager.instance.connectedPlayers.Select(c => (int)c.lobby_team).Concat(all.Select(g => g.Team))) { screen.characterSelectBox.playerInit.team };
-            var guest = new Guest { Level = Array.IndexOf(Level.All, Seats.Favorite), Persona = characters[UnityEngine.Random.Range(0, characters.Count)], Team = Enumerable.Range(0, 4).FirstOrDefault(t => !teams.Contains(t)) };
+            List<int> characters = Enumerable.Range(0, Persona.All.Length).Where(p => all.All(g => g.Person || g.Persona != p)).ToList();
+            var guest = new Guest { Level = Array.IndexOf(Level.All, Seats.Favorite), Persona = characters[UnityEngine.Random.Range(0, characters.Count)], Team = FreeTeam(null) };
             guest.Kit = Kits.Pick(Persona.All[guest.Persona], icons, allowed, 3).ToArray();
             guest.Color = Mathf.Max(0, FreeColor(guest));
             all.Add(guest);
             next = 0f;
             return true;
+        }
+
+        /// <summary>The first team nobody is on.</summary>
+        internal static int FreeTeam(Guest? but)
+        {
+            var teams = new HashSet<int>(SteamManager.instance.connectedPlayers.Select(c => (int)c.lobby_team).Concat(all.Where(g => g != but).Select(g => g.Team)));
+            if (GuestSeats.Screen is { } screen) teams.Add(screen.characterSelectBox.playerInit.team);
+            return Enumerable.Range(0, 4).FirstOrDefault(t => !teams.Contains(t));
+        }
+
+        /// <summary>A second person sits down. They come before the bots, so a bot leaves first when a friend needs the place.</summary>
+        internal static Guest? Seat()
+        {
+            if (!Mine || all.Any(g => g.Person) || all.Count(g => !g.Person) == 0 && !Room) return null;
+            var guest = new Guest { Person = true, Ready = false };
+            all.Insert(0, guest);
+            next = 0f;
+            return guest;
         }
 
         internal static void Remove(Guest guest) { all.Remove(guest); next = 0f; }
@@ -156,7 +179,7 @@ namespace GameImprovements.Bots
         [HarmonyPatch(typeof(SteamManager), nameof(SteamManager.HostGame))]
         private static class NewMatch
         {
-            private static void Prefix() { if (all.Count > 0 && Lacking() is { } lacking) { all.Clear(); Excuse(lacking); } newMatch = true; }
+            private static void Prefix() { CouchSeat.Current?.Sync(); if (all.Count > 0 && Lacking() is { } lacking) { all.Clear(); Excuse(lacking); } newMatch = true; }
             private static void Finalizer() => newMatch = false;
         }
 
@@ -183,16 +206,16 @@ namespace GameImprovements.Bots
                 if (replayOf is { } original)
                 {
                     // In a recording these numbers only say who used a mouse, and a missing ability says who wasn't there.
-                    if (BotId.Is(original.p2_id)) { p.p2_id = 1; p.p2_ability2 = original.p2_ability2; }
-                    if (BotId.Is(original.p3_id)) { p.p3_id = 1; p.p3_ability2 = original.p3_ability2; }
-                    if (BotId.Is(original.p4_id)) { p.p4_id = 1; p.p4_ability2 = original.p4_ability2; }
+                    if (BotId.Is(original.p2_id)) { p.p2_id = BotId.HasMouse(original.p2_id) ? 1ul : 0ul; p.p2_ability2 = original.p2_ability2; }
+                    if (BotId.Is(original.p3_id)) { p.p3_id = BotId.HasMouse(original.p3_id) ? 1ul : 0ul; p.p3_ability2 = original.p3_ability2; }
+                    if (BotId.Is(original.p4_id)) { p.p4_id = BotId.HasMouse(original.p4_id) ? 1ul : 0ul; p.p4_ability2 = original.p4_ability2; }
                     return;
                 }
                 if (newMatch)
                 {
                     int seat = p.nrOfPlayers;
                     foreach (Guest guest in all)
-                        if (++seat <= 4) Seat(ref p, seat, BotId.Make(seat, guest.Level, guest.Persona), guest.Color, guest.Team, guest.Kit);
+                        if (++seat <= 4) Seat(ref p, seat, guest.Id(seat), guest.Color, guest.Team, guest.Kit);
                     p.nrOfPlayers = (byte)Mathf.Min(4, p.nrOfPlayers + all.Count);
                     SteamManager.startParameters = p;
                 }
@@ -226,11 +249,16 @@ namespace GameImprovements.Bots
             }
         }
 
-        /// <summary>The match has to know on every computer that bots aim with a mouse.</summary>
+        /// <summary>The match has to know on every computer who aims with a mouse. Bots do.</summary>
         [HarmonyPatch(typeof(CharacterSelectHandler_online), nameof(CharacterSelectHandler_online.ForceStartGame))]
         private static class Started
         {
-            private static void Postfix() { foreach (Player bot in PlayerHandler.Get().PlayerList().Where(Is)) bot.UsesKeyboardAndMouse = true; }
+            private static void Postfix()
+            {
+                List<Player> players = PlayerHandler.Get().PlayerList();
+                foreach (Player guest in players.Where(Is)) guest.UsesKeyboardAndMouse = BotId.HasMouse(guest.steamId);
+                Couch.Sit(players);
+            }
         }
 
         /// <summary>Between two rounds the game drops everyone who has no connection. Bots never have one.</summary>

@@ -23,7 +23,7 @@ namespace GameImprovements.Bots
             internal RectTransform Frame = null!;
             internal int Who = -1; // which character sits here. There is only one of each in a lobby.
             internal SteamConnection? Stand; // what the box takes for a friend
-            internal Guest? Guest => Who < 0 ? null : Guests.All.FirstOrDefault(g => g.Persona == Who);
+            internal Guest? Guest => Who < 0 ? null : Guests.All.FirstOrDefault(g => g.Who == Who);
             internal bool Free => Who < 0 && !Box.isVisible && Box.connectedPlayer == null;
             internal Tap Team = null!, Level = null!, Remove = null!;
         }
@@ -33,6 +33,7 @@ namespace GameImprovements.Bots
         private CharacterSelectHandler_online screen = null!;
         private readonly List<Place> places = new List<Place>();
         private Tap add = null!;
+        private Place? side; // where the second person on this computer sits
 
         internal static void Install(Harmony harmony)
         {
@@ -42,6 +43,13 @@ namespace GameImprovements.Bots
         [HarmonyPatch(typeof(CharacterSelectHandler_online), "Start")]
         private static class Open
         {
+            [HarmonyPriority(Priority.First)]
+            private static void Prefix(CharacterSelectHandler_online __instance)
+            {
+                try { CouchSeat.Make(__instance); }
+                catch (Exception e) { Plugin.Once("second seat", e); }
+            }
+
             private static void Postfix(CharacterSelectHandler_online __instance)
             {
                 Screen = __instance;
@@ -80,11 +88,13 @@ namespace GameImprovements.Bots
         private void OnDestroy() { if (Screen == screen) Screen = null; }
 
         /// <summary>How far the box still is from its place on the screen.</summary>
-        private static Vector3 Away(CSBox_online box)
+        private static Vector3 Away(CSBox_online box) { var slide = box.GetComponent<AnimateInOutUI>(); return Away(slide, slide.animatedTransforms[0]); }
+
+        internal static Vector3 Away(AnimateInOutUI slide, RectTransform rect)
         {
-            var slide = box.GetComponent<AnimateInOutUI>();
-            var rect = slide.animatedTransforms[0];
-            float home = ((float[])AccessTools.Field(typeof(AnimateInOutUI), "originalHeights").GetValue(slide))[0];
+            int which = Array.IndexOf(slide.animatedTransforms, rect);
+            if (which < 0 || !(AccessTools.Field(typeof(AnimateInOutUI), "originalHeights").GetValue(slide) is float[] homes)) return Vector3.zero;
+            float home = homes[which];
             Vector2 at = rect.anchoredPosition, there = slide.horizontalInstead ? new Vector2(home, at.y) : new Vector2(at.x, home);
             return rect.parent.TransformVector(there - at);
         }
@@ -97,11 +107,11 @@ namespace GameImprovements.Bots
             CharacterSelectBox me = screen.characterSelectBox;
             if (!(me.currentGamePad is { } pad) || me.menuState != CharSelectMenu.ready && me.menuState != CharSelectMenu.trueReady) return;
             if (pad.buttonNorth.wasPressedThisFrame) Add();
-            if (pad.buttonWest.wasPressedThisFrame && Guests.All.Count > 0) { Guests.Remove(Guests.All.Last()); AudioManager.Get()?.Play("decline"); }
-            if (pad.rightShoulder.wasPressedThisFrame && Guests.All.Count > 0)
+            if (pad.buttonWest.wasPressedThisFrame && Guests.Bots.Count > 0) { Guests.Remove(Guests.Bots.Last()); AudioManager.Get()?.Play("decline"); }
+            if (pad.rightShoulder.wasPressedThisFrame && Guests.Bots is { Count: > 0 } bots)
             {
-                Guests.NextLevel(Guests.All[0]);
-                foreach (Guest guest in Guests.All) guest.Level = Guests.All[0].Level;
+                Guests.NextLevel(bots[0]);
+                foreach (Guest guest in bots) guest.Level = bots[0].Level;
                 Click();
             }
         }
@@ -117,9 +127,10 @@ namespace GameImprovements.Bots
             }
             foreach (Guest guest in Guests.All)
             {
-                if (places.Any(p => p.Who == guest.Persona) || !(places.FirstOrDefault(p => p.Free) is { } free)) continue;
-                free.Who = guest.Persona;
-                free.Stand = new SteamConnection { id = BotId.Make(0, guest.Level, guest.Persona), steamName = guest.Name, Connected = true, Connecting = false };
+                if (guest.Person && Guests.Mine) continue; // they have their own box here
+                if (places.Any(p => p.Who == guest.Who) || !(places.FirstOrDefault(p => p.Free) is { } free)) continue;
+                free.Who = guest.Who;
+                free.Stand = new SteamConnection { id = guest.Id(0), steamName = guest.Name, Connected = true, Connecting = false };
                 free.Box.Init(free.Stand);
             }
             foreach (Place place in places)
@@ -129,9 +140,9 @@ namespace GameImprovements.Bots
                 {
                     place.Stand.lobby_team = (byte)guest.Team;
                     place.Stand.lobby_color = guest.Color;
-                    place.Stand.lobby_isReady = true;
+                    place.Stand.lobby_isReady = guest.Ready;
                     place.Box.playerNameText.text = guest.Name;
-                    place.Box.pingText.text = Guests.Mine ? "" : Level.All[guest.Level].Name.ToLower();
+                    place.Box.pingText.text = Guests.Mine || guest.Person ? "" : Level.All[guest.Level].Name.ToLower();
                 }
                 bool mine = guest != null && Guests.Mine;
                 place.Team.Show(mine);
@@ -143,10 +154,18 @@ namespace GameImprovements.Bots
                 place.Level.Color(fill, edge, edge);
                 place.Remove.Color(fill, edge, edge);
             }
-            Place? next = Guests.Room ? places.FirstOrDefault(p => p.Free) : null;
+            CouchSeat? second = CouchSeat.Current;
+            if (second != null)
+            {
+                if (side == null || !side.Free) side = places.LastOrDefault(p => p.Free);
+                bool on = side != null && (second.Taken || Guests.Room);
+                second.Show(on, on ? side!.Frame.position + Away(side.Box) : Vector3.zero);
+            }
+            Place? next = Guests.Room ? places.FirstOrDefault(p => p.Free && p != side) ?? (second is { Taken: true } ? null : places.FirstOrDefault(p => p.Free)) : null;
             add.Show(next != null);
             if (next == null) return;
-            add.transform.position = next.Frame.position + Away(next.Box);
+            // With only one place left, the button stands above "join" like on the local screen.
+            add.transform.position = next.Frame.position + Away(next.Box) + (second != null && next == side ? next.Frame.TransformVector(Vector3.up * (next.Frame.rect.height * 0.5f + next.Frame.rect.width * 0.22f)) : Vector3.zero);
             add.Text = screen.characterSelectBox.currentGamePad != null ? "bot (Y)" : "add bot";
             add.Color(screen.blue, screen.darkBlue, screen.darkBlue);
         }
@@ -165,6 +184,15 @@ namespace GameImprovements.Bots
             {
                 bool was = before;
                 before = false;
+                if (CouchSeat.Current is { Taken: true, Ready: false })
+                {
+                    // Nobody starts while the second person is still picking.
+                    CharacterSelectHandler_online.startButtonAvailable = ___allReadyForMoreThanOneFrame = false;
+                    float gone = ___timeSinceHoverStart * __instance.fadeSpeed;
+                    __instance.startText.color = Color.Lerp(__instance.disabledDarkBlue, __instance.disabledWhite, gone);
+                    __instance.startBorder.color = Color.Lerp(__instance.disabledBlue, __instance.disabledOrange, gone);
+                    return;
+                }
                 if (CharacterSelectHandler_online.startButtonAvailable || Guests.All.Count == 0 || !Guests.InLobby) return;
                 CharacterSelectBox me = __instance.characterSelectBox;
                 List<SteamConnection> friends = SteamManager.instance.connectedPlayers;

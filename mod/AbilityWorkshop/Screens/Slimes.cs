@@ -70,6 +70,7 @@ namespace AbilityWorkshop.Screens
 
         internal static string Name(Player player)
         {
+            if (Seats.IsGuest(player)) return "guest";
             if (Seats.IsBot(player)) return "bot " + player.Id;
             if (GameLobby.isOnlineGame) return player.IsLocalPlayer ? "you" : new Friend(player.steamId).Name;
             return Seats.Here.Count == 1 ? "you" : "player " + player.Id;

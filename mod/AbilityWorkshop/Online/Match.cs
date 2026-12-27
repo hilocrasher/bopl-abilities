@@ -42,7 +42,7 @@ namespace AbilityWorkshop.Online
         /// <summary>The owner of the lobby also shops for the bots of the match.</summary>
         private static IEnumerable<(ulong, List<Build>)> Bots() => !GameLobby.isOnlineGame ? Enumerable.Empty<(ulong, List<Build>)>()
             : PlayerHandler.Get().PlayerList().Where(p => BoplShared.BotId.Is(p.steamId)).OrderBy(p => p.Id)
-                .Select(p => (p.steamId.Value, p.Abilities.Select(a => a.name).Distinct().Select(a => Screens.BotParts.For(p, a)).Where(b => b.Parts.Length > 0).ToList()));
+                .Select(p => (p.steamId.Value, Screens.Seats.IsGuest(p) ? Screens.Seats.GuestWallet.Active.Where(b => b.Parts.Length > 0 && p.Abilities.Any(a => a.name == b.Ability)).ToList() : p.Abilities.Select(a => a.name).Distinct().Select(a => Screens.BotParts.For(p, a)).Where(b => b.Parts.Length > 0).ToList()));
 
         internal static bool IsReady(ulong member) => InLobby && sharing.IsReady(member);
         internal static bool IsBusy(ulong member) => InLobby && sharing.Busy.Contains(member);

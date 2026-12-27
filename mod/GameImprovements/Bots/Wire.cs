@@ -18,6 +18,7 @@ namespace GameImprovements.Bots
         private static byte[] number = new byte[4];
         private static readonly List<byte> seats = new List<byte>();
         private static int missing;
+        private static readonly TimedInputPacket[] second = new TimedInputPacket[Span]; // what the second person here pressed, the newest first
 
         /// <summary>How many ticks pass between a bot's decision and the moment it counts.</summary>
         internal static int Late { get; private set; }
@@ -31,7 +32,7 @@ namespace GameImprovements.Bots
         [HarmonyPatch(typeof(Host), nameof(Host.Init))]
         private static class Fresh
         {
-            private static void Prefix() { Array.Clear(pressed, 0, pressed.Length); seats.Clear(); Late = missing = 0; }
+            private static void Prefix() { Array.Clear(pressed, 0, pressed.Length); Array.Clear(second, 0, Span); seats.Clear(); Late = missing = 0; }
         }
 
         /// <summary>The owner's own buttons are read once for every tick. That's when the bots decide as well.</summary>
@@ -40,7 +41,9 @@ namespace GameImprovements.Bots
         {
             private static void Postfix(Host __instance, int ___localPlayerId, InputPacketQuad ___previousInputQuad)
             {
-                if (___localPlayerId != 1 || !BotMatch.Any || !GameLobby.isOnlineGame || GameLobby.isPlayingAReplay) return;
+                if (___localPlayerId != 1 || !GameLobby.isOnlineGame || GameLobby.isPlayingAReplay) return;
+                if (Couch.Player is { } person) Second(person, __instance.inputPacketsSent);
+                if (!BotMatch.Any) return;
                 uint tick = __instance.inputPacketsSent;
                 Late = (int)Math.Max(0L, Math.Min(24L, (long)tick - ___previousInputQuad.p1.seqNumber - 1));
                 BotMatch.Think(Late);
@@ -52,6 +55,18 @@ namespace GameImprovements.Bots
                     if (!seats.Contains((byte)brain.Player.Id)) seats.Add((byte)brain.Player.Id);
                 }
             }
+        }
+
+        /// <summary>The second person's buttons are read exactly like the owner's, in the same moment.</summary>
+        private static void Second(Player person, uint tick)
+        {
+            InputPacket now = Host.CurrentInputAsPacket(person.Id, tick, second);
+            now.start = false; // only for menus, and it isn't sent
+            now.targetDelayBufferSize = 0;
+            Array.Copy(second, 0, second, 1, Span - 1);
+            second[0] = new TimedInputPacket { input = now };
+            pressed[person.Id, tick % Remember] = now;
+            if (!seats.Contains((byte)person.Id)) seats.Add((byte)person.Id);
         }
 
         [HarmonyPatch(typeof(Client), nameof(Client.SendPacket))]

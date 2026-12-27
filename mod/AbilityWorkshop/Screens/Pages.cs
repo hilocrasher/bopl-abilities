@@ -195,7 +195,7 @@ namespace AbilityWorkshop.Screens
             private static void Postfix()
             {
                 shownAt = Time.unscaledTime;
-                foreach (Player player in PlayerHandler.Get().PlayerList()) if (Seats.IsBot(player) && (!GameLobby.isOnlineGame || Match.Hosting)) BotParts.Spend(player);
+                foreach (Player player in PlayerHandler.Get().PlayerList()) if (Seats.IsBot(player) && !Seats.IsGuest(player) && (!GameLobby.isOnlineGame || Match.Hosting)) BotParts.Spend(player);
             }
         }
 
@@ -213,7 +213,7 @@ namespace AbilityWorkshop.Screens
         [HarmonyPatch(typeof(AbilitySelectController), "Update")]
         private static class NoList
         {
-            private static bool Prefix(Player ___player) => !Quiet || !Seats.IsHere(___player);
+            private static bool Prefix(Player ___player) => !Quiet || !Seats.IsHere(___player) && !Seats.IsGuest(___player);
         }
 
         [HarmonyPatch(typeof(ExitGameMenu), "Update")]

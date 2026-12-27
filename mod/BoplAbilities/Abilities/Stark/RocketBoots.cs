@@ -43,6 +43,7 @@ namespace BoplAbilities.Abilities.Stark
             fuel = Tuning.RocketBoots.Fuel;
             since = Fix.Zero;
             wasHeld = true;
+            More.Pose.Stay(this);
             Flame = Vec2.down;
             Vec2 up = Vec2.up;
             if (physics.IsGrounded())

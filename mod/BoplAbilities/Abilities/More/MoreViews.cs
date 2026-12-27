@@ -465,6 +465,12 @@ namespace BoplAbilities.Abilities.More
     /// <summary>For forms that look like the slime itself instead of holding something.</summary>
     internal static class Pose
     {
+        /// <summary>For abilities that keep the slime as it is. Without it they'd show the gun of the ability they are built from.</summary>
+        internal static void Stay(CustomAbility form)
+        {
+            if (Idle(form) is Sprite idle) form.GetComponent<SpriteRenderer>().sprite = idle;
+        }
+
         internal static Sprite? Idle(CustomAbility form)
         {
             SlimeController? slime = form.GetComponent<Ability>().GetSlimeController();

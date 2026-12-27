@@ -48,6 +48,7 @@ namespace BoplAbilities.Abilities.Stark
             Slashes = 0;
             side = Aim.x < 0L ? -Fix.One : Fix.One;
             wasHeld = true;
+            More.Pose.Stay(this);
             Slash();
         }
 

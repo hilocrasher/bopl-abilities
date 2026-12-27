@@ -30,6 +30,8 @@ namespace BoplAbilities.Abilities.Stark
         protected override void Enter()
         {
             age = Fix.Zero;
+            More.Pose.Stay(this);
+            sprite.flipX = Aim.x >= 0L;
             AudioManager.Get().Play("transform1");
         }
 

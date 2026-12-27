@@ -160,6 +160,9 @@ namespace GameImprovements.Bots
             return guest;
         }
 
+        /// <summary>Back from a match, the second seat is a new one. Whoever sat there sits down again by themselves.</summary>
+        internal static void ClearSeat() { all.RemoveAll(g => g.Person); next = 0f; }
+
         internal static void Remove(Guest guest) { all.Remove(guest); next = 0f; }
 
         internal static void NextLevel(Guest guest)

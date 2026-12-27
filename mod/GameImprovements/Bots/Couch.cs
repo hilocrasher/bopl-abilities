@@ -149,6 +149,7 @@ namespace GameImprovements.Bots
             seat.Owner = owner;
             seat.Box = box;
             Current = seat;
+            if (Guests.Mine) Guests.ClearSeat();
         }
 
         private void OnDestroy() { if (Current == this) Current = null; }

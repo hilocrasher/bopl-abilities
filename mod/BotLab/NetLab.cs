@@ -9,6 +9,7 @@ using AbilityWorkshop.Shop;
 using GameImprovements.Bots;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -44,7 +45,6 @@ namespace GameImprovements.BotLab
         {
             PretendSteam.Lag = int.Parse(BotLab.Order("lag", "40")); PretendSteam.Jitter = int.Parse(BotLab.Order("jitter", "15")); PretendSteam.LossPercent = int.Parse(BotLab.Order("loss", "3"));
             mash = BotLab.Order("mash", "") != "";
-            second = Host ? BotLab.Order("couch", "") : "";
             longest = int.Parse(BotLab.Order("ticks", "4500"));
             PretendSteam.Install(harmony, run);
             foreach (Type type in new[] { typeof(AfterTick), typeof(Fingers), typeof(NoKeyboard), typeof(NewRound) }) harmony.PatchAll(type);
@@ -55,6 +55,7 @@ namespace GameImprovements.BotLab
         {
             wanted = int.Parse(BotLab.Order("rounds", "20")); speed = float.Parse(BotLab.Order("speed", "3")); limit = float.Parse(BotLab.Order("limit", "100"));
             Random.InitState(Environment.TickCount * (Host ? 3 : 7));
+            second = Host ? BotLab.Order("couch", "") : "";
             started = Time.unscaledTime;
             // "other=900x900x40": the second game has another window and frame rate, like another computer.
             int[] other = Host ? new int[0] : BotLab.Order("other", "").Split('x').Where(o => o != "").Select(int.Parse).ToArray();
@@ -104,7 +105,15 @@ namespace GameImprovements.BotLab
             if (couchStep == 1 && !seat.Taken)
             {
                 if (!box.gameObject.activeSelf) BotLab.Say($"COUCH the seat is hidden: mine {Guests.Mine}, room {Guests.Room}");
-                if (second == "mouse") { box.UseskeyboardMouse = true; box.OnEnterSelect(); }
+                if (second == "mouse")
+                {
+                    // A real click: whatever lies on top at that point gets it.
+                    var click = new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(box.GetComponentInParent<Canvas>().rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : box.GetComponentInParent<Canvas>().rootCanvas.worldCamera, box.joinBorder.position) };
+                    var hits = new List<RaycastResult>();
+                    EventSystem.current.RaycastAll(click, hits);
+                    GameObject? got = hits.Count == 0 ? null : ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, click, ExecuteEvents.pointerClickHandler);
+                    BotLab.Say($"COUCH clicked at {click.position}: {(hits.Count == 0 ? "nothing there" : hits[0].gameObject.name)}, taken by {(got == null ? "nobody" : got.name)}, seated {seat.Taken}");
+                }
                 else { pad ??= InputSystem.AddDevice<Gamepad>(); InputSystem.QueueStateEvent(pad, new GamepadState(GamepadButton.South)); letGoAt = now; }
                 pressAt = now + 0.15f;
                 return false;
@@ -124,6 +133,7 @@ namespace GameImprovements.BotLab
                 for (int i = 0; i < 3; i++) box.selectables[2 + i].Select(pick[i]);
                 if (Random.value < 0.5f) box.selectables[0].Select(seat.Owner.selectables.OfType<SelectColor>().First().selectedIndex); // the owner's color, on purpose
                 if (BotLab.Order("coop", "") != "") box.selectables[1].Select(0);
+                Shop(pick.Select(p => SteamManager.instance.abilityIcons.sprites[p].name), 1);
                 CharacterSelectHandler_online.TryStartGame(false); // mustn't work yet
                 BotLab.Say($"COUCH picking: may start {CharacterSelectHandler_online.startButtonAvailable}");
                 pressAt = now + 0.8f;
@@ -156,13 +166,15 @@ namespace GameImprovements.BotLab
                     person.AbilityIcons[slot] = icons.sprites[pick].sprite;
                     couchSwaps++;
                 }
-                if (Random.value < 0.25f)
+                Shop(person.Abilities.Select(a => a.name), 1);
+                bool Loading() => (bool)AccessTools.Field(typeof(CharacterStatsList), "isLoading").GetValue(list);
+                if (!Loading() && Random.value < 0.4f)
                 {
                     listTries++;
                     person.HasAbilitySelectOpenend = true;
                     int before = round;
                     list.OnClick_NextLevel();
-                    if ((bool)AccessTools.Field(typeof(CharacterStatsList), "isLoading").GetValue(list) || round != before) { listLeaks++; BotLab.Say("COUCH the round started over an open list"); }
+                    if (Loading() || round != before) { listLeaks++; BotLab.Say("COUCH the round started over an open list"); }
                     person.HasAbilitySelectOpenend = false;
                 }
             }
@@ -476,6 +488,7 @@ namespace GameImprovements.BotLab
             }
             if (box.menuState == CharSelectMenu.select) { chosen = false; pressAt = now + 0.3f; return; } // turned down, for example because of the color
             pressAt = now + 0.35f;
+            if (!Host && BotLab.Order("couch", "") != "" && !Guests.All.Any(g => g.Person && g.Ready)) return; // three friends would wait for each other
             CharacterSelectHandler_online.TryStartGame(false);
         }
 
@@ -488,10 +501,10 @@ namespace GameImprovements.BotLab
         }
 
         /// <summary>Buys and mounts parts the way the workshop's buttons do.</summary>
-        private static void Shop(IEnumerable<string> abilities)
+        private static void Shop(IEnumerable<string> abilities, int seat = 0)
         {
             if (BotLab.Order("parts", "1") == "0") return;
-            Wallet wallet = Wallet.Of(0);
+            Wallet wallet = Wallet.Of(seat);
             foreach (Build old in wallet.Active.ToList()) wallet.Use(new Build(old.Ability, Array.Empty<Part>()));
             foreach (string ability in abilities)
             {
@@ -539,7 +552,7 @@ namespace GameImprovements.BotLab
             NamedSpriteList all = SteamManager.instance.abilityIcons;
             SteamManager.instance.BroadcastAbilityChoiceUpdate(all.IndexOf(me.Abilities[0].name), all.IndexOf(me.Abilities[1].name), all.IndexOf(me.Abilities[2].name));
             pressAt = now + (!Host && BotLab.Order("hammer", "") != "" ? 0.05f : Random.Range(0.3f, 0.7f));
-            if (Host && round % 7 == 0) { list.OnClick_AbilitySelect(); resets++; return; }
+            if (Host && round % int.Parse(BotLab.Order("reset", "7")) == 0) { list.OnClick_AbilitySelect(); resets++; return; }
             list.OnClick_NextLevel();
         }
 

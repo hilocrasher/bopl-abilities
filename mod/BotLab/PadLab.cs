@@ -25,6 +25,7 @@ namespace GameImprovements.BotLab
         {
             Application.runInBackground = true;
             yield return For(1.5f);
+            if (BotLab.Order("mixup", "") != "") { yield return Mixup(); BotLab.Finish(); yield break; }
             if (BotLab.Order("bridge", "") != "") { yield return Bridge(); BotLab.Finish(); yield break; }
             BotLab.Say($"real controllers now: {Gamepad.all.Count}, wrapper {Wine.Here}");
             var clock = Stopwatch.StartNew(); Pads.FromOldWay(); double first = clock.Elapsed.TotalMilliseconds;
@@ -72,15 +73,60 @@ namespace GameImprovements.BotLab
             BotLab.Finish();
         }
 
-        private static readonly System.Net.Sockets.UdpClient mouth = new System.Net.Sockets.UdpClient();
+        private static System.Net.Sockets.UdpClient mouth = new System.Net.Sockets.UdpClient();
 
         /// <summary>The same letter that the launcher sends.</summary>
-        private static void Post(Pads.Hands? hands, byte slot = 0)
+        private static void Post(Pads.Hands? hands, byte slot = 0, System.Net.Sockets.UdpClient? who = null)
         {
             Pads.Hands h = hands ?? default;
             var bytes = new List<byte> { (byte)'B', (byte)'P', (byte)'A', (byte)'D', slot, (byte)(hands == null ? 0 : 1), (byte)h.Buttons, (byte)(h.Buttons >> 8), (byte)(h.LeftTrigger * 255), (byte)(h.RightTrigger * 255) };
             foreach (float side in new[] { h.Left.x, h.Left.y, h.Right.x, h.Right.y }) bytes.AddRange(System.BitConverter.GetBytes((short)(side * 32767)));
-            mouth.Send(bytes.ToArray(), bytes.Count, "127.0.0.1", MacPads.Port);
+            (who ?? mouth).Send(bytes.ToArray(), bytes.Count, "127.0.0.1", MacPads.Port);
+        }
+
+        // ---- several controllers that the launcher and the wrapper number differently
+
+        private static readonly Pads.Hands[] three = new Pads.Hands[3];
+        private static readonly int[] other = { 2, 0, 1 }; // the wrapper's order, and an old helper's
+        private static bool oldHelper, newHelper;
+        private static readonly System.Net.Sockets.UdpClient oldMouth = new System.Net.Sockets.UdpClient();
+
+        private static bool Wrapper(int slot, ref Pads.Hands? __result) { __result = slot < 3 ? three[other[slot]] : (Pads.Hands?)null; return false; }
+
+        private static IEnumerator Talking()
+        {
+            while (true)
+            {
+                for (byte i = 0; i < 3; i++) { if (oldHelper) Post(three[other[i]], i, oldMouth); if (newHelper) Post(three[i], i); }
+                yield return null;
+            }
+        }
+
+        /// <summary>Order mixup=1: every press has to arrive at one controller only, always the same one.</summary>
+        private IEnumerator Mixup()
+        {
+            new HarmonyLib.Harmony("pad lab").Patch(HarmonyLib.AccessTools.Method(typeof(Pads), "FromWrapper"), new HarmonyLib.HarmonyMethod(typeof(PadLab), nameof(Wrapper)));
+            BotLab.Say($"in front {Application.isFocused}, real ones {Gamepad.all.Count}");
+            Pads.InFront = () => true;
+            var first = new int[3];
+            for (int round = 0; round < 3; round++)
+            {
+                if (round == 0) { newHelper = true; StartCoroutine(Talking()); yield return For(0.5f); }
+                if (round == 1) { oldHelper = true; yield return For(0.8f); newHelper = false; yield return For(1.5f); mouth = new System.Net.Sockets.UdpClient(); newHelper = true; yield return For(0.8f); }
+                if (round == 2) { oldHelper = false; SceneManager.LoadScene("CharacterSelect"); yield return For(1.5f); }
+                string how = round == 0 ? "wrapper in another order" : round == 1 ? "and an old helper still talking" : "ability screen";
+                for (int c = 0; c < 3; c++)
+                {
+                    three[c] = Hold(0x1000); yield return For(0.4f);
+                    int[] pressed = Gamepad.all.Where(g => g.buttonSouth.isPressed).Select(g => g.deviceId).ToArray();
+                    if (round == 0 && pressed.Length > 0) first[c] = pressed[0];
+                    three[c] = Hold(); yield return For(0.25f);
+                    int seats = FindObjectsOfType<CharacterSelectBox>().Count(b => b.currentGamePad != null);
+                    Check(pressed.Length == 1 && pressed[0] == first[c] && (round < 2 || seats == c + 1), $"{how}: controller {c + 1} plays for {pressed.Length}" + (round == 2 ? $", {seats} seats taken" : ""));
+                }
+                Check(first.Distinct().Count() == 3 && Gamepad.all.Count == 3, $"{how}: {Gamepad.all.Count} controllers, all different");
+            }
+            yield return Shoot("pad-three");
         }
 
         private static Pads.Hands? held;

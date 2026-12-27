@@ -38,6 +38,7 @@ namespace GameImprovements.Core
 
         /// <summary>Asks for one of the four places. Null means nobody is there. Tests put their own in.</summary>
         internal static Func<int, Hands?> Read = FromBoth;
+        internal static Func<bool> InFront = () => Application.isFocused;
 
         private static readonly Gamepad?[] standIns = new Gamepad?[Slots];
         private static readonly float[] missed = new float[Slots], twice = new float[Slots], lookAt = new float[Slots];
@@ -169,10 +170,10 @@ namespace GameImprovements.Core
         private static Hands? FromBoth(int slot)
         {
             Hands? launcher = MacPads.Read(slot);
-            // The wrapper may count the controllers in another order, and then one of them would play for two.
-            if (MacPads.Count > 1) return launcher is { } one && !Application.isFocused ? new Hands() : launcher;
+            // The wrapper counts the controllers in an order of its own, and then one of them would play for two.
+            if (MacPads.Count > (slot == 0 ? 1 : 0)) return launcher is { } one && !InFront() ? new Hands() : launcher;
             Hands? wrapper = FromWrapper(slot);
-            if (launcher is { } hands && !Application.isFocused) launcher = new Hands();
+            if (launcher is { } hands && !InFront()) launcher = new Hands();
             return launcher is { Busy: true } || wrapper == null ? launcher : wrapper;
         }
 

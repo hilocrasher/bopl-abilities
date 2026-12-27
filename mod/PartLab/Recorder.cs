@@ -101,6 +101,12 @@ namespace AbilityWorkshop.PartLab
                 todo.Add(new Build(name, Array.Empty<Part>()));
                 if (!PartLab.Orders.ContainsKey("plain")) todo.AddRange(Fits.For(name).Select(p => new Build(name, new[] { p })));
             }
+            // The rest of an earlier run in which one of four games stopped: rest=3/4,419
+            if (Order("rest", "") is { Length: > 0 } rest)
+            {
+                int[] left = rest.Split('/', ',').Select(int.Parse).ToArray();
+                todo = todo.Where((_, i) => i >= left[2] && i % left[1] == left[0]).ToList();
+            }
             string[] share = Order("share", "0/1").Split('/');
             todo = todo.Where((_, i) => i % int.Parse(share[1]) == int.Parse(share[0])).ToList();
             Round.Choices = player => player.Id == 1 ? new[] { now } : Array.Empty<Build>();

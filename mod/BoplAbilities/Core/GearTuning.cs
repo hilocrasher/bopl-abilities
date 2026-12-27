@@ -79,7 +79,7 @@ namespace BoplAbilities.Core
 
         internal static class NanoBlade
         {
-            [Number(6f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(7f, 0f, 60f, Wait)] internal static Fix Cooldown;
             [Number(3.3f, 1f, 30f, "How far the blade reaches.")] internal static Fix Reach;
             [Number(0.17f, 0.03f, 2f, "Seconds one slash takes.")] internal static Fix SlashTime;
             [Number(0.4f, 0f, 3f, "Seconds you have to press again for the next slash.")] internal static Fix Window;

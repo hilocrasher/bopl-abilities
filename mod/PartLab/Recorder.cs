@@ -248,6 +248,7 @@ namespace AbilityWorkshop.PartLab
                 if (t == script.Hit && P(1).IsAlive) Hit();
                 yield return null;
                 if (t < -24 || (t + 96) % Every != 0) continue;
+                yield return new WaitForEndOfFrame(); // hands and gear are only put in place after everything else has moved
                 Vector2 moved = (Vector2)floor.position - was;
                 film.Take(scenery, zero + moved, script.Foe, P(1).Color, P(2).Color, odd, build.Ability);
             }

@@ -405,7 +405,8 @@ namespace GameImprovements.BotLab
         {
             if (now < pressAt || now - sceneSince < 0.4f) return;
             CharacterStatsList list = WinnerTriangleCanvas.instance.charStatsList;
-            Player me = PlayerHandler.Get().PlayerList().First(p => p.IsLocalPlayer);
+            Player? me = PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.IsLocalPlayer);
+            if (me == null) return; // on the way back to the menu
             if (round >= wanted && !saidDone) { saidDone = true; PretendSteam.Say("done"); }
             if (saidDone) return;
             if (!prepared)

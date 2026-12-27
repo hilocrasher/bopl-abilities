@@ -319,7 +319,7 @@ namespace BoplAbilities.Abilities.Military
                 untilFlame += 0.011f;
                 Vector2 to = Quaternion.Euler(0f, 0f, Random.Range(-9f, 9f)) * way;
                 float life = 0.26f;
-                Puffs.Begin("Fire", life).Add(Artwork.Gear(Random.value < 0.55f ? "fire_puff" : "fire_puff_hot"), (Vector2)transform.position + way * 2.3f * size, to * (reach * 1.35f / life) * Random.Range(0.75f, 1f), Color.white, 0.32f * size, Random.Range(1.1f, 1.6f) * size, sprite, 3);
+                Puffs.Begin("Fire", life).Add(Artwork.Gear(Random.value < 0.55f ? "fire_puff" : "fire_puff_hot"), (Vector2)transform.position + way * 2.3f * size, to * (reach * 1.35f / life) * Random.Range(0.75f, 1f), Color.white, 0.5f * size, Random.Range(1.5f, 2.1f) * size, sprite, 3);
             }
         }
     }

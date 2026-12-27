@@ -19,7 +19,11 @@ namespace GameImprovements.Core
         private static readonly byte[] letter = new byte[64];
         private static Socket? ear;
         private static bool deaf;
+        private static float spoke = -10f;
         private static int count = -1;
+        private static EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+        private static readonly System.Collections.Generic.HashSet<int> voices = new System.Collections.Generic.HashSet<int>();
+        private static int voice;
 
         /// <summary>How many controllers the launcher has right now.</summary>
         internal static int Count { get { int n = 0; for (int i = 0; i < 4; i++) if (now[i] != null && Time.realtimeSinceStartup - heard[i] < Silence) n++; return n; } }
@@ -42,7 +46,13 @@ namespace GameImprovements.Core
                 }
                 for (int i = 0; i < 200 && ear.Available > 0; i++)
                 {
-                    int size = ear.Receive(letter);
+                    int size = ear.ReceiveFrom(letter, ref from);
+                    // An older helper may still be there and count the controllers in another order. Only the newest one is right.
+                    int port = ((IPEndPoint)from).Port;
+                    if (voices.Add(port)) voice = port;
+                    if (port != voice && Time.realtimeSinceStartup - spoke < Silence) continue;
+                    voice = port;
+                    spoke = Time.realtimeSinceStartup;
                     if (size < 18 || letter[0] != 'B' || letter[1] != 'P' || letter[2] != 'A' || letter[3] != 'D' || letter[4] > 3) continue;
                     float Side(int at) => Mathf.Max((short)(letter[at] | letter[at + 1] << 8) / 32767f, -1f);
                     heard[letter[4]] = Time.realtimeSinceStartup;

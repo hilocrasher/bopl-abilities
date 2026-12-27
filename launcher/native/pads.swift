@@ -20,6 +20,29 @@ game.sin_family = sa_family_t(AF_INET)
 game.sin_port = port.bigEndian
 game.sin_addr.s_addr = inet_addr("127.0.0.1")
 
+/// Only one of these may talk to the game, or a controller counts once for each of them. A new one asks the one before
+/// to leave and takes its place.
+let door = socket(AF_INET, SOCK_DGRAM, 0)
+do {
+  var place = game
+  place.sin_port = (port + 1).bigEndian
+  func at(_ use: (UnsafePointer<sockaddr>, socklen_t) -> Int) -> Int {
+    withUnsafePointer(to: &place) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { use($0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+  }
+  var tries = 0
+  while at({ Int(bind(door, $0, $1)) }) != 0 {
+    tries += 1
+    if tries > 40 { print("another one is still here"); exit(1) }
+    _ = at { sendto(line, "BYE", 3, 0, $0, $1) }
+    usleep(50_000)
+  }
+  _ = fcntl(door, F_SETFL, O_NONBLOCK)
+}
+func askedToLeave() -> Bool {
+  var word = [UInt8](repeating: 0, count: 8)
+  return recv(door, &word, 8, 0) == 3 && word.starts(with: Array("BYE".utf8))
+}
+
 /// "BPAD", which controller, then the same numbers in the same order as Windows has them.
 func send(_ slot: Int, _ hands: Hands?) {
   var bytes: [UInt8] = [0x42, 0x50, 0x41, 0x44, UInt8(slot), hands == nil ? 0 : 1]
@@ -70,19 +93,24 @@ if arguments.count > 3, arguments[2] == "--pretend", let text = try? String(cont
   }
 }
 
+// Whoever has a number keeps it, also when somebody else's controller goes to sleep.
+var seats = [GCController?](repeating: nil, count: 4)
 var last = [Hands?](repeating: nil, count: 4), said = [Date](repeating: .distantPast, count: 4), names: [String] = []
 let beat = DispatchSource.makeTimerSource(queue: .main)
 beat.schedule(deadline: .now(), repeating: .milliseconds(4), leeway: .milliseconds(1))
 beat.setEventHandler {
+  if askedToLeave() { exit(0) }
   var now = [Hands?](repeating: nil, count: 4)
   if let rows = pretend {
     let t = Date().timeIntervalSince(began)
     now[0] = rows.last { $0.0 <= t }?.1
     if let end = rows.last?.0, t > end + 1 { send(0, nil); exit(0) }
   } else {
-    let pads = GCController.controllers().filter { $0.extendedGamepad != nil }.prefix(4)
-    for (i, pad) in pads.enumerated() { now[i] = read(pad.extendedGamepad!) }
-    let found = pads.map { $0.vendorName ?? "controller" }
+    let here = GCController.controllers().filter { $0.extendedGamepad != nil }
+    for i in 0..<4 where seats[i] != nil && !here.contains(where: { $0 === seats[i] }) { seats[i] = nil }
+    for pad in here where !seats.contains(where: { $0 === pad }) { if let free = seats.firstIndex(where: { $0 == nil }) { seats[free] = pad } }
+    for i in 0..<4 { if let pad = seats[i]?.extendedGamepad { now[i] = read(pad) } }
+    let found = seats.compactMap { $0 }.map { $0.vendorName ?? "controller" }
     if found != names { names = found; print("controllers: \(found.isEmpty ? "none" : found.joined(separator: ", "))") }
   }
   for i in 0..<4 where now[i] != last[i] || now[i] != nil && Date().timeIntervalSince(said[i]) > 0.1 {

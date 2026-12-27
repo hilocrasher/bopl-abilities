@@ -168,7 +168,10 @@ namespace GameImprovements.Core
         /// <summary>Whoever has something to say. The launcher also hears a controller that never got into the wrapper, but it doesn't know whether the game is in front.</summary>
         private static Hands? FromBoth(int slot)
         {
-            Hands? wrapper = FromWrapper(slot), launcher = MacPads.Read(slot);
+            Hands? launcher = MacPads.Read(slot);
+            // The wrapper may count the controllers in another order, and then one of them would play for two.
+            if (MacPads.Count > 1) return launcher is { } one && !Application.isFocused ? new Hands() : launcher;
+            Hands? wrapper = FromWrapper(slot);
             if (launcher is { } hands && !Application.isFocused) launcher = new Hands();
             return launcher is { Busy: true } || wrapper == null ? launcher : wrapper;
         }

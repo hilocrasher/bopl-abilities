@@ -23,6 +23,13 @@ namespace AbilityWorkshop.Screens
         /// <summary>A picture of BoplAbilities. It's sharp at any size already.</summary>
         internal static Sprite? Ours(string name, Material? colors = null) => Find("bopl abilities " + name) is { } found ? colors != null ? Cut(found, colors) : found : null;
 
+        /// <summary>BoplAbilities loads the pictures of its newer weapons when somebody uses them first.</summary>
+        private static Sprite? Fetch(string picture)
+        {
+            try { return HarmonyLib.AccessTools.Method("BoplAbilities.Core.Artwork:Gear")?.Invoke(null, new object[] { picture.Split('@')[0] }) as Sprite; }
+            catch (System.Exception) { return null; }
+        }
+
         private static Sprite? Find(string name)
         {
             if (all.TryGetValue(name, out Sprite known) && known != null) return known;
@@ -31,8 +38,13 @@ namespace AbilityWorkshop.Screens
             searched = Time.unscaledTime;
             missing.Clear();
             foreach (Sprite sprite in Resources.FindObjectsOfTypeAll<Sprite>())
-                if (sprite.name.Length > 0 && (!all.TryGetValue(sprite.name, out Sprite there) || there == null)) all[sprite.name] = sprite;
+            {
+                if (sprite.name.Length == 0) continue;
+                if (!all.TryGetValue(sprite.name, out Sprite there) || there == null) all[sprite.name] = sprite;
+                if (sprite.texture != null) all[sprite.name + "@" + sprite.texture.name] = sprite; // some names exist twice
+            }
             if (all.TryGetValue(name, out known) && known != null) return known;
+            if (name.StartsWith("bopl abilities ") && Fetch(name.Substring(15)) is { } fresh) return all[name] = fresh;
             missing.Add(name);
             return null;
         }

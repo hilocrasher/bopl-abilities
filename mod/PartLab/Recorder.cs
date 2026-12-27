@@ -25,19 +25,19 @@ namespace AbilityWorkshop.PartLab
         private const string Usual = "foe 10 hold 14 len 2.6";
         private static readonly Dictionary<string, string> Scripts = new Dictionary<string, string>
         {
-            ["Bow"] = "foe 12 hold 50 aim 1,.13", ["Hawkeye's Bow"] = "foe 12 hold 50 aim 1,.13", ["Grenade"] = "foe 11 hold 9 aim 1,.55 len 3.6", ["Smoke"] = "foe 11 hold 14 aim 1,.7 len 3.4", ["Mine"] = "foe 11 hold 14 aim 1,.5 len 3.4",
-            ["Missile"] = "foe 14 hold 150 len 3.2", ["Throw"] = "foe 12 hold 60 aim 1,.2 len 3", ["Black hole"] = "foe 11 hold 4 len 3.4", ["Gust"] = "foe 5 hold 3", ["Growth ray"] = "foe 9 hold 16", ["Shrink ray"] = "foe 9 hold 16",
-            ["Blink gun"] = "foe 9 hold 16 len 3", ["Duplicator"] = "foe 9 hold 16", ["Beam"] = "foe 11 hold 120 len 3.2", ["Dash"] = "foe 8 hold 4 len 2", ["Roll"] = "foe 11 hold 66 len 3", ["Rock"] = "foe 6 hold 4 keys 0-90,d len 3.2",
+            ["Bow"] = "foe 12 hold 50 aim 1,.13", ["Hawkeye's Bow"] = "foe 12 hold 50 aim 1,.13", ["Grenade"] = "foe 11 hold 9 aim 1,.55 len 3.6", ["Smoke"] = "foe 11 hold 9 aim 1,.5 len 3.4", ["Mine"] = "foe 9 hold 14 aim 1,.5 foewalk 40 len 3.2",
+            ["Missile"] = "foe 14 hold 150 len 3.2", ["Throw"] = "foe 12 hold 60 aim 1,-.62 len 2.6", ["Black hole"] = "foe 11 hold 4 len 3.4", ["Gust"] = "foe 5 hold 3", ["Growth ray"] = "foe 9 hold 16", ["Shrink ray"] = "foe 9 hold 16",
+            ["Blink gun"] = "foe 9 hold 16 len 3", ["Duplicator"] = "foe 9 hold 16", ["Beam"] = "foe 11 hold 120 len 3.2", ["Dash"] = "foe 8 hold 4 len 2", ["Roll"] = "foe 11 hold 66 len 3", ["Rock"] = "foe 5 hold 4 jump -20 keys -20-60,d len 2.6",
             ["Drill"] = "foe 10 hold 70 aim .45,-1 turn 30,1,.5 len 2.8", ["Meteor"] = "foe 5 hold 4 jump -22 keys -22-30,d len 2.2", ["Magnet gun"] = "foe 9 hold 80 len 2.8", ["Teleport"] = "foe 14 hold 3 keys 14-60,d again 75 len 2.4", ["Time stop"] = "foe 11 hold 150 len 3.4",
-            ["Invisibility"] = "foe 11 hold 3 keys 20-60,d;60-100,a", ["Tesla coil"] = "foe 5 hold 3 keys 6-40,a len 3.4", ["Spike"] = "foe 6 hold 3", ["Grappling hook"] = "foe 11 hold 4 len 2",
-            ["Repulsor"] = "foe 9 hold 40", ["Shield"] = "foe 10 hold 12 len 3", ["Batons"] = "foe 9 hold 5 len 2", ["Mjolnir"] = "foe 9 hold 75 len 3.2", ["Hulk Smash"] = "foe 8 hold 4 keys 30-60,d again 62 len 3", ["Web Shot"] = "foe 10 hold 12 len 3",
-            ["Sling Ring"] = "foe 13 hold 20 aim 1,.35 keys 26-90,d len 2.6", ["Swap Shot"] = "foe 10 hold 10 aim 1,.12", ["Rewind"] = "foe 13 hold 3 keys -80-0,d len 2.2", ["Decoy"] = "foe 8 hold 4 keys 6-34,a again 88 len 2.6", ["Sentry"] = "foe 10 hold 10 aim 1,.6 len 3.2",
-            ["Ant Swarm"] = "foe 10 hold 12", ["Force Dome"] = "foe 5 hold 3 again 75", ["Payback"] = "foe 4 hold 3 hit 25", ["Storm Cloud"] = "foe 9 hold 10 aim .75,1 len 3.6", ["Sky Beam"] = "foe 8 hold 12 len 3", ["Phase"] = "foe 8 hold 40 aim .5,-1 turn 14,1,.3",
-            ["Upside Down"] = "foe 6 hold 3 again 58 len 2.6", ["Charged Card"] = "foe 9 hold 88 aim 1,.05 len 3.2", ["Rocket Rain"] = "foe 12 hold 12 len 3",
-            ["Suit Up"] = "foe 4.5 hold 3 hit 85 len 3", ["Rocket Boots"] = "foe 7 hold 3 aim 0,1 keys 4-14,w;14-34,wd;34-50,d;50-90,w len 2.4", ["Smart Missiles"] = "foe 11 hold 62 len 3", ["Rocket Fist"] = "foe 6 hold 12 aim 1,.04 len 2.2", ["Unibeam"] = "foe 11 hold 60 len 2.8",
-            ["Wrist Laser"] = "foe 5 hold 12 len 2", ["Nano Blade"] = "foe 4.6 hold 3 taps 10,20 len 1.8", ["Nano Wall"] = "foe 6.5 hold 5 again 55 len 2.4", ["Arc Reactor"] = "foe 7.5 hold 5 aim 1,-.7 again 120 len 3.2", ["EMP"] = "foe 7 hold 20 uses Hulk_Smash len 2.2",
-            ["Tank"] = "foe 13 hold 4 keys 10-60,d again 62 aim 1,.1 len 2.6", ["Sticky Charge"] = "foe 9 hold 5 aim 1,.18 again 75 len 2.4", ["Sniper"] = "foe 14 hold 60 len 2.4", ["Airstrike"] = "foe 11 hold 5 aim 1,.35 len 3.6", ["Shotgun"] = "foe 4.6 hold 8 len 1.8",
-            ["Flamethrower"] = "foe 5.5 hold 60 aim 1,-.1 len 2.8", ["Mortar"] = "foe 12 hold 22 len 3", ["Tripwire"] = "foe 13 hold 5 aim 1,-.12 foewalk 50 len 2.8", ["Supply Drop"] = "foe 14 hold 8 aim .2,1 keys 90-150,d len 3.4", ["Flashbang"] = "foe 9 hold 5 aim 1,.5 uses Hulk_Smash len 2.6",
+            ["Invisibility"] = "foe 11 hold 3 keys 20-60,d;60-100,a", ["Tesla coil"] = "foe 6 hold 3 keys 8-34,a uses Tesla_coil len 2.8", ["Spike"] = "foe 6 hold 3", ["Grappling hook"] = "foe 11 hold 4 len 2",
+            ["Repulsor"] = "foe 9 hold 40", ["Shield"] = "foe 10 hold 12 len 3", ["Batons"] = "foe 9 hold 5 len 2", ["Mjolnir"] = "foe 9 hold 100 len 3.2", ["Hulk Smash"] = "foe 8 hold 4 keys 30-60,d again 62 len 3", ["Web Shot"] = "foe 10 hold 12 len 3",
+            ["Sling Ring"] = "foe 13 hold 20 aim 1,.12 keys 26-90,d len 2.6", ["Swap Shot"] = "foe 10 hold 10 aim 1,.12", ["Rewind"] = "foe 13 hold 3 keys -80-0,d len 2.2", ["Decoy"] = "foe 8 hold 4 keys 6-34,a again 88 len 2.6", ["Sentry"] = "foe 10 hold 10 aim 1,.6 len 3.2",
+            ["Ant Swarm"] = "foe 10 hold 12", ["Force Dome"] = "foe 5 hold 3 again 75", ["Payback"] = "foe 4 hold 3 hit 25", ["Storm Cloud"] = "foe 9 hold 10 aim .75,1 len 3.6", ["Sky Beam"] = "foe 8 hold 12 aim 1,-.125 len 3", ["Phase"] = "foe 8 hold 40 aim .5,-1 turn 14,1,.3",
+            ["Upside Down"] = "foe 6 hold 3 again 58 len 2.6", ["Charged Card"] = "foe 9 hold 88 aim 1,.05 len 3.2", ["Rocket Rain"] = "foe 12 hold 12 aim 1,-.085 len 3.4",
+            ["Suit Up"] = "foe 4.5 hold 3 hit 85 len 3", ["Rocket Boots"] = "foe 7 hold 3 aim 0,1 keys 4-12,w;12-70,d;70-90,s len 2.4", ["Smart Missiles"] = "foe 11 hold 62 len 3", ["Rocket Fist"] = "foe 6 hold 12 aim 1,.04 len 2.2", ["Unibeam"] = "foe 11 hold 60 len 2.8",
+            ["Wrist Laser"] = "foe 5 hold 12 len 2", ["Nano Blade"] = "foe 4.6 hold 3 taps 10,20 len 1.8", ["Nano Wall"] = "foe 6.5 hold 5 again 55 len 2.4", ["Arc Reactor"] = "foe 7.5 hold 5 aim 1,-.12 again 120 len 3.2", ["EMP"] = "foe 7 hold 20 uses Hulk_Smash len 2.2",
+            ["Tank"] = "foe 13 hold 4 keys 10-60,d again 62 aim 1,.1 len 2.6", ["Sticky Charge"] = "foe 9 hold 5 aim 1,.18 again 75 len 2.4", ["Sniper"] = "foe 14 hold 60 len 2.4", ["Airstrike"] = "foe 11 hold 5 aim 1,.05 len 3.4", ["Shotgun"] = "foe 4.6 hold 8 len 1.8",
+            ["Flamethrower"] = "foe 5.5 hold 60 aim 1,-.1 len 2.8", ["Mortar"] = "foe 12 hold 22 len 3", ["Tripwire"] = "foe 13 hold 5 aim 1,-.12 foewalk 50 len 2.8", ["Supply Drop"] = "foe 14 hold 8 aim .2,1 keys 120-160,d len 4.2", ["Flashbang"] = "foe 9 hold 5 aim 1,.5 uses Hulk_Smash len 2.6",
         };
 
         private sealed class Script
@@ -82,6 +82,11 @@ namespace AbilityWorkshop.PartLab
         private static SlimeController? Slime(int id) => FindObjectsOfType<SlimeController>(true).FirstOrDefault(s => s.playerNumber == id && !s.IsDestroyed);
         private static Vec2 At(float x, float y) => new Vec2((Fix)(double)x, (Fix)(double)y);
         private Build now = null!;
+        private static readonly string[] Slimy = { "idle_final", "land_final", "fallLeft", "fallRight", "jump", "slimeTrail" };
+        /// <summary>Names that more than one picture has. They get the name of their sheet, too.</summary>
+        private static readonly HashSet<string> Twins = new HashSet<string>();
+        /// <summary>Only the glow or the outline of something else that is drawn anyway.</summary>
+        private static readonly HashSet<string> Extra = new HashSet<string> { "Custom/BeamGlow", "Custom/Distortion", "Custom/BlackHole2", "Custom/DrawOnlyBlack", "Custom/ColorSingleChannel" };
         private readonly HashSet<string> odd = new HashSet<string>();
 
         private IEnumerator Start()
@@ -96,6 +101,8 @@ namespace AbilityWorkshop.PartLab
             string[] share = Order("share", "0/1").Split('/');
             todo = todo.Where((_, i) => i % int.Parse(share[1]) == int.Parse(share[0])).ToList();
             Round.Choices = player => player.Id == 1 ? new[] { now } : Array.Empty<Build>();
+            foreach (var same in Resources.FindObjectsOfTypeAll<Sprite>().Where(s => s.texture != null).GroupBy(s => s.name))
+                if (same.Select(s => s.texture.name).Distinct().Count() > 1) Twins.Add(same.Key);
             Time.captureDeltaTime = 1f / 60f;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
@@ -196,12 +203,13 @@ namespace AbilityWorkshop.PartLab
             yield return null; yield return null;
             var shape = floor.GetComponent<DPhysicsRoundedRect>();
             Vector2 middle = (Vector2)floor.position;
-            float top = middle.y + (float)(shape.CalcExtents().y + shape.radius) * 1.7f; // they fall the last bit
+            float top = middle.y + (float)(shape.CalcExtents().y + shape.radius); // they fall the last bit
             float home = middle.x - script.Foe * 0.5f;
             Put(1, At(home, top + 1.4f));
             Put(2, At(home + script.Foe, top + 1.4f));
             Put(3, At(-78f, 14f));
-            for (int i = 0; i < 110; i++) { Press(1, false, Vector2.right); Press(2, false, Vector2.left); Press(3, false, Vector2.left); Hold(); yield return null; }
+            bool Stands(int id) => Slime(id) is { } s && s.gameObject.activeInHierarchy && s.GetComponent<PlayerPhysics>().IsGrounded();
+            for (int i = 0, still = 0; i < 600 && still < 12; i++) { still = Stands(1) && Stands(2) ? still + 1 : 0; Press(1, false, Vector2.right); Press(2, false, Vector2.left); Press(3, false, Vector2.left); Hold(); yield return null; }
             Timers(Slime(1)!)[0] = Timers(Slime(2)!)[0] = (Fix)100L;
             // Where the ground is: right under a standing slime.
             Vector2 feet = (Vector2)Slime(1)!.GetComponent<PlayerBody>().position;
@@ -217,7 +225,7 @@ namespace AbilityWorkshop.PartLab
             {
                 bool down = t >= 0 && t < script.Hold || t >= script.Again && t < script.Again + 4 || script.Taps.Any(tap => t >= tap && t < tap + 3);
                 Vector2 me = (Vector2)P(1).Position, foe = (Vector2)P(2).Position;
-                aim = t >= script.Turn ? script.Then : script.Aim != Vector2.zero ? script.Aim : t < script.Hold + 2 || build.Ability == "Missile" ? foe - me : aim;
+                aim = t >= script.Turn ? script.Then : script.Aim != Vector2.zero ? script.Aim : t < script.Hold + 2 || build.Ability == "Missile" ? foe - (FindObjectOfType<Missile>() is { } rocket ? (Vector2)rocket.transform.position : me) : aim;
                 string keys = string.Concat(script.Keys.Where(k => t >= k.from && t < k.to).Select(k => k.way));
                 Press(1, down, aim, keys, t >= script.Jump && t < script.Jump + 14);
                 Press(2, script.Uses != "Dash" && t >= -40 && t < -34, Vector2.left, t >= script.FoeWalk ? "a" : "");
@@ -255,12 +263,16 @@ namespace AbilityWorkshop.PartLab
                     if (look is SpriteRenderer sprite)
                     {
                         if (sprite.sprite == null || sprite.color.a < 0.03f || at.x < -14f || at.x > foe + 20f || at.y < -9f || at.y > 26f) continue;
+                        if (sprite.sprite.name.StartsWith("AbilityIconsSheet") || sprite.sprite.name.StartsWith("flare") || sprite.sprite.name.StartsWith("smoke_0") || look.GetComponentInParent<AbilityReadyIndicator>() != null) continue; // what's ready, above their heads
+                        if (look.sharedMaterial != null && look.sharedMaterial.shader != null && Extra.Contains(look.sharedMaterial.shader.name)) continue;
+                        string name = Twins.Contains(sprite.sprite.name) && sprite.sprite.texture != null ? sprite.sprite.name + "@" + sprite.sprite.texture.name : sprite.sprite.name;
                         Vector3 size = look.transform.lossyScale;
                         Vector2 grown = sprite.drawMode == SpriteDrawMode.Simple ? Vector2.one : new Vector2(sprite.size.x / Mathf.Max(0.01f, sprite.sprite.bounds.size.x), sprite.size.y / Mathf.Max(0.01f, sprite.sprite.bounds.size.y));
                         Material how = look.sharedMaterial;
                         byte who = (byte)(Same(how, mine) ? 1 : Same(how, theirs) ? 2 : 0);
+                        if (who == 0 && Slimy.Any(sprite.sprite.name.StartsWith)) who = 1; // a ghost of me
                         if (who == 0 && how != null && how.shader != null && !how.shader.name.StartsWith("Sprites/")) odd.Add($"{ability}: {sprite.sprite.name} is drawn with {how.shader.name}");
-                        now.Add(new Piece { Id = Number(look), Name = sprite.sprite.name, Who = who, X = at.x, Y = at.y, Turn = look.transform.eulerAngles.z, Wide = size.x * grown.x * (sprite.flipX ? -1f : 1f), High = size.y * grown.y * (sprite.flipY ? -1f : 1f), Tone = sprite.color, Order = Sort(look) });
+                        now.Add(new Piece { Id = Number(look), Name = name, Who = who, X = at.x, Y = at.y, Turn = look.transform.eulerAngles.z, Wide = size.x * grown.x * (sprite.flipX ? -1f : 1f), High = size.y * grown.y * (sprite.flipY ? -1f : 1f), Tone = sprite.color, Order = Sort(look) });
                     }
                     else if (look is LineRenderer line)
                     {
@@ -275,7 +287,14 @@ namespace AbilityWorkshop.PartLab
                             float part = (i + step * 0.5f) / points.Length;
                             Color tone = line.colorGradient.Evaluate(part) * (line.sharedMaterial != null && line.sharedMaterial.HasProperty("_Color") ? line.sharedMaterial.color : Color.white);
                             if (tone.a < 0.03f || a.y > 40f && b.y > 40f) continue;
-                            now.Add(new Piece { Id = -1, Name = "", X = (a.x + b.x) / 2f, Y = (a.y + b.y) / 2f, Turn = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg, Wide = (b - a).magnitude, High = line.widthMultiplier * line.widthCurve.Evaluate(part), Tone = tone, Order = Sort(look) });
+                            void Bar(float share, Color color) => now.Add(new Piece { Id = -1, Name = "", X = (a.x + b.x) / 2f, Y = (a.y + b.y) / 2f, Turn = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg, Wide = (b - a).magnitude, High = line.widthMultiplier * line.widthCurve.Evaluate(part) * share, Tone = color, Order = Sort(look) });
+                            // Our beams have their colors across the line: an edge and a core.
+                            if (line.sharedMaterial != null && line.sharedMaterial.mainTexture is Texture2D { width: 1, isReadable: true } across)
+                            {
+                                Bar(0.95f, tone * across.GetPixel(0, across.height / 6));
+                                Bar(0.54f, tone * across.GetPixel(0, across.height / 2));
+                            }
+                            else Bar(1f, tone);
                         }
                     }
                     else odd.Add($"{ability}: {look.name} is a {look.GetType().Name}");

@@ -118,11 +118,11 @@ namespace BoplAbilities.SelfTest
             yield return Begin(Flamethrower.Name, Middle, Middle + At(6, 0));
             Aim = Vec2.NormalizedSafe(At(1, -0.12)); Button = 1; yield return 30; yield return Photo("m13-flames"); yield return 30; int fires = Count<Embers>(); yield return Photo("m14-embers"); Button = 0; Check(!Foe.IsAlive, "fire burns them"); Check(fires > 0, $"the ground burns ({fires})"); yield return 160; Check(Count<Embers>() == 0 && IsSlime(Me) && Me.IsAlive, "and goes out"); yield return 40;
 
-            yield return Begin(Mortar.Name, Middle, At(10.9, -3));
+            yield return Begin(Mortar.Name, Left, At(4.7, -3)); // open sky above them
             Aim = Vec2.right; Button = 1; yield return 24; yield return Photo("m15-mortar-aims"); Button = 1; for (int i = 0; i < 80; i++) { if (One<Mortar>() is { } tube && F(tube.Target) >= F(FoeAt.x) + 0.5f) break; yield return 1; } Button = 0; yield return 5; yield return Photo("m16-mortar"); yield return 58; yield return Photo("m17-mortar-lands"); yield return 30; Check(!Foe.IsAlive, "the shell lands where the mark was"); yield return 100;
 
             yield return Begin(Tripwire.Name, Middle, Right);
-            yield return Press(At(1, -0.16), 5); yield return 55; Wire? wire = One<Wire>(); yield return Photo("m18-wire"); Check(wire is { Armed: true }, "the wire is up"); Vec2 step = wire != null ? wire.A * (Fix)0.05 + wire.B * (Fix)0.95 : Middle; TestArena.Do(() => Crowd.Put(Form(Foe)!, step + At(0, 0.8), Vec2.zero)); yield return 12; Check(!Foe.IsAlive && Count<Wire>() == 0, "whoever touches it blows up"); Check(Me.IsAlive, "but not me"); yield return 100;
+            yield return Press(At(1, -0.16), 5); yield return 55; Wire? wire = One<Wire>(); yield return Photo("m18-wire"); Check(wire is { Armed: true }, "the wire is up"); Vec2 step = wire != null ? wire.A * (Fix)0.05 + wire.B * (Fix)0.95 : Middle; TestArena.Do(() => Crowd.Put(Form(Me)!, Left, Vec2.zero)); yield return 12; TestArena.Do(() => Crowd.Put(Form(Foe)!, step + At(0, 0.8), Vec2.zero)); yield return 12; Check(!Foe.IsAlive && Count<Wire>() == 0, "whoever touches it blows up"); Check(Me.IsAlive, "but not me"); yield return 100;
 
             foreach (Supply _ in new[] { Supply.Armor, Supply.Ready, Supply.Missiles })
             {

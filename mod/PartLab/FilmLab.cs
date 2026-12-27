@@ -18,7 +18,7 @@ namespace AbilityWorkshop.PartLab
             yield return Wait(1f);
             float[] times = Order("times", "0.15,0.75,1.3,1.75,2.4").Split(',').Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             Part[] with = Order("with", "").Split(',').Where(w => w.Length > 0).Select(w => (Part)Enum.Parse(typeof(Part), w)).ToArray();
-            string only = Order("only", "");
+            string only = Order("only", "").Replace("_", " ");
             string[] names = only.Length > 0 ? only.Split(',') : Fits.Abilities.ToArray();
             var board = new Board("films", 32000);
             const int Rows = 6;

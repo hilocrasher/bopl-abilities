@@ -24,6 +24,9 @@ namespace AbilityWorkshop.Screens
         private readonly Piece[][] frames;
         private readonly int perSecond;
         internal readonly float Foe;
+        /// <summary>What has to be in the picture: from where to where, and how high.</summary>
+        internal readonly float Left, Right, Top;
+        private static readonly string[] Small = { "dot", "smoke", "spark", "puff", "glow", "drop", "leaf", "halo", "ring", "star", "drip", "streak" };
         internal float Seconds => frames.Length / (float)perSecond;
 
         /// <summary>The film of this ability with this part, or nothing if there is none.</summary>
@@ -76,6 +79,26 @@ namespace AbilityWorkshop.Screens
             frames = new Piece[counts.Length][];
             int start = 0;
             for (int i = 0; i < counts.Length; i++) { frames[i] = new System.ArraySegment<Piece>(all, start, counts[i]).ToArray(); start += counts[i]; }
+
+            var tops = new List<float>();
+            Right = Foe;
+            foreach (Piece[] frame in frames)
+            {
+                float top = 2.5f;
+                foreach (Piece piece in frame)
+                {
+                    if (piece.Id == 65535) continue;
+                    string name = names[piece.Name];
+                    bool slime = piece.Who != 0 && !name.StartsWith("bgEffect") && !name.StartsWith("death"), thing = piece.Who == 0 && name.StartsWith(Mine) && !System.Array.Exists(Small, name.Contains);
+                    if (slime) { Left = Mathf.Min(Left, piece.X); Right = Mathf.Max(Right, piece.X); }
+                    if ((slime || thing) && piece.X > -4f && piece.X < Foe + 5f) top = Mathf.Max(top, piece.Y + 1.2f);
+                }
+                tops.Add(Mathf.Min(top, 9f));
+            }
+            Left = Mathf.Max(Left, -4f);
+            Right = Mathf.Min(Right, Foe + 7f);
+            tops.Sort();
+            Top = tops[(int)(tops.Count * 0.86f)];
         }
 
         /// <summary>One moment of it. Between two pictures everything glides on, so it's as smooth as the match.</summary>

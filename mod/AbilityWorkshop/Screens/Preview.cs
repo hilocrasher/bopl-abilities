@@ -85,7 +85,9 @@ namespace AbilityWorkshop.Screens
         };
 
         /// <summary>What happens to the ground itself isn't in the films, so these are still drawn.</summary>
-        private static readonly HashSet<string> Drawn = new HashSet<string> { "Platform", "Engine", "Push", "Revival" };
+        private static readonly HashSet<string> Drawn = new HashSet<string> { "Platform", "Engine", "Push", "Revival", "Beam", "Black hole", "Time stop", "Grappling hook", "Spike" };
+        /// <summary>The drawn ones where nothing happens high up. They can be closer.</summary>
+        private static readonly HashSet<string> Low = new HashSet<string> { "Beam", "Black hole", "Time stop", "Engine", "Push", "Revival" };
 
         private Build? build;
         private Pen? pen;
@@ -152,7 +154,13 @@ namespace AbilityWorkshop.Screens
             back.Begin();
             pen.Begin();
             if (reels.Count > 0) Play(Frozen is { } moment ? moment + Lead - Go : Time.unscaledTime - began);
-            else Scene(pen, back, Frozen ?? (Time.unscaledTime - began) % Long);
+            else
+            {
+                if (Low.Contains(build.Ability)) { pen.Zoom = back.Zoom = 1.25f; pen.Left = back.Left = build.Ability is "Engine" or "Push" ? 0.3f : 2f; }
+                Scene(pen, back, Frozen ?? (Time.unscaledTime - began) % Long);
+                pen.Zoom = back.Zoom = 1f;
+                pen.Left = back.Left = 0f;
+            }
             back.End();
             pen.End();
         }
@@ -160,7 +168,7 @@ namespace AbilityWorkshop.Screens
         // ---- real moves, if there is a film of them
 
         /// <summary>Films start this long before the button goes down.</summary>
-        private const float Lead = 0.4f, Pause = 0.35f, Beside = 3.4f;
+        private const float Lead = 0.4f, Pause = 0.35f, Beside = 2.9f;
         private readonly List<Reel> reels = new List<Reel>();
 
         /// <summary>One film for each part. With two parts they take turns.</summary>
@@ -184,9 +192,9 @@ namespace AbilityWorkshop.Screens
             Reel now = reels[0];
             foreach (Reel one in reels) { now = one; if (time < one.Seconds + Pause) break; time -= one.Seconds + Pause; }
             // As close as possible with both of them in the picture.
-            float across = Mathf.Max(13f, now.Foe + 2f * Beside);
+            float across = Mathf.Min(wide, Mathf.Max(13f, now.Right - now.Left + 2f * Beside, now.Top * wide / high));
             pen!.Zoom = wide / across;
-            pen.Left = now.Foe * 0.5f - across * 0.5f;
+            pen.Left = (now.Left + now.Right) * 0.5f - across * 0.5f;
             now.Draw(pen, Mathf.Min(time, now.Seconds - 0.01f), you, them);
             pen.Zoom = 1f;
             pen.Left = 0f;

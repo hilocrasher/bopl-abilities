@@ -35,7 +35,7 @@ namespace AbilityWorkshop.PartLab
             foreach (CharacterSelectBox other in FindObjectOfType<CharacterSelectHandler>().characterSelectBoxes)
                 if (other != box) Check(other.abilityGrid.GetComponentsInChildren<AbilityGridEntry>(false).Length < 15, $"a closed list only has one section: {other.abilityGrid.GetComponentsInChildren<AbilityGridEntry>(false).Length} pictures");
             var seen = new System.Collections.Generic.HashSet<string>();
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 7; i++)
             {
                 yield return Tap(Key.E);
                 yield return Wait(0.6f);

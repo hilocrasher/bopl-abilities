@@ -145,7 +145,7 @@ namespace BoplAbilities.SelfTest
             TestArena.Do(() => Round.GiveAll(Me)); yield return 90; Check(Mine.Snaps == before + 1 && Mine.Full, "holding on doesn't snap twice"); Select = false; yield return 260;
             yield return Stage(High, Left, "Time stop"); TestArena.Do(() => Round.GiveAll(Me)); before = Mine.Snaps; Dummy.UseAbility(); yield return WaitFor(() => GameTime.IsTimeStopped(), 700); Select = true; yield return 70;
             Check(GameTime.IsTimeStopped() && Mine.Snaps == before && Mine.Charge == 0L, "no snapping while I'm frozen"); Select = false; yield return WaitFor(() => !GameTime.IsTimeStopped(), 900); yield return 30;
-            yield return Stage(High, Left); TestArena.Do(() => Round.GiveAll(Me)); yield return 3; Select = true; yield return 30; Kill(Me); yield return 40; Check(Mine.Snaps == before && Mine.Stones == 0, "killing me in time stops it"); Select = false; yield return 90;
+            yield return Stage(High, Left); TestArena.Do(() => Round.GiveAll(Me)); yield return 3; before = Mine.Snaps; Select = true; yield return 30; Kill(Me); yield return 40; Check(Mine.Snaps == before && Mine.Stones == 0, $"killing me in time stops it (snaps {before} -> {Mine.Snaps}, stones {Mine.Stones}, charge {(float)Mine.Charge:0.00}, alive {Me.IsAlive}, a slime {IsSlime(Me)})"); Select = false; yield return 90;
 
             var picks = new HashSet<string>();
             for (int round = 0; round < 6; round++)

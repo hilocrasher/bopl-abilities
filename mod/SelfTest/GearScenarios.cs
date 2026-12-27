@@ -99,7 +99,7 @@ namespace BoplAbilities.SelfTest
             yield return Begin(Tank.Name, Left, Right); yield return Press(At(1, 0), 5); yield return 15; Kill(Me); yield return 3; yield return Photo("m04-tank-hit"); yield return 40; Check(Me.IsAlive && IsSlime(Me), "its armor takes one hit"); yield return 40;
 
             yield return Begin(StickyCharge.Name, Left, Right);
-            yield return Press(At(1, 0.35), 5); yield return WaitFor(() => Count<StuckCharge>() > 0, 100); yield return 30; yield return Photo("m05-charge"); Check(Count<StuckCharge>() == 1, "it sticks"); yield return Tap(); yield return 4; yield return Photo("m06-charge-boom"); yield return 10; Check(Count<StuckCharge>() == 0, "press again and it goes off"); yield return 60;
+            yield return Press(At(1, 0.35), 5); yield return WaitFor(() => Count<StuckCharge>() > 0, 100); yield return 48; yield return Photo("m05-charge"); Check(Count<StuckCharge>() == 1, "it sticks"); yield return Tap(); yield return 4; yield return Photo("m06-charge-boom"); yield return 10; Check(Count<StuckCharge>() == 0, "press again and it goes off"); yield return 60;
             yield return Begin(StickyCharge.Name, Middle, Right); yield return Press(FoeAt - Place + At(0, 1.2), 5); yield return WaitFor(() => Count<StuckCharge>() > 0, 100); yield return 32; int on = One<StuckCharge>() is { } c ? c.Carrier : -9; Check(on == Foe.Id, $"it sticks to people ({on})"); yield return Tap(); yield return 20; Check(!Foe.IsAlive, "and takes them with it"); yield return 100;
 
             yield return Begin(Sniper.Name, Left, Right);

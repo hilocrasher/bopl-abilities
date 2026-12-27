@@ -119,7 +119,7 @@ namespace AbilityWorkshop.Shop
             ["Sky Beam"] = "QBEK",
             ["Phase"] = "QF",
             ["Upside Down"] = "QBEK",
-            ["Rocket Rain"] = "QBFEK",
+            ["Rocket Rain"] = "QBFK", // no Echo: ten rockets with one press left no way out
         });
 
         private static Dictionary<string, Part[]> Read(Dictionary<string, string> rows) =>

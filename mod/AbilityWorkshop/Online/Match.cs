@@ -18,7 +18,7 @@ namespace AbilityWorkshop.Online
         private enum Wish { None, NextRound, Match }
 
         private static readonly SteamRoom room = new SteamRoom();
-        private static readonly Sharing sharing = new Sharing(room, Plugin.Version);
+        private static readonly Sharing sharing = new Sharing(room, Plugin.Version) { Bots = Bots };
         private static Wish wish;
         private static float next, wishedAt;
 
@@ -37,6 +37,13 @@ namespace AbilityWorkshop.Online
         internal static bool InLobby => SteamManager.instance != null && SteamClient.IsValid && SteamManager.instance.currentLobby.Id.Value != 0;
         /// <summary>The names of everyone who can't play with parts, so nobody can.</summary>
         internal static List<string> Without => InLobby ? sharing.Without.Select(room.Name).ToList() : new List<string>();
+        internal static bool Hosting => InLobby && sharing.Hosting;
+
+        /// <summary>The owner of the lobby also shops for the bots of the match.</summary>
+        private static IEnumerable<(ulong, List<Build>)> Bots() => !GameLobby.isOnlineGame ? Enumerable.Empty<(ulong, List<Build>)>()
+            : PlayerHandler.Get().PlayerList().Where(p => BoplShared.BotId.Is(p.steamId)).OrderBy(p => p.Id)
+                .Select(p => (p.steamId.Value, p.Abilities.Select(a => a.name).Distinct().Select(a => Screens.BotParts.For(p, a)).Where(b => b.Parts.Length > 0).ToList()));
+
         internal static bool IsReady(ulong member) => InLobby && sharing.IsReady(member);
         internal static bool IsBusy(ulong member) => InLobby && sharing.Busy.Contains(member);
 
@@ -46,12 +53,14 @@ namespace AbilityWorkshop.Online
             if (!InLobby) return Array.Empty<Build>();
             Dictionary<ulong, List<Build>> list = sharing.Read();
             // One player missing means somebody doesn't have the list, so better no parts at all.
-            if (PlayerHandler.Get().PlayerList().Any(p => !list.ContainsKey(p.steamId))) return Array.Empty<Build>();
-            return list[player.steamId];
+            if (PlayerHandler.Get().PlayerList().Any(p => !BoplShared.BotId.Is(p.steamId) && !list.ContainsKey(p.steamId))) return Array.Empty<Build>();
+            return list.TryGetValue(player.steamId, out List<Build> builds) ? builds : new List<Build>();
         }
 
         /// <summary>What another player has told everyone so far, also before the round starts.</summary>
-        internal static IEnumerable<Build> Preview(Player player) => InLobby ? sharing.Told(player.steamId) : Enumerable.Empty<Build>();
+        internal static IEnumerable<Build> Preview(Player player) => !InLobby ? Enumerable.Empty<Build>()
+            : !BoplShared.BotId.Is(player.steamId) ? sharing.Told(player.steamId)
+            : sharing.Read().TryGetValue(player.steamId, out List<Build> builds) ? builds : Enumerable.Empty<Build>();
 
         private static void Tick()
         {

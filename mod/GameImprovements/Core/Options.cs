@@ -32,7 +32,7 @@ namespace GameImprovements.Core
 
         internal static void Load(ConfigFile file)
         {
-            Bots = file.Bind("Bots", "Enabled", true, "Lets you add bots on the local character select screen. They never join online matches.").Value;
+            Bots = file.Bind("Bots", "Enabled", true, "Lets you add bots on the character select screen, also in a lobby with friends who have this mod too.").Value;
 
             const string m = "Mouse";
             Mouse = file.Bind(m, "Enabled", true, "Makes aiming with the mouse exact, and keeps your aim when the cursor is over your own slime.").Value;

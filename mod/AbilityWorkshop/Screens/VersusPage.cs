@@ -17,14 +17,15 @@ namespace AbilityWorkshop.Screens
 
         private static string Status(Player player)
         {
-            if (!GameLobby.isOnlineGame) return Seats.IsBot(player) ? "ready" : "";
+            if (Seats.IsBot(player)) return "ready";
+            if (!GameLobby.isOnlineGame) return "";
             if (player.IsLocalPlayer) return Match.Doing == Doing.Ready ? "ready" : "";
             return Match.IsReady(player.steamId) ? "ready" : Match.IsBusy(player.steamId) ? "building" : "looking at the score";
         }
 
         private static Build Of(Player player, string ability) =>
             Seats.IsHere(player) ? Seats.Wallet(player).For(ability)
-            : Seats.IsBot(player) ? BotParts.For(player, ability)
+            : Seats.IsBot(player) && !GameLobby.isOnlineGame ? BotParts.For(player, ability)
             : Match.Preview(player).FirstOrDefault(b => b.Ability == ability) ?? new Build(ability, Array.Empty<Part>());
 
         internal static void Tick() { if (State() != shown) Pages.Redraw(); }

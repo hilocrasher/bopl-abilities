@@ -15,7 +15,7 @@ namespace AbilityWorkshop.Screens
         /// <summary>Bots come from the Game Improvements mod, if it's there.</summary>
         internal static bool IsBot(Player player)
         {
-            if (GameLobby.isOnlineGame) return false;
+            if (GameLobby.isOnlineGame) return BoplShared.BotId.Is(player.steamId);
             if (bot == null)
             {
                 MethodInfo? of = AccessTools.Method(AccessTools.TypeByName("GameImprovements.Bots.BotMatch"), "Of", new[] { typeof(Player) });

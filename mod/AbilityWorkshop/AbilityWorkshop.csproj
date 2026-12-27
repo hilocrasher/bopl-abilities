@@ -50,6 +50,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Art/*.png" LogicalName="%(Filename)%(Extension)" />
     <Compile Include="../Shared/OneStart.cs" Link="Online/OneStart.cs" />
+    <Compile Include="../Shared/BotId.cs" Link="Online/BotId.cs" />
     <InternalsVisibleTo Include="AbilityWorkshop.PartLab" />
     <InternalsVisibleTo Include="GameImprovements.BotLab" />
   </ItemGroup>

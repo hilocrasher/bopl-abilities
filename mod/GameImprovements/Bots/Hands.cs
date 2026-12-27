@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BoplFixedMath;
 using UnityEngine;
 
@@ -17,6 +18,9 @@ namespace GameImprovements.Bots
         private Vector2 keys;
         private bool snap;
         private float wobble;
+        private readonly Queue<InputPacket> late = new Queue<InputPacket>();
+        private readonly (int way, bool jump)[] moves = new (int, bool)[32];
+        private int moved;
 
         internal Hands(Player player, Level level)
         {
@@ -28,6 +32,12 @@ namespace GameImprovements.Bots
         internal Vector2 Mouse => mouse;
         internal int Way => walk;
         internal bool Jumping => jump > 0;
+        /// <summary>What it holds down in this tick.</summary>
+        internal InputPacket Pressed { get; private set; }
+        /// <summary>For the lab: ticks until a button counts, as in an online match.</summary>
+        internal static int Slow;
+        /// <summary>What it did some ticks ago: which way it went and whether it started a jump.</summary>
+        internal (int way, bool jump) Did(int ago) => moved < ago ? default : moves[(moved - ago) % moves.Length];
 
         internal void Point(Vector2 at) => goal = at;
         internal void Rest(Vector2 at) { mouse = goal = at; mouseSpeed = Vector2.zero; }
@@ -69,8 +79,13 @@ namespace GameImprovements.Bots
             bool custom = player.InSparkShot || player.InPlatformTransform || player.InMachoThrow;
             Vector2 from = Eyes.V(custom ? player.CustomAimAbilityPosition : player.Position), aim = mouse - from;
             byte direction = aim.sqrMagnitude < 0.2f ? (byte)0 : Player.InputProfile.JoyStickAngleByteFromVector(Vec2.NormalizedSafe((Vec2)aim));
+            moves[moved++ % moves.Length] = (walk, jump == 4);
+            Pressed = new InputPacket { joystickAngle = direction, select = snap, jump = jump > 0, ab1 = abilities[0], ab2 = abilities[1], ab3 = abilities[2], w = keys.y > 0f, a = keys.x < 0f, s = keys.y < 0f, d = keys.x > 0f };
+            if (GameLobby.isOnlineGame) return; // there the buttons go to everyone first, see Wire
+            InputPacket now = Pressed;
+            if (Slow > 0) { late.Enqueue(now); now = late.Count > Slow ? late.Dequeue() : default; }
             player.mouseWorldPos = mouse;
-            player.ForceSetInputProfile(false, snap, jump > 0, abilities[0], abilities[1], abilities[2], direction, keys.y > 0f, keys.x < 0f, keys.y < 0f, keys.x > 0f);
+            player.ForceSetInputProfile(false, now.select, now.jump, now.ab1, now.ab2, now.ab3, now.joystickAngle, now.w, now.a, now.s, now.d);
         }
     }
 }

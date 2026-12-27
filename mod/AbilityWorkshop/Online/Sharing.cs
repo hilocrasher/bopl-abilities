@@ -37,6 +37,8 @@ namespace AbilityWorkshop.Online
 
         private readonly IRoom room;
         private readonly string version;
+        /// <summary>The bots of the match with their builds. Only the owner is asked.</summary>
+        internal Func<IEnumerable<(ulong id, List<Build> builds)>> Bots = () => Array.Empty<(ulong, List<Build>)>();
         private string builds = "";
         private Doing doing;
         private bool frozen, away;
@@ -76,7 +78,7 @@ namespace AbilityWorkshop.Online
             List<ulong> without = members.Where(m => Of(m) == null).ToList();
             return without.Count > 0
                 ? $"{version}|{Off}|{string.Join(",", without)}"
-                : version + "|" + string.Join("|", members.Select(m => m + "=" + Of(m)!.Value.builds));
+                : version + "|" + string.Join("|", members.Select(m => m + "=" + Of(m)!.Value.builds).Concat(Bots().Select(b => b.id + "=" + Build.Write(b.builds))));
         }
 
         /// <summary>What a member said about themselves, or nothing if they don't have the same version of this mod.</summary>

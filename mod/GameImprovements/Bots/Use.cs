@@ -79,7 +79,7 @@ namespace GameImprovements.Bots
                     PointAt();
                     Me.Hands.Ability(Slot, true);
                     if (inside || Me.Me.Transformed) { Me.Used[Slot]++; To(Stage.Hold); return true; }
-                    if (time < 7) return true;
+                    if (time < 7 + Me.Late) return true;
                     Me.Used[Slot]++;
                     Me.Hands.Ability(Slot, false); // one of those that just happen, like the Grappling hook
                     To(Stage.Wait);

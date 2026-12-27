@@ -65,6 +65,10 @@ namespace GameImprovements.Bots
         internal float Now => alive / 60f;
         internal string Has(int slot) => names[slot];
 
+        /// <summary>Online a button counts some ticks later. The bot plans from where it will be by then, like people who are used to it.</summary>
+        internal int Late;
+        private int Behind => BotMatch.Reckons ? Late : 0;
+
         private int wins, lost;
 
         /// <summary>Called before every round. True when it has lost so often that it wants another ability.</summary>
@@ -196,7 +200,7 @@ namespace GameImprovements.Bots
         /// <summary>Where the enemy will probably be in this many seconds, as far as a person could tell.</summary>
         internal Vector2 Ahead(float seconds)
         {
-            float time = seconds * Level.Lead + Level.React / 60f;
+            float time = seconds * Level.Lead + (Level.React + Behind) / 60f;
             Vector2 at = Foe.At, speed = Foe.Speed;
             if (Foe.Ground || Foe.Transformed && Foe.Doing != "Rock") return at + speed * Mathf.Min(time, 0.45f);
             float pull = Foe.Can.Fall * Old.Pull;
@@ -418,10 +422,16 @@ namespace GameImprovements.Bots
             prizeBlocks.Clear();
             foreach (Prize prize in Old.Prizes) prizeBlocks.Add(View.NearestBlock(prize.At, out _));
             from = Legs.From(View, Me);
+            for (int t = Behind; t > 0 && !from.Dead; t--)
+            {
+                (int way, bool jump) = Hands.Did(t); // already on its way
+                from.Step(View, way, jump && from.Ground, (Behind - t) / 60f);
+            }
+            bool ground = Behind > 0 ? from.Ground : Me.Ground;
             for (int t = 0; t < ticks && !from.Dead; t++)
             {
                 int at = planAge + t;
-                from.Step(View, Me.Ground ? at < plan.StopAt ? plan.Walk : 0 : Steering(at), Me.Ground && at == plan.JumpAt, t / 60f);
+                from.Step(View, ground ? at < plan.StopAt ? plan.Walk : 0 : Steering(at), ground && at == plan.JumpAt, (Behind + t) / 60f);
             }
             if (from.Ground)
             {
@@ -525,13 +535,13 @@ namespace GameImprovements.Bots
                 bool jump = legs.Ground && !jumped && t == step.JumpAt;
                 if (jump) jumped = true;
                 if (!legs.Ground) airborne++;
-                legs.Step(View, move, jump, t / 60f);
+                legs.Step(View, move, jump, (t + Behind) / 60f);
                 if (legs.Dead) { risk = 1f; return -4f + t * 0.004f; }
                 // The longer the jump, the less a landing that only just works is worth.
                 if (legs.Landed && close == 0f) close = Mathf.Clamp01((legs.Brushed - 0.45f) * 2f) * Mathf.Clamp01(airborne / 45f);
                 if (t % 3 == 0 && t < 84)
                 {
-                    float r = RiskAt(legs.At, legs.Radius, t);
+                    float r = RiskAt(legs.At, legs.Radius, t + Behind);
                     if (r > 0.01f) safe *= 1f - r * (1f - t / 120f);
                 }
                 if (t == 30 || t == horizon - 1) { float w = t == 30 ? 0.4f : 0.6f; place += Place(legs, t) * w; weight += w; }
@@ -601,7 +611,9 @@ namespace GameImprovements.Bots
         private void Follow()
         {
             int t = planAge++;
-            if (Me.Ground)
+            // It has jumped by its own reckoning, only the eyes don't show it yet.
+            bool off = Behind > 0 && plan.JumpAt < 900 && t > plan.JumpAt + 2 && t <= plan.JumpAt + Behind + 3;
+            if (Me.Ground && !off)
             {
                 if (t == plan.JumpAt || t > plan.JumpAt && t < plan.JumpAt + 2) Hands.Jump();
                 Hands.Walk(t < plan.StopAt ? plan.Walk : 0, Me.Up, true);

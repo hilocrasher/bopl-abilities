@@ -195,7 +195,7 @@ namespace AbilityWorkshop.Screens
             private static void Postfix()
             {
                 shownAt = Time.unscaledTime;
-                foreach (Player player in PlayerHandler.Get().PlayerList()) if (Seats.IsBot(player)) BotParts.Spend(player);
+                foreach (Player player in PlayerHandler.Get().PlayerList()) if (Seats.IsBot(player) && (!GameLobby.isOnlineGame || Match.Hosting)) BotParts.Spend(player);
             }
         }
 

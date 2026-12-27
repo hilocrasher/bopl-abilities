@@ -62,6 +62,8 @@ namespace GameImprovements.BotLab
         }
 
         private static int rate;
+        private bool pictured;
+        private float shotAt;
 
         // ---- the match itself
 
@@ -141,6 +143,7 @@ namespace GameImprovements.BotLab
                     all += one * 1099511628211UL;
                     lines.Add($"player {player.Id} alive {player.IsAlive} kills {player.Kills} won {player.GamesWon} scale {(float)player.Scale:0.###}");
                 }
+                Bots();
                 lines.Sort(StringComparer.Ordinal);
                 trail[tick] = string.Join("\n", lines); trail.Remove(tick - 420);
                 mine[(round, tick)] = all;
@@ -150,6 +153,22 @@ namespace GameImprovements.BotLab
                 Compare(round, tick);
                 // Nobody waits forever. Both copies do this in the same tick.
                 if (tick == longest) { givenUp++; GameSessionHandler.EndGameImmediately(); }
+            }
+        }
+
+        private static readonly Dictionary<int, bool> living = new Dictionary<int, bool>();
+        private static int fell, died, botRounds, presses;
+
+        /// <summary>What becomes of the bots: how they die, and whether they do anything at all.</summary>
+        private static void Bots()
+        {
+            foreach (Player bot in PlayerHandler.Get().PlayerList().Where(Guests.Is))
+            {
+                if (tick == 1) { botRounds++; living[bot.Id] = true; }
+                if (bot.AbilityButton_1_IsDown_RAW() || bot.AbilityButton_2_IsDown_RAW() || bot.AbilityButton_3_IsDown_RAW()) presses++;
+                if (!living.TryGetValue(bot.Id, out bool was) || !was || bot.IsAlive) continue;
+                living[bot.Id] = false; died++;
+                if (bot.Position.y < SceneBounds.WaterHeight + (BoplFixedMath.Fix)3L) fell++;
             }
         }
 
@@ -294,13 +313,34 @@ namespace GameImprovements.BotLab
                 looking++;
                 return;
             }
+            int guests = int.Parse(BotLab.Order("guests", "0"));
+            if (Host && guests > Guests.All.Count)
+            {
+                if (!Guests.Add()) { BotLab.Say($"no room for a bot yet: mine {Guests.Mine}, room {Guests.Room}, friends {SteamManager.instance.connectedPlayers.Count}"); pressAt = now + 0.5f; return; }
+                Guest made = Guests.All.Last();
+                made.Level = Random.Range(0, 3);
+                if (BotLab.Order("coop", "") != "") made.Team = 1;
+                BotLab.Say($"seated {made.Name}, level {made.Level}, team {made.Team}, color {made.Color}");
+                pressAt = now + 0.2f;
+                return;
+            }
+            if (guests > 0 && !pictured && Guests.All.Count == guests)
+            {
+                // Long enough for the boxes to slide in, on both computers.
+                if (shotAt == 0f) { shotAt = now + 2.2f; }
+                if (now < shotAt) return;
+                pictured = true;
+                ScreenCapture.CaptureScreenshot(Path.Combine(BotLab.Folder, "bot-seats.png"));
+                pressAt = now + 0.5f;
+                return;
+            }
             if (!chosen)
             {
                 chosen = true; menus++;
                 if (box.menuState == CharSelectMenu.join) box.OnEnterSelect();
                 box.UseskeyboardMouse = true;
                 box.selectables[0].Select(Host ? Random.Range(1, 4) : Random.Range(4, 8));
-                box.selectables[1].Select(Host ? 0 : 1);
+                box.selectables[1].Select(Host || BotLab.Order("coop", "") != "" ? 0 : 1);
                 int[] pick = Kit();
                 for (int i = 0; i < 3; i++) box.selectables[2 + i].Select(pick[i]);
                 Shop(pick.Select(p => SteamManager.instance.abilityIcons.sprites[p].name));
@@ -388,6 +428,7 @@ namespace GameImprovements.BotLab
             Time.timeScale = 1f;
             bool enough = round >= Mathf.Min(wanted, 3);
             BotLab.Say($"NET {(apart == 0 && enough && !told ? "ok" : "PROBLEM")}: {round} rounds, {compared} ticks compared, {apart} rounds came apart, sign {(told ? "ON" : "off")}, {partRounds} rounds with parts, {Diary.Late} late presses, {swaps} swaps, {menus} select screens, {left} times left, {givenUp} given up, longest stop {worstStop:0.00} s, lost {PretendSteam.Lost} of {PretendSteam.Sent}, now in {scene} for {Time.unscaledTime - sceneSince:0.0} s{(Differences == "" ? "" : ", the sign says: " + Differences)}");
+            if (botRounds > 0) BotLab.Say($"GAME bots: {botRounds} rounds, died {died}, of those {fell} in the water, {presses / botRounds} ticks of abilities a round, thinking {BotMatch.Cost.Elapsed.TotalMilliseconds / Mathf.Max(1, BotMatch.Ticks):0.00} ms a tick, late by {Wire.Late}");
             BotLab.Say($"abilities seen {usedAbilities.Count}: {string.Join(", ", usedAbilities.OrderBy(a => a))}");
             BotLab.Say($"parts seen {usedParts.Count}: {string.Join(", ", usedParts.OrderBy(a => a))}");
             BotLab.Finish();

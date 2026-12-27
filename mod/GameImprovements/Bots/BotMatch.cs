@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using BoplShared;
 using HarmonyLib;
 
 namespace GameImprovements.Bots
 {
     /// <summary>
-    /// Runs the bots in a local match. They only press buttons, before each tick, so the match itself is the game's own.
+    /// Runs the bots of a match. They only press buttons, so the match itself is the game's own.
     /// </summary>
     internal static class BotMatch
     {
@@ -40,35 +42,40 @@ namespace GameImprovements.Bots
 
         internal static int CheerFor = 108; // ticks; the lab changes it
 
+        private static int overFor;
+
+        /// <summary>One tick of thinking for all bots. The hands then hold what they want to press.</summary>
+        internal static void Think(int late)
+        {
+            double start = Cost.Elapsed.TotalMilliseconds;
+            Cost.Start();
+            Ticks++;
+            Landed = 0;
+            try
+            {
+                Eyes.Look();
+                // The winner may hop for joy, but not into the score screen: there a jump means "next round".
+                overFor = GameSessionHandler.HasGameEnded() ? overFor + 1 : 0;
+                foreach (Brain brain in brains.Values)
+                {
+                    brain.Late = late;
+                    if (overFor > CheerFor || overFor > 0 && !brain.Player.IsAlive || GameSession.inMenus) { brain.Hands.LetGo(); brain.Hands.Apply(); }
+                    else brain.Tick();
+                }
+            }
+            catch (Exception e) { Plugin.Once("bots", e); }
+            Cost.Stop();
+            LastTick = Cost.Elapsed.TotalMilliseconds - start;
+            Worst = Math.Max(Worst, LastTick);
+        }
+
+        internal static bool Reckons = true; // the lab changes it
+
         [HarmonyPatch(typeof(Updater), nameof(Updater.TickSimulation))]
         private static class EveryTick
         {
-            private static int overFor;
-
             [HarmonyPriority(Priority.First)]
-            private static void Prefix()
-            {
-                if (brains.Count == 0 || GameLobby.isOnlineGame || GameLobby.isPlayingAReplay) return;
-                double start = Cost.Elapsed.TotalMilliseconds;
-                Cost.Start();
-                Ticks++;
-                Landed = 0;
-                try
-                {
-                    Eyes.Look();
-                    // The winner may hop for joy, but not into the score screen: there a jump means "next round".
-                    overFor = GameSessionHandler.HasGameEnded() ? overFor + 1 : 0;
-                    foreach (Brain brain in brains.Values)
-                    {
-                        if (overFor > CheerFor || overFor > 0 && !brain.Player.IsAlive || GameSession.inMenus) { brain.Hands.LetGo(); brain.Hands.Apply(); }
-                        else brain.Tick();
-                    }
-                }
-                catch (Exception e) { Plugin.Once("bots", e); }
-                Cost.Stop();
-                LastTick = Cost.Elapsed.TotalMilliseconds - start;
-                Worst = Math.Max(Worst, LastTick);
-            }
+            private static void Prefix() { if (brains.Count > 0 && !GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay) Think(Hands.Slow); }
         }
 
         [HarmonyPatch(typeof(GameSessionHandler), nameof(GameSessionHandler.Init))]
@@ -77,14 +84,18 @@ namespace GameImprovements.Bots
             private static void Prefix()
             {
                 List<Player> all = PlayerHandler.Get().PlayerList();
-                foreach (Player gone in new List<Player>(brains.Keys)) if (GameLobby.isOnlineGame || !all.Contains(gone)) brains.Remove(gone);
+                foreach (Player gone in new List<Player>(brains.Keys)) if (!all.Contains(gone) || GameLobby.isOnlineGame && !Guests.Is(gone)) brains.Remove(gone);
+                // Online only the owner of the lobby thinks for the bots. Everyone else just gets their buttons.
+                if (GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay && all.Any(p => p.Id == 1 && p.IsLocalPlayer))
+                    foreach (Player bot in all.Where(p => Guests.Is(p) && !brains.ContainsKey(p)))
+                        Add(bot, Level.All[Math.Min(BotId.Level(bot.steamId), Level.All.Length - 1)], Persona.All[Math.Min(BotId.Persona(bot.steamId), Persona.All.Length - 1)]);
                 try { ArenaRules.Fit(brains.Count > 0); } catch (Exception e) { Plugin.Once("arena", e); }
                 if (brains.Count == 0) return;
                 Eyes.Forget();
                 Roads.Forget();
                 foreach (Brain brain in brains.Values)
                 {
-                    if (brain.Loses()) try { Kits.Swap(brain.Player, brain.Persona); } catch (Exception e) { Plugin.Once("swap", e); }
+                    if (!GameLobby.isOnlineGame && brain.Loses()) try { Kits.Swap(brain.Player, brain.Persona); } catch (Exception e) { Plugin.Once("swap", e); }
                     brain.NewRound();
                 }
                 round++;
@@ -95,14 +106,14 @@ namespace GameImprovements.Bots
         [HarmonyPatch(typeof(InputUpdater), "Update")]
         private static class NobodyHome
         {
-            private static bool Prefix(Player ___linkedPlayer) => ___linkedPlayer == null || !brains.ContainsKey(___linkedPlayer);
+            private static bool Prefix(Player ___linkedPlayer) => ___linkedPlayer == null || !brains.ContainsKey(___linkedPlayer) && !Guests.Is(___linkedPlayer);
         }
 
         /// <summary>Beating bots shouldn't hand out Steam achievements.</summary>
         [HarmonyPatch(typeof(AchievementHandler), nameof(AchievementHandler.TryAwardAchievement))]
         private static class NoTrophies
         {
-            private static bool Prefix() => brains.Count == 0 || GameLobby.isOnlineGame;
+            private static bool Prefix() => brains.Count == 0 && !PlayerHandler.Get().PlayerList().Any(Guests.Is);
         }
     }
 }

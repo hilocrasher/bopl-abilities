@@ -114,6 +114,7 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 - **Mouse:** shots go through your cursor, a dotted line shows where they will go, and the crosshair is easy to see. **G** switches to a crosshair that stays with your slime, like the stick of a controller, and back.
 - **Final kill replay:** every round ends with its last hit again, in slow motion and close up. Jump skips it.
 - **Graphics:** full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
+- **Two on one computer, online:** whoever opens the lobby can have a second player right next to them, together with friends online. Press **A** on another controller, or click the free seat. Everyone needs the same version.
 - **Friends:** your own friends list inside the game. Give a friend your code once, then see who's on, and join, invite or wave. No Steam window needed.
 - **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
 

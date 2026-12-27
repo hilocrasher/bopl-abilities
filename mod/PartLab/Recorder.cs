@@ -25,9 +25,9 @@ namespace AbilityWorkshop.PartLab
         private const string Usual = "foe 10 hold 14 len 2.6";
         private static readonly Dictionary<string, string> Scripts = new Dictionary<string, string>
         {
-            ["Bow"] = "foe 12 hold 50 aim 1,.13", ["Hawkeye's Bow"] = "foe 12 hold 50 aim 1,.13", ["Grenade"] = "foe 11 hold 9 aim 1,.55 len 3.6", ["Smoke"] = "foe 11 hold 9 aim 1,.5 len 3.4", ["Mine"] = "foe 9 hold 14 aim 1,.5 foewalk 40 len 3.2",
-            ["Missile"] = "foe 14 hold 150 len 3.2", ["Throw"] = "foe 12 hold 60 aim 1,-.62 len 2.6", ["Black hole"] = "foe 11 hold 4 len 3.4", ["Gust"] = "foe 5 hold 3", ["Growth ray"] = "foe 9 hold 16", ["Shrink ray"] = "foe 9 hold 16",
-            ["Blink gun"] = "foe 9 hold 16 len 3", ["Duplicator"] = "foe 9 hold 16", ["Beam"] = "foe 11 hold 120 len 3.2", ["Dash"] = "foe 8 hold 4 len 2", ["Roll"] = "foe 11 hold 66 len 3", ["Rock"] = "foe 5 hold 4 jump -20 keys -20-60,d len 2.6",
+            ["Bow"] = "foe 12 hold 50 aim 1,.13", ["Hawkeye's Bow"] = "foe 12 hold 50 aim 1,.13", ["Grenade"] = "foe 11 hold 9 aim 1,.55 len 3.6", ["Smoke"] = "foe 11 hold 9 aim 1,.5 len 3.4", ["Mine"] = "foe 9 hold 4 aim 1,-.3 foewalk 40 len 3",
+            ["Missile"] = "foe 14 hold 150 len 3.2", ["Throw"] = "foe 12 hold 60 aim 1,-2 len 2.6", ["Black hole"] = "foe 11 hold 4 len 3.4", ["Gust"] = "foe 5 hold 3", ["Growth ray"] = "foe 9 hold 16", ["Shrink ray"] = "foe 9 hold 16",
+            ["Blink gun"] = "foe 9 hold 16 len 3", ["Duplicator"] = "foe 9 hold 16", ["Beam"] = "foe 11 hold 120 len 3.2", ["Dash"] = "foe 8 hold 4 len 2", ["Roll"] = "foe 11 hold 66 len 3", ["Rock"] = "foe 12 hold 4 jump -20 keys -20-60,d len 2.6",
             ["Drill"] = "foe 10 hold 70 aim .45,-1 turn 30,1,.5 len 2.8", ["Meteor"] = "foe 5 hold 4 jump -22 keys -22-30,d len 2.2", ["Magnet gun"] = "foe 9 hold 80 len 2.8", ["Teleport"] = "foe 14 hold 3 keys 14-60,d again 75 len 2.4", ["Time stop"] = "foe 11 hold 150 len 3.4",
             ["Invisibility"] = "foe 11 hold 3 keys 20-60,d;60-100,a", ["Tesla coil"] = "foe 6 hold 3 keys 8-34,a uses Tesla_coil len 2.8", ["Spike"] = "foe 6 hold 3", ["Grappling hook"] = "foe 11 hold 4 len 2",
             ["Repulsor"] = "foe 9 hold 40", ["Shield"] = "foe 10 hold 12 len 3", ["Batons"] = "foe 9 hold 5 len 2", ["Mjolnir"] = "foe 9 hold 100 len 3.2", ["Hulk Smash"] = "foe 8 hold 4 keys 30-60,d again 62 len 3", ["Web Shot"] = "foe 10 hold 12 len 3",
@@ -36,7 +36,7 @@ namespace AbilityWorkshop.PartLab
             ["Upside Down"] = "foe 6 hold 3 again 58 len 2.6", ["Charged Card"] = "foe 9 hold 88 aim 1,.05 len 3.2", ["Rocket Rain"] = "foe 12 hold 12 aim 1,-.085 len 3.4",
             ["Suit Up"] = "foe 4.5 hold 3 hit 85 len 3", ["Rocket Boots"] = "foe 7 hold 3 aim 0,1 keys 4-12,w;12-70,d;70-90,s len 2.4", ["Smart Missiles"] = "foe 11 hold 62 len 3", ["Rocket Fist"] = "foe 6 hold 12 aim 1,.04 len 2.2", ["Unibeam"] = "foe 11 hold 60 len 2.8",
             ["Wrist Laser"] = "foe 5 hold 12 len 2", ["Nano Blade"] = "foe 4.6 hold 3 taps 10,20 len 1.8", ["Nano Wall"] = "foe 6.5 hold 5 again 55 len 2.4", ["Arc Reactor"] = "foe 7.5 hold 5 aim 1,-.12 again 120 len 3.2", ["EMP"] = "foe 7 hold 20 uses Hulk_Smash len 2.2",
-            ["Tank"] = "foe 13 hold 4 keys 10-60,d again 62 aim 1,.1 len 2.6", ["Sticky Charge"] = "foe 9 hold 5 aim 1,.18 again 75 len 2.4", ["Sniper"] = "foe 14 hold 60 len 2.4", ["Airstrike"] = "foe 11 hold 5 aim 1,.05 len 3.4", ["Shotgun"] = "foe 4.6 hold 8 len 1.8",
+            ["Tank"] = "foe 13 hold 4 keys 10-60,d again 62 aim 1,.1 len 2.6", ["Sticky Charge"] = "foe 9 hold 5 aim 1,.18 again 75 len 2.4", ["Sniper"] = "foe 14 hold 60 len 2.4", ["Airstrike"] = "foe 13 hold 5 aim 1,.1 len 3.4", ["Shotgun"] = "foe 4.6 hold 8 len 1.8",
             ["Flamethrower"] = "foe 5.5 hold 60 aim 1,-.1 len 2.8", ["Mortar"] = "foe 12 hold 22 len 3", ["Tripwire"] = "foe 13 hold 5 aim 1,-.12 foewalk 50 len 2.8", ["Supply Drop"] = "foe 14 hold 8 aim .2,1 keys 120-160,d len 4.2", ["Flashbang"] = "foe 9 hold 5 aim 1,.5 uses Hulk_Smash len 2.6",
         };
 

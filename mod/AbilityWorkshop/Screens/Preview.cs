@@ -85,7 +85,7 @@ namespace AbilityWorkshop.Screens
         };
 
         /// <summary>What happens to the ground itself isn't in the films, so these are still drawn.</summary>
-        private static readonly HashSet<string> Drawn = new HashSet<string> { "Platform", "Engine", "Push", "Revival", "Beam", "Black hole", "Time stop", "Grappling hook", "Spike" };
+        private static readonly HashSet<string> Drawn = new HashSet<string> { "Platform", "Engine", "Push", "Revival", "Beam", "Black hole", "Time stop", "Grappling hook", "Spike", "Tesla coil" };
         /// <summary>The drawn ones where nothing happens high up. They can be closer.</summary>
         private static readonly HashSet<string> Low = new HashSet<string> { "Beam", "Black hole", "Time stop", "Engine", "Push", "Revival" };
 

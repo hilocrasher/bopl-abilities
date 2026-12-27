@@ -17,6 +17,7 @@ namespace BoplAbilities.Abilities.More
         private SpriteRenderer look = null!;
         private Transform ball = null!;
         private float untilDrop, turned;
+        private Vector2? last;
 
         internal static void AddTo(GameObject template, Sprite picture, Spin spin, Color? drops)
         {
@@ -43,11 +44,17 @@ namespace BoplAbilities.Abilities.More
             if (GameTime.IsTimeStopped()) return;
             if (spin == Spin.Along) ball.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(speed.y, speed.x) * Mathf.Rad2Deg);
             else ball.rotation = Quaternion.Euler(0f, 0f, turned -= speed.x * 9f * Time.deltaTime);
-            untilDrop -= Time.deltaTime;
-            if (drops.a <= 0f || untilDrop > 0f || speed.sqrMagnitude < 60f) return;
-            untilDrop = 0.03f;
-            float size = (float)thrown.Scale;
-            Puffs.Begin("Drop", 0.32f).Add(Artwork.Dot, (Vector2)transform.position + Random.insideUnitCircle * 0.3f * size, speed * 0.1f, new Color(drops.r, drops.g, drops.b, 0.9f), 1.05f * size, 0f, look, 0);
+            Vector2 here = transform.position, from = last ?? here;
+            last = here;
+            if (drops.a <= 0f || speed.sqrMagnitude < 60f || (here - from).sqrMagnitude > 25f) return;
+            // One drop after the other along the way, so it's a tail at any speed.
+            float size = (float)thrown.Scale, gap = 0.62f * size, long_ = (here - from).magnitude;
+            untilDrop -= long_;
+            if (untilDrop > 0f) return;
+            Puffs tail = Puffs.Begin("Drop", 0.3f);
+            for (int i = 0; untilDrop <= 0f && i < 6; i++, untilDrop += gap)
+                tail.Add(Artwork.Dot, Vector2.Lerp(here, from, Mathf.Clamp01(-untilDrop / Mathf.Max(0.001f, long_))) + Random.insideUnitCircle * 0.12f * size, speed * 0.06f, new Color(drops.r, drops.g, drops.b, 0.9f), Random.Range(0.8f, 1f) * size, 0f, look, 0);
+            if (untilDrop <= 0f) untilDrop = gap;
         }
     }
 

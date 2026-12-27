@@ -72,6 +72,14 @@ namespace BoplAbilities.Abilities.Military
             AudioManager.Get().Play("swapIndicator");
         }
 
+        /// <summary>Right under the top of what the camera shows. Only the picture, the bombs always come from the same height.</summary>
+        private static float High()
+        {
+            float top = (float)SceneBounds.Camera_YMax;
+            if (Camera.main is { orthographic: true } camera) top = Mathf.Min(top, camera.transform.position.y + camera.orthographicSize);
+            return top - 3.2f;
+        }
+
         private Fix Landing(int number) => middle + side * Tuning.Airstrike.Gap * scale * ((Fix)number - (Fix)(Tuning.Airstrike.Bombs - 1) * (Fix)0.5);
 
         void IListens.Tell(Signs signs) => signs.Mine(Airstrike.Name, owner, Spot, 9f, 1f);
@@ -114,7 +122,7 @@ namespace BoplAbilities.Abilities.Military
             float t = (Age - (float)First) / (float)(Tuning.Airstrike.Between * (Fix)(Tuning.Airstrike.Bombs - 1)), fast = Mathf.Max(28f, Mathf.Abs(end - start) / (float)(Tuning.Airstrike.Between * (Fix)(Tuning.Airstrike.Bombs - 1)));
             float x = start + (Age - (float)First) * fast * way;
             looks[1].enabled = t > -4f;
-            looks[1].transform.position = new Vector2(x, (float)SceneBounds.Camera_YMax - 3.2f + 0.3f * Mathf.Sin(Age * 5f));
+            looks[1].transform.position = new Vector2(x, High() + 0.3f * Mathf.Sin(Age * 5f));
             looks[1].transform.localScale = new Vector3(way, 1f, 1f) * 1.7f;
             looks[1].transform.rotation = Quaternion.Euler(0f, 0f, 2.5f * Mathf.Sin(Age * 4f));
             untilSmoke -= Time.deltaTime;

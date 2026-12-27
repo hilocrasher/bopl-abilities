@@ -76,6 +76,15 @@ namespace GameImprovements.Core
             return small[(from, colors)] = copy;
         }
 
+        /// <summary>A card with round corners that can take any size: its middle and its outline.</summary>
+        internal static void Card(int size, float outline, out Sprite fill, out Sprite border)
+        {
+            Capsule(size, size, outline, out Sprite middle, out Sprite ring);
+            Sprite Stretch(Sprite s) => Sprite.Create(s.texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, Vector4.one * (size / 2f - 2f));
+            fill = Stretch(middle);
+            border = Stretch(ring);
+        }
+
         internal static Sprite Make(Color32[] pixels, int width, int height)
         {
             var picture = new Texture2D(width, height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };

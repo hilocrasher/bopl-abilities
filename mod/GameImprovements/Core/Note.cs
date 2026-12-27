@@ -38,6 +38,13 @@ namespace GameImprovements.Core
             return fonts.FirstOrDefault(f => f.name.StartsWith("en_se_de_fr_it_es") && f.name.ToLower().Contains("stroke")) ?? fonts.FirstOrDefault(f => f.name.StartsWith("en_se_de_fr_it_es"));
         }
 
+        /// <summary>The same letters without an outline, as on the game's own buttons.</summary>
+        internal static TMP_FontAsset? Plain()
+        {
+            TMP_FontAsset[] fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().Where(f => f.name.StartsWith("en_se_de_fr_it_es")).ToArray();
+            return fonts.FirstOrDefault(f => !f.name.ToLower().Contains("stroke")) ?? fonts.FirstOrDefault();
+        }
+
         private static void Tick()
         {
             if (words == null) return;

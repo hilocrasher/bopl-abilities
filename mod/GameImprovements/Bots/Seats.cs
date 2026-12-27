@@ -340,6 +340,7 @@ namespace GameImprovements.Bots
         private Action act = () => { };
         private bool over;
         private float size = 1f, hop;
+        internal bool Marked; // chosen with keys or a controller
 
         internal string Text { set { if (words != null && words.text != value) words.text = value; } }
         internal Sprite Icon { set { if (icon != null) icon.sprite = value; } }
@@ -411,7 +412,7 @@ namespace GameImprovements.Bots
         private void Update()
         {
             hop = Mathf.MoveTowards(hop, 0f, Time.unscaledDeltaTime * 5f);
-            size = Mathf.Lerp(size, over ? 1.08f : 1f, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+            size = Mathf.Lerp(size, over || Marked ? 1.08f : 1f, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
             transform.localScale = Vector3.one * (size + Mathf.Sin(hop * Mathf.PI) * 0.12f);
         }
 

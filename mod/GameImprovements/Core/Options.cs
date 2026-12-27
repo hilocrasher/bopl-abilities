@@ -22,6 +22,7 @@ namespace GameImprovements.Core
         internal static bool Feed { get; private set; }
         internal static bool Hurry { get; private set; }
         internal static bool Again { get; private set; }
+        internal static bool Invites { get; private set; }
         internal static bool Graphics { get; private set; }
         internal static bool Sharp { get; private set; }
         internal static bool Smooth { get; private set; }
@@ -49,6 +50,8 @@ namespace GameImprovements.Core
             Feed = file.Bind(e, "KillFeed", true, "Shows at the top right who got whom, and with what.").Value;
             Hurry = file.Bind(e, "FastForward", true, "When only bots are left in a round, the rest of it plays three times as fast.").Value;
             Again = file.Bind(e, "FinalKillReplay", true, "Shows the last hit of every round again, in slow motion and close up. Jump skips it.").Value;
+
+            Invites = file.Bind(e, "InvitesInGame", true, "Invite friends and join them inside the game, without Steam's own window.").Value;
 
             const string g = "Graphics";
             Graphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.").Value;

@@ -7,6 +7,7 @@ using GameImprovements.Core;
 using GameImprovements.Extras;
 using GameImprovements.Looks;
 using GameImprovements.Mouse;
+using GameImprovements.Online;
 using HarmonyLib;
 using UnityEngine;
 
@@ -21,7 +22,7 @@ namespace GameImprovements
     {
         public const string Id = "gameimprovements";
         public const string Name = "GameImprovements";
-        public const string Version = "0.1.11";
+        public const string Version = "0.1.12";
 
         internal static ManualLogSource Log = null!;
         private static readonly HashSet<string> said = new HashSet<string>();
@@ -35,7 +36,9 @@ namespace GameImprovements
             BoplShared.OneStart.Install(harmony);
             if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); }
             ScreenFit.Install(harmony);
+            Pads.Install();
             Note.Install();
+            if (Options.Invites) Invites.Install(harmony);
             if (Options.Remember) Memory.Install(harmony);
             if (Options.Feed || Options.Again) Feed.Install(harmony);
             if (Options.Again) FinalKill.Install(harmony);

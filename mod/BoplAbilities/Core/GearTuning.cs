@@ -60,10 +60,10 @@ namespace BoplAbilities.Core
 
         internal static class Unibeam
         {
-            [Number(10f, 0f, 60f, Wait)] internal static Fix Cooldown;
-            [Number(1.1f, 0.05f, 10f, "Seconds it charges.")] internal static Fix WindUp;
+            [Number(8.5f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(0.95f, 0.05f, 10f, "Seconds it charges.")] internal static Fix WindUp;
             [Number(0.5f, 0.05f, 10f, "Seconds it burns.")] internal static Fix Lasts;
-            [Number(0.95f, 0.1f, 10f, "Half the width of the beam.")] internal static Fix Width;
+            [Number(1.0f, 0.1f, 10f, "Half the width of the beam.")] internal static Fix Width;
             [Number(45f, 3f, 200f, "How far it reaches.")] internal static Fix Range;
             [Number(0.7f, 0f, 20f, "How fast you can turn it, in radians a second.")] internal static Fix Turn;
             [Number(34f, 0f, 200f, "How hard it pushes you back.")] internal static Fix Recoil;
@@ -72,8 +72,8 @@ namespace BoplAbilities.Core
 
         internal static class WristLaser
         {
-            [Number(5f, 0f, 60f, Wait)] internal static Fix Cooldown;
-            [Number(8.5f, 1f, 60f, "How far the cut reaches.")] internal static Fix Range;
+            [Number(6f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(7.5f, 1f, 60f, "How far the cut reaches.")] internal static Fix Range;
             [Number(0.5f, 0.1f, 5f, "Seconds for one time around.")] internal static Fix Around;
         }
 
@@ -130,11 +130,11 @@ namespace BoplAbilities.Core
 
         internal static class StickyCharge
         {
-            [Number(5.5f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(6f, 0f, 60f, Wait)] internal static Fix Cooldown;
             [Number(38f, 5f, 200f, "How fast you throw it.")] internal static Fix Speed;
             [Number(6f, 0.5f, 60f, "Seconds until it goes off by itself.")] internal static Fix Fuse;
             [Number(0.45f, 0f, 5f, "Seconds after it sticks before you can set it off.")] internal static Fix Arms;
-            [Number(1.05f, 0.1f, 5f, "Size of the blast. 1 is a normal grenade.")] internal static Fix ExplosionSize;
+            [Number(0.95f, 0.1f, 5f, "Size of the blast. 1 is a normal grenade.")] internal static Fix ExplosionSize;
         }
 
         internal static class Sniper
@@ -147,13 +147,13 @@ namespace BoplAbilities.Core
 
         internal static class Airstrike
         {
-            [Number(9f, 0f, 60f, Wait)] internal static Fix Cooldown;
+            [Number(8f, 0f, 60f, Wait)] internal static Fix Cooldown;
             [Number(34f, 5f, 200f, "How fast you throw the flare.")] internal static Fix ThrowSpeed;
-            [Number(0.9f, 0.1f, 10f, "Seconds until the first bomb falls.")] internal static Fix Delay;
+            [Number(0.7f, 0.1f, 10f, "Seconds until the first bomb falls.")] internal static Fix Delay;
             [Number(3.6f, 0.5f, 30f, "From one bomb to the next.")] internal static Fix Gap;
             [Number(0.13f, 0.01f, 3f, "Seconds between two bombs.")] internal static Fix Between;
             [Number(66f, 5f, 200f, "How fast the bombs fall.")] internal static Fix Speed;
-            [Number(0.75f, 0.1f, 5f, "Size of each blast. 1 is a normal grenade.")] internal static Fix ExplosionSize;
+            [Number(0.9f, 0.1f, 5f, "Size of each blast. 1 is a normal grenade.")] internal static Fix ExplosionSize;
             internal const int Bombs = 6;
         }
 

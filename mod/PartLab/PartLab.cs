@@ -92,7 +92,7 @@ namespace AbilityWorkshop.PartLab
         private void Start()
         {
             self = this;
-            string only = PartLab.Orders.TryGetValue("only", out string o) ? o : "";
+            string only = PartLab.Orders.TryGetValue("only", out string o) ? o.Replace("_", " ") : "";
             var perAbility = new List<List<Case>>();
             foreach (string name in Fits.Abilities.Where(a => only == "" || only.Split(',').Contains(a)))
             {

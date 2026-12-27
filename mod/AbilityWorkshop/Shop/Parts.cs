@@ -73,8 +73,8 @@ namespace AbilityWorkshop.Shop
 
         private static readonly Dictionary<string, Part[]> Table = Read(new Dictionary<string, string>
         {
-            ["Bow"] = "QBFTEKS",
-            ["Grenade"] = "QBFTEKS",
+            ["Bow"] = "QBFTKS", // no Echo: 68 % of its duels
+            ["Grenade"] = "QBTEKS", // no Fast: 66 % of its duels
             ["Smoke"] = "QBFTEKS",
             ["Mine"] = "QBFTEKS",
             ["Missile"] = "QBFTEK",

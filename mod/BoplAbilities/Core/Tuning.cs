@@ -342,11 +342,11 @@ namespace BoplAbilities.Core
             RocketRain.Rockets = file.Bind("Rocket Rain", "Rockets", 5, new ConfigDescription("How many rockets come down.", new AcceptableValueRange<int>(1, 30))).Value;
 
             const string c = "Charged Card";
-            ChargedCard.Cooldown = Number(file, c, "Cooldown", 4f, 0f, 60f, "Seconds before it can be used again.");
+            ChargedCard.Cooldown = Number(file, c, "Cooldown", 3.2f, 0f, 60f, "Seconds before it can be used again.");
             ChargedCard.Speed = Number(file, c, "Speed", 56f, 5f, 150f, "How fast the card flies.");
-            ChargedCard.FullCharge = Number(file, c, "FullCharge", 1.4f, 0.1f, 10f, "Seconds you hold it until it's as strong as it gets.");
+            ChargedCard.FullCharge = Number(file, c, "FullCharge", 1.15f, 0.1f, 10f, "Seconds you hold it until it's as strong as it gets.");
             ChargedCard.PushMin = Number(file, c, "PushMin", 14f, 0f, 300f, "How fast it knocks a player away without any charge.");
-            ChargedCard.PushMax = Number(file, c, "PushMax", 72f, 0f, 300f, "The same, fully charged.");
+            ChargedCard.PushMax = Number(file, c, "PushMax", 83f, 0f, 300f, "The same, fully charged.");
             ChargedCard.PlatformMin = Number(file, c, "PlatformMin", 6f, 0f, 300f, "How fast it knocks a platform away without any charge.");
             ChargedCard.PlatformMax = Number(file, c, "PlatformMax", 50f, 0f, 300f, "The same, fully charged. Big platforms move less.");
             ChargedCard.ReachMin = Number(file, c, "ReachMin", 0.6f, 0.1f, 30f, "How far around it others are knocked away too, without any charge.");

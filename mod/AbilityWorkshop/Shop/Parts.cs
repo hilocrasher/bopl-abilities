@@ -102,7 +102,7 @@ namespace AbilityWorkshop.Shop
             ["Revival"] = "",
             // From BoplAbilities.
             ["Repulsor"] = "QBTEK",
-            ["Shield"] = "QBF",
+            ["Shield"] = "BF", // no Quick: 75 % of its duels
             ["Batons"] = "QBF",
             ["Hawkeye's Bow"] = "QBFTEKS",
             ["Mjolnir"] = "QBTE",
@@ -112,7 +112,7 @@ namespace AbilityWorkshop.Shop
             ["Swap Shot"] = "QBFTEKS",
             ["Rewind"] = "Q",
             ["Sentry"] = "QBFTEK",
-            ["Ant Swarm"] = "QBFTEK",
+            ["Ant Swarm"] = "BFTEK", // no Quick: 67 %
             ["Force Dome"] = "QBEK",
             ["Payback"] = "QB",
             ["Storm Cloud"] = "QBFTEK",
@@ -134,8 +134,8 @@ namespace AbilityWorkshop.Shop
             ["Sticky Charge"] = "QBFTEKS",
             ["Sniper"] = "QBTK", // no Echo: 71 %
             ["Airstrike"] = "QBFK",
-            ["Shotgun"] = "QBTEK",
-            ["Flamethrower"] = "QB",
+            ["Shotgun"] = "QBTEK-C", // no Combo: 69 %
+            ["Flamethrower"] = "B", // no Quick: 66 %
             ["Mortar"] = "QBFEK",
             ["Tripwire"] = "QB",
             ["Supply Drop"] = "QT",
@@ -143,8 +143,15 @@ namespace AbilityWorkshop.Shop
             ["Rocket Rain"] = "QBFK", // no Echo: ten rockets with one press left no way out
         });
 
+        /// <summary>Letters after a minus are parts every other ability can have, but not this one.</summary>
+        private static string Without(string row)
+        {
+            string[] sides = row.Split('-');
+            return sides.Length == 1 ? row + Always : sides[0] + string.Concat(Always.Where(c => sides[1].IndexOf(c) < 0));
+        }
+
         private static Dictionary<string, Part[]> Read(Dictionary<string, string> rows) =>
-            rows.Select(r => (r.Key, r.Value + Always))
+            rows.Select(r => (r.Key, Without(r.Value)))
                 .Append(("Invisibility", "LHRWI")) // it can't get more invisible, and it counts its cooldown in its own way
                 .Append(("Decoy", "QBFTEKLCOHRWYI")) // hides you already
                 .Append(("Grappling hook", "GLHRWI")) // every pull on the rope counts as using it again

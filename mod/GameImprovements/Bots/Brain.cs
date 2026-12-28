@@ -91,7 +91,6 @@ namespace GameImprovements.Bots
             options.Clear();
             tried = 0;
             plan = default;
-            Opening = 0f; nextPeek = 0;
             alive = planAge = nextLook = nextTarget = nextMood = nextSpot = 0;
             nextThink = Random.Range(0, 14); // not everybody at once: four plans in one tick are a hitch
             HasFoe = false;
@@ -112,7 +111,6 @@ namespace GameImprovements.Bots
             FindFoe();
             if (cheerAt == 0 && GameSessionHandler.HasGameEnded()) cheerAt = alive + Random.Range(8, 30);
             Ready();
-            Peek();
             Mood();
 
             if (Using != null && !Using.Go()) { Using = null; nextLook = alive + Random.Range(6, 16); }
@@ -246,32 +244,6 @@ namespace GameImprovements.Bots
             return false;
         }
 
-        /// <summary>For tests: only this player's bot reads the other side's abilities. 0 is everybody.</summary>
-        internal static int OnlyOne;
-
-        /// <summary>
-        /// Everybody sees the three signs around a player's head. From 1 (they have nothing left, go!) to -1 (they have
-        /// everything ready and I have nothing, stay away). Better bots look more often.
-        /// </summary>
-        internal float Opening { get; private set; }
-        private int nextPeek;
-
-        private void Peek()
-        {
-            if (alive < nextPeek) return;
-            nextPeek = alive + Level.React + Random.Range(6, 24);
-            float was = Opening;
-            Opening = 0f;
-            if (!HasFoe || Foe.Slime == null || Foe.Hidden || Foe.Transformed || OnlyOne != 0 && OnlyOne != Player.Id) return;
-            Fix[] times = timers(Foe.Slime);
-            float theirs = 0f, mine = 0f;
-            for (int i = 0; i < Foe.Slime.abilities.Count && i < 3; i++)
-                if (Foe.Slime.abilities[i] is { } ability && ability != null && !ability.IsDestroyed && (float)(ability.GetCooldown() - times[i]) < 0.8f) theirs += Skills.Reach(Eyes.Plain(ability.gameObject.name)).Hunger;
-            for (int i = 0; i < 3; i++) if (IsReady(i)) mine += Skills.Reach(names[i]).Hunger;
-            Opening = Mathf.Clamp((mine - theirs) / 1.4f, -1f, 1f) * Level.Wisdom;
-            if (Mathf.Abs(Opening - was) > 0.6f) nextMood = Mathf.Min(nextMood, alive + Random.Range(2, 12));
-        }
-
         internal bool IsReady(int slot) => readySince[slot] >= 0f;
         internal float Waiting(int slot) => IsReady(slot) ? Now - readySince[slot] : 0f;
         internal bool CanUse(int slot) => IsReady(slot) && slot < Me.Slime.abilities.Count && (Me.Ground || !Me.Slime.abilities[slot].OnlyCastableOnGround);
@@ -294,17 +266,17 @@ namespace GameImprovements.Bots
             if (weapon < 0)
             {
                 // Nothing to shoot with: hang back, and out of sight if it's that kind of bot.
-                Want = Mathf.Lerp(26f, 12f, Persona.Bold) - 7f * Opening;
+                Want = Mathf.Lerp(26f, 12f, Persona.Bold);
                 Give = 9f;
                 Sight = Mathf.Lerp(-0.14f, 0f, Persona.Bold) * Level.Wisdom;
                 Eager = 0.25f;
                 return;
             }
             Reach reach = Skills.Reach(names[weapon]);
-            Want = Mathf.Lerp(reach.Far, reach.Near, Mathf.Clamp01(Persona.Bold * 0.7f + Random.value * 0.3f + 0.35f * Opening));
+            Want = Mathf.Lerp(reach.Far, reach.Near, Mathf.Clamp01(Persona.Bold * 0.7f + Random.value * 0.3f));
             Give = Mathf.Max(1.5f, (reach.Far - reach.Near) * 0.35f);
             Sight = reach.NeedsSight ? 0.16f : 0f;
-            Eager = Mathf.Lerp(0.55f, 1.1f, Persona.Bold) + 0.35f * Mathf.Max(0f, Opening);
+            Eager = Mathf.Lerp(0.55f, 1.1f, Persona.Bold);
         }
 
         /// <summary>With no target in the hands, the mouse drifts around the enemy like it does for a person.</summary>

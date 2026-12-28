@@ -31,7 +31,37 @@ namespace GameImprovements.Online
         internal static string Says => wait != null && wait.activeSelf ? whom.text : "";
         internal static bool Visible => canvas != null && canvas.activeSelf;
 
-        internal static void Install() => Stage.Every("signal", Tick);
+        internal static void Install(Harmony harmony)
+        {
+            Stage.Every("signal", Tick);
+            foreach (string news in new[] { "OnLobbyMemberLeaveCallback", "OnLobbyMemberDisconnectedCallback", "OnLobbyMemberJoinedCallback" })
+                harmony.Patch(AccessTools.Method(typeof(SteamManager), news), prefix: new HarmonyMethod(typeof(Signal), news.Contains("Joined") ? nameof(Joined) : news.Contains("Leave") ? nameof(Left) : nameof(Dropped)));
+        }
+
+        internal static string Told { get; private set; } = ""; // for tests
+
+        private static void Joined(Steamworks.Data.Lobby __0, Steamworks.Friend __1) => Tell(__0, __1, "joined");
+        private static void Left(Steamworks.Data.Lobby __0, Steamworks.Friend __1) => Tell(__0, __1, "left");
+        private static void Dropped(Steamworks.Data.Lobby __0, Steamworks.Friend __1) => Tell(__0, __1, "lost the connection");
+
+        private static void Tell(Steamworks.Data.Lobby lobby, Steamworks.Friend friend, string what)
+        {
+            try
+            {
+                if (!Options.Signal || SteamManager.instance == null || SteamManager.instance.currentLobby.Id.Value != lobby.Id.Value) return;
+                Told = $"{Named(friend.Name)} {what}";
+                Note.Show(Told, 3f);
+            }
+            catch (System.Exception e) { Plugin.Once("signal news", e); } // only a message, so the lobby goes on either way
+        }
+
+        /// <summary>A name in the letters the game's font has.</summary>
+        internal static string Named(string? name)
+        {
+            TMP_FontAsset? font = Note.Font();
+            string kept = new string((name ?? "").ToLower().Where(c => c == ' ' || font == null || font.HasCharacter(c, true)).ToArray()).Trim();
+            return kept.Length == 0 ? "a friend" : kept.Length > 18 ? kept.Substring(0, 18).Trim() : kept;
+        }
 
         private static List<(int, string, float, float)> Real()
         {
@@ -56,7 +86,7 @@ namespace GameImprovements.Online
             for (int i = 0; i < rows.Count; i++)
             {
                 Row row = rows[i];
-                bool used = Options.Signal && i < people.Count && !Extras.Board.Visible && !Extras.Board.Shopping();
+                bool used = Options.Signal && i < people.Count && !Extras.Board.Visible && !Extras.Board.Shopping() && !Extras.FinalKill.Playing;
                 if (row.Whole.activeSelf != used) row.Whole.SetActive(used);
                 if (!used) continue;
                 var (id, _, quiet, ping) = people[i];
@@ -75,7 +105,7 @@ namespace GameImprovements.Online
             if (wait.activeSelf != waiting) wait.SetActive(waiting);
             if (!waiting) return;
             int left = Mathf.Max(0, Mathf.CeilToInt(Gone - slowest));
-            string text = $"waiting for {(name == "" ? "a friend" : name.ToLower())}... {left}";
+            string text = $"waiting for {Named(name)}... {left}";
             if (whom.text != text) whom.text = text;
         }
 

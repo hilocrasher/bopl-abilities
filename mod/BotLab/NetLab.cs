@@ -471,6 +471,7 @@ namespace GameImprovements.BotLab
             {
                 // What Steam tells everyone when somebody goes.
                 SteamManager.instance.OnLobbyMemberDisconnectedCallback(SteamManager.instance.currentLobby, new Steamworks.Friend(PretendSteam.Other));
+                BotLab.Say($"NET {(Online.Signal.Told.EndsWith("lost the connection") ? "ok" : "PROBLEM")}: told \"{Online.Signal.Told}\"");
                 PretendSteam.Leave();
                 StartCoroutine(Again(5f));
             }

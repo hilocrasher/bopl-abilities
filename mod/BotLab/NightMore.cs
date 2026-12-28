@@ -65,6 +65,23 @@ namespace GameImprovements.BotLab
             File.Delete(file);
         }
 
+        /// <summary>night=feed: two with the same shot share a line, everything else gets its own.</summary>
+        private IEnumerator FeedPart()
+        {
+            yield return PadLab.Match(pad, InputSystem.AddDevice<Gamepad>()); yield return For(2f);
+            var lines = (System.Collections.IList)HarmonyLib.AccessTools.Field(typeof(Feed), "lines").GetValue(null);
+            NamedSprite Tool(string name) => SteamManager.instance.abilityIcons.sprites.First(s => s.name == name);
+            void Tell(int victim, int killer, string tool, float when) => HarmonyLib.AccessTools.Method(typeof(Feed), "Tell").Invoke(null, new object?[] { victim, killer, CauseOfDeath.Other, "-", Feed.Fall.No, Tool(tool), when });
+            float now = Time.time;
+            Tell(2, 1, "Grenade", now); Tell(2, 1, "Grenade", now + 0.3f);
+            Check(lines.Count == 1, $"two with one grenade are one line ({lines.Count})");
+            Tell(1, 2, "Grenade", now + 0.4f); Check(lines.Count == 2, "somebody else's grenade is another one");
+            Tell(1, 2, "Meteor", now + 0.5f); Check(lines.Count == 3, "and so is another weapon");
+            Tell(1, 2, "Meteor", now + 2.5f); Check(lines.Count == 4, "or the same one later");
+            yield return For(0.8f); yield return Shoot("feed");
+            yield return For(5f); Check(lines.Count == 0, "they all leave again");
+        }
+
         /// <summary>night=lost: a controller drops out in a match, comes back, drops out again and another one takes over.</summary>
         private IEnumerator LostPart()
         {

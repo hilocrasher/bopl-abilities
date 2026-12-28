@@ -52,7 +52,7 @@ namespace GameImprovements
             Cooldowns.Install();
             Board.Install(harmony);
             Sets.Install(harmony);
-            Signal.Install();
+            Signal.Install(harmony);
             LostPad.Install();
             Picture.Install(harmony);
             Pointer.Install(harmony);

@@ -32,7 +32,7 @@ namespace GameImprovements.Extras
         private static void Tick()
         {
             bool match = !GameSession.inMenus && !GameLobby.isPlayingAReplay && !GameSessionHandler.HasGameEnded();
-            Player? now = !match || !Options.Lost ? null : PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.IsLocalPlayer && !p.UsesKeyboardAndMouse && BotMatch.Of(p) == null && p.inputDevice != null && Gone(p));
+            Player? now = !match || !Options.Lost ? null : PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.IsLocalPlayer && p.IsAlive && !p.UsesKeyboardAndMouse && BotMatch.Of(p) == null && p.inputDevice != null && Gone(p));
             if (now != without) { without = now; since = Time.unscaledTime; ignored = false; }
             bool show = without != null && !ignored && Time.unscaledTime - since > 0.35f; // some come back at once
             bool wait = show && !GameLobby.isOnlineGame;

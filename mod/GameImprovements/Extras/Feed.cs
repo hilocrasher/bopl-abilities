@@ -21,7 +21,7 @@ namespace GameImprovements.Extras
             ["RocketEngine"] = "Engine", ["l_Dummy"] = "Engine", ["Lightning"] = "Mjolnir", ["GroundShock"] = "Hulk Smash", ["Hulk"] = "Hulk Smash", ["SmokeExplosion"] = "Smoke", ["Bouncy"] = "Rock", ["Chain_Lightning"] = "Tesla coil", ["Tesla"] = "Tesla coil", ["simple_SparkNode"] = "Tesla coil", ["Strike"] = "Batons",
         };
 
-        private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; }
+        private sealed class Line { internal RectTransform Root = null!; internal float Born, Place; internal Out Hit = null!; }
 
         private static readonly List<Line> lines = new List<Line>();
         private static readonly List<(int victim, int killer, CauseOfDeath cause, string thing, Fall fall, NamedSprite? tool, float when)> news = new List<(int, int, CauseOfDeath, string, Fall, NamedSprite?, float)>();
@@ -38,7 +38,7 @@ namespace GameImprovements.Extras
         internal enum Fall { No, Water, Space, Away }
 
         /// <summary>The last one who got out, for the final kill.</summary>
-        internal sealed class Out { internal int Victim, Killer; internal Fall Fall; internal float At; internal CauseOfDeath Cause; internal Sprite? Tool; }
+        internal sealed class Out { internal int Victim, Killer; internal Fall Fall; internal float At; internal CauseOfDeath Cause; internal Sprite? Tool; internal readonly List<(int who, CauseOfDeath how)> Also = new List<(int, CauseOfDeath)>(); }
         internal static Out? Last { get; private set; }
 
         internal static readonly List<string> Told = new List<string>(); // for tests
@@ -248,7 +248,19 @@ namespace GameImprovements.Extras
             Board.Heard(Last, weapon?.name);
             if (!Options.Feed) return;
             if (home == null) Build();
-            var line = new Line { Born = Time.unscaledTime, Root = Pill(home!, Last) };
+            // Two or more with the same shot share one line.
+            if (killer != null && fall == Fall.No && lines.LastOrDefault() is { } before && before.Hit.Killer == killer.Id && before.Hit.Fall == Fall.No && before.Hit.Tool == weapon?.sprite && when - before.Hit.At < 1.2f && before.Hit.Also.Count < 3)
+            {
+                before.Hit.Also.Add((victim.Id, cause));
+                RectTransform wider = Pill(home!, before.Hit);
+                wider.anchorMin = wider.anchorMax = wider.pivot = new Vector2(1f, 1f);
+                wider.anchoredPosition = before.Root.anchoredPosition;
+                UnityEngine.Object.Destroy(before.Root.gameObject);
+                before.Root = wider;
+                before.Born = Mathf.Max(before.Born, Time.unscaledTime - Slides); // it stays as long as a new one, without sliding in again
+                return;
+            }
+            var line = new Line { Born = Time.unscaledTime, Root = Pill(home!, Last), Hit = Last };
             line.Root.anchoredPosition = new Vector2(400f, 0f);
             line.Root.anchorMin = line.Root.anchorMax = line.Root.pivot = new Vector2(1f, 1f);
             lines.Add(line);
@@ -271,6 +283,7 @@ namespace GameImprovements.Extras
             what.preserveAspect = true;
             x += 58f;
             Slime(root, victim, x, hit.Cause);
+            foreach (var (who, how) in hit.Also) if (PlayerHandler.Get().GetPlayer(who) is { } next) { x += 50f; Slime(root, next, x, how); }
             x += 56f + 14f;
             root.sizeDelta = new Vector2(x, Height);
             foreach (Image whole in new[] { back, rim })

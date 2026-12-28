@@ -52,6 +52,9 @@ def slash():
 def nano_cell():
     hexa = lambda r: "M" + "L".join(f"{60+r*math.cos(math.radians(60*k+30)):.1f} {60+r*math.sin(math.radians(60*k+30)):.1f}" for k in range(6)) + "Z"
     return svg(120, 120, shape(hexa(52), GLOWD, OUT) + flat(hexa(42), GLOW) + flat(hexa(24), ICE), wobble=False)
+def beam_star():
+    """Where a beam comes out and where it hits."""
+    return svg(300, 300, shape(burst(150, 150, 138, 84, 11, 5, 4, .16), GLOWD, OUT) + flat(burst(150, 150, 118, 76, 11, 5, 4, .16), GLOW) + flat(burst(150, 150, 88, 58, 11, 5, 4, .16), ICE) + ell(150, 150, 46, 46, WHITE, 0), wobble=False)
 def reactor(): return svg(190, 180, shape("M34 172L52 112H138L156 172Z", SLATE) + shape("M22 164H168V176H22Z", STEEL, IN) + shape("M95 10A62 62 0 1 1 94.9 10Z", STEEL) + ell(95, 72, 44, 44, SLATED, IN), wobble=False)
 def reactor_core(): return svg(120, 120, lamp(60, 60, 50, OUT), wobble=False)
 def dashed(dash, w=12): return ring(400, 400, 384, w, GLOW, f'stroke-dasharray="{dash}" stroke-linecap="round"')
@@ -131,7 +134,7 @@ def hand_mortar():
     return at_wrist(b + grip(), 420)
 
 SIZES = {"suit_helmet": (224, 150), "suit_side_l": (90, 100), "suit_side_r": (90, 100), "suit_core": (130, 90), "boots": (200, 96), "fire_jet": (330, 96), "smart_missile": (130, 64), "rocket_fist": (330, 190), "nano_blade": (410, 80), "slash": (860, 860),
-    "nano_cell": (120, 120), "reactor": (190, 180), "reactor_core": (120, 120), "reactor_ring": (800, 800), "emp_ring": (800, 800), "daze_star": (70, 70), "tank_hull": (460, 230), "tank_track": (400, 92), "tank_gun": (300, 100), "tank_bit": (70, 60), "tank_shell": (130, 70),
+    "nano_cell": (120, 120), "beam_star": (300, 300), "reactor": (190, 180), "reactor_core": (120, 120), "reactor_ring": (800, 800), "emp_ring": (800, 800), "daze_star": (70, 70), "tank_hull": (460, 230), "tank_track": (400, 92), "tank_gun": (300, 100), "tank_bit": (70, 60), "tank_shell": (130, 70),
     "charge": (120, 96), "charge_light": (60, 60), "flare": (130, 60), "plane": (360, 150), "bomb": (136, 70), "bomb_up": (70, 136), "mortar_mark": (200, 200), "trip_peg": (70, 90), "crate": (200, 200), "chute": (260, 200), "plank": (100, 40),
     "found_armor": (140, 140), "found_ready": (140, 140), "found_missiles": (140, 140), "flash_can": (80, 116), "flash_glow": (400, 400), "flash_star": (400, 400), "embers": (190, 120), "fire_puff": (110, 110), "fire_puff_hot": (110, 110),
     "hand_stark": (240, 240), "hand_pod": (240, 240), "hand_wrist": (240, 240), "hand_army": (240, 240), "hand_sniper": (420, 240), "hand_shotgun": (420, 240), "hand_flamer": (420, 240), "hand_mortar": (420, 240)}

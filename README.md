@@ -111,12 +111,17 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 ## Game Improvements
 
 - **Bots:** start a local match and press **add bot** in an empty spot. Press the word on the bot to change how good it is. Bots see what you see, take a moment to react, miss sometimes, and use every ability. They can join online matches with friends too, if everyone has the same version.
-- **Mouse:** shots go through your cursor, a dotted line shows where they will go, and the crosshair is easy to see. **G** switches to a crosshair that stays with your slime, like the stick of a controller, and back.
+- **Settings in the game:** press the gear in the menus, or open the exit menu in a match. Every part can be switched while you play.
+- **Mouse:** shots go through your cursor, a dotted line shows where they will go, and the crosshair is easy to see. **G** switches to a crosshair that stays with your slime, like the stick of a controller, and back. Everyone switches it on or off for themselves, even in the same match.
+- **Controllers:** vibration for hits, landings and explosions, and on a DualSense also stiffer triggers and a light in your color. If one drops out, a local match waits, and any other one can take over.
 - **Final kill replay:** every round ends with its last hit again, in slow motion and close up. Jump skips it.
 - **Graphics:** full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
 - **Two on one computer, online:** whoever opens the lobby can have a second player right next to them, together with friends online. Press **A** on another controller, or click the free seat. Everyone needs the same version.
 - **Friends:** your own friends list inside the game. Give a friend your code once, then see who's on, and join, invite or wave. No Steam window needed.
-- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom. When only bots are left, the rest of the round plays faster.
+- **Ability sets:** save four sets next to your abilities. Hold one to save it, press it or **1** to **4** to use it.
+- **Score:** wins, kills, deaths, streak and favorite weapon in the exit menu and after every round. You can start it over, and skip maps you don't like.
+- **Connection:** online you see how good it is, and who everybody is waiting for.
+- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom. The seconds until your abilities are ready are written on them. When only bots are left, the rest of the round plays faster.
 
 It changes nothing about the rules of a match, so everyone can set it up the way they like. Press **Tune** next to it in the launcher to switch any part off.
 

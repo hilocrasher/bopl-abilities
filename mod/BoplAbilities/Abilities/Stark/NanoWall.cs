@@ -33,7 +33,8 @@ namespace BoplAbilities.Abilities.Stark
     {
         private static readonly List<BoplBody> Things = new List<BoplBody>();
         private static readonly Fix Slowest = (Fix)24L, Thick = (Fix)0.8, Grow = (Fix)0.12;
-        private const int Cells = 7;
+        /// <summary>Honeycomb: seven in front, six behind them in the gaps.</summary>
+        private const int Front = 7, Cells = 13;
 
         private Anchor anchor;
         private bool anchored;
@@ -48,7 +49,7 @@ namespace BoplAbilities.Abilities.Stark
         {
             foreach (Wall old in Every<Wall>()) if (old.owner == owner) old.Crumble();
             var cells = new (string, int)[Cells];
-            for (int i = 0; i < Cells; i++) cells[i] = ("nano_cell", 5 + i % 2);
+            for (int i = 0; i < Cells; i++) cells[i] = ("nano_cell", i < Front ? 7 : 6);
             Wall wall = Put<Wall>(at, owner, scale, cells);
             wall.way = way;
             wall.button = button;
@@ -166,12 +167,17 @@ namespace BoplAbilities.Abilities.Stark
             float seen = left < 0.8f && !Flying ? 0.6f + 0.4f * Mathf.Sin(Time.time * 30f) : 1f;
             for (int i = 0; i < looks.Length; i++)
             {
-                float t = i / (Cells - 1f) * 2f - 1f;
-                // Bent a little, like a shield, with the ends towards its owner.
-                looks[i].transform.position = Spot + across * (t * half * 0.92f) - front * (t * t * 0.55f - bump * 0.22f * Mathf.Cos(t * 1.5f)) * Size;
-                looks[i].transform.rotation = Quaternion.Euler(0f, 0f, angle + t * 14f);
-                looks[i].transform.localScale = Vector3.one * (Size * Mathf.Clamp01((Age - 0.012f * Mathf.Abs(i - 3)) / 0.1f) * (1f + 0.12f * bump) * (float)Tuning.NanoWall.Height / 3.1f);
-                looks[i].color = Seen(seen);
+                bool behind = i >= Front;
+                float t = behind ? (i - Front + 0.5f) / (Front - 1f) * 2f - 1f : i / (Front - 1f) * 2f - 1f, cell = half * 0.92f / (Front - 1f) * 2f;
+                // Bent a little, like a shield, with the ends towards its owner. The cells lie edge to edge.
+                looks[i].transform.position = Spot + across * (t * half * 0.92f) - front * ((t * t * 0.55f - bump * 0.22f * Mathf.Cos(t * 1.5f)) * Size + (behind ? cell * 0.866f : 0f));
+                looks[i].transform.rotation = Quaternion.Euler(0f, 0f, angle + 30f + t * 10f);
+                looks[i].transform.localScale = Vector3.one * (cell / 0.93f * Mathf.Clamp01((Age - 0.014f * Mathf.Abs(t) * 6f - (behind ? 0.05f : 0f)) / 0.1f) * (1f + 0.1f * bump));
+                // A shine that keeps running up the wall, brighter for a moment when something hits it.
+                float shine = Mathf.Clamp01(Mathf.Sin(Time.time * 5f - t * 3f) * 1.6f - 0.6f) + bump;
+                Color tint = Seen(seen);
+                float dim = Mathf.Lerp(behind ? 0.66f : 0.84f, 1f, shine);
+                looks[i].color = new Color(tint.r * dim, tint.g * Mathf.Lerp(dim, 1f, 0.35f), tint.b * Mathf.Lerp(dim, 1f, 0.6f), tint.a);
             }
         }
     }

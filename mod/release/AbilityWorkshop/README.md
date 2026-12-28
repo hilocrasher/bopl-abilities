@@ -3,7 +3,8 @@
 Win coins, buy parts, and build your own abilities.
 
 - **Coins:** Every round pays 3 coins if you win and 2 if you don't.
-- **Workshop:** On the score screen, press **open the workshop** (or Tab, or Y on a controller). Pick one of your three abilities at the top and put up to two parts on it. Point at a part to see it in action first. The other two tabs swap abilities and keep saved builds. You can also give yours a name and a color.
+- **Workshop:** On the score screen, press **open the workshop** (or Tab, or the top button on a controller). Pick one of your three abilities at the top and put up to two parts on it. Point at a part to see it in action first. The other two tabs swap abilities and keep saved builds. You can also give yours a name and a color.
+- **Quick ways:** Sort the parts by kind, price, or what you own. The shoulder buttons go to your next ability, the triggers to the next page, and the top button is done. With both places taken, a new part swaps places with the older one.
 - **Parts:** A part you own works on every ability it fits. Each one has a downside.
 
 | Shelf | Part | Price | What it does | Downside |

@@ -97,7 +97,7 @@ namespace BoplAbilities.Abilities.Stark
         private CustomAbility? shooter;
         private string from = "";
         private Fix lasts, width, range, around;
-        private LineRenderer line = null!;
+        private ThickBeam look = null!;
         private float shown;
 
         internal Vec2 Way { get; private set; }
@@ -128,8 +128,7 @@ namespace BoplAbilities.Abilities.Stark
         protected override void Awake()
         {
             base.Awake();
-            line = LightningView.Line(gameObject, "Beam", Like, AnimationCurve.Linear(0f, 0.75f, 0.12f, 1f), 7);
-            line.numCapVertices = 8;
+            look = new ThickBeam(gameObject, Like, 7);
         }
 
         protected override void Tick(Fix dt)
@@ -161,10 +160,7 @@ namespace BoplAbilities.Abilities.Stark
             shown += Time.deltaTime;
             Vector2 at = shooter != null ? (Vector2)shooter.transform.position : Spot, way = (Vector2)Way;
             float left = Mathf.Clamp01((float)(lasts - age) / 0.12f), grow = Mathf.Clamp01(shown / 0.07f);
-            line.SetPosition(0, at + way * 0.9f * Size);
-            line.SetPosition(1, at + way * Length);
-            line.widthMultiplier = (float)width * 2.5f * Size * Mathf.Min(left, grow) * (1f + 0.07f * Mathf.Sin(Time.time * 70f));
-            line.sharedMaterial = GameTime.IsTimeStopped() ? BeamView.Grey : BeamView.Light;
+            look.Show(at + way * 0.9f * Size, at + way * Length, (float)width * 2.5f * Size, Size, Mathf.Min(left, grow), GameTime.IsTimeStopped());
             if (GameTime.IsTimeStopped() || Random.value > 0.5f) return;
             Puffs.Begin("Beam spark", 0.28f).Add(Artwork.Dot, at + way * Length, (Random.insideUnitCircle - way * 0.6f) * 13f, new Color32(0xBF, 0xFA, 0xFF, 255), Random.Range(0.3f, 0.75f) * Size * Mathf.Sqrt((float)width + 0.3f), 0f, Like, 8);
         }

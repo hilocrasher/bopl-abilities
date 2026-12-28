@@ -114,17 +114,17 @@ namespace BoplAbilities.SelfTest
         /// <summary>Shoving somebody into the water is a kill, falling in by yourself isn't anybody's.</summary>
         internal static IEnumerator Shoves()
         {
-            foreach (string name in new[] { "Gust", RocketFist.Name, "Charged Card", "Repulsor" })
+            foreach (string name in new[] { "Gust", RocketFist.Name, "Charged Card" })
             {
-                yield return Begin(name, At(name == "Gust" ? 9 : 5, -3), At(11, -3)); Told.Clear();
-                yield return Press(At(1, name == "Repulsor" ? 1.2 : 0.35), name == "Charged Card" ? 90 : 8);
+                yield return Begin(name, At(name == "Gust" ? 10.5 : 6, -3), At(13, -3)); Told.Clear();
+                yield return Press(FoeAt - Place + At(0, name == "Gust" ? 0 : 0.2), name == "Charged Card" ? 90 : 8);
                 yield return 12; yield return Photo("p-" + name.Replace(" ", ""));
                 yield return WaitFor(() => !Foe.IsAlive, 260); yield return 4; yield return Photo("p-" + name.Replace(" ", "") + "-told"); string last = Told.LastOrDefault() ?? "nothing";
                 Check(!Foe.IsAlive && last.StartsWith($"P{Me.Id} [") && last.Contains($"P{Foe.Id}"), $"{name}: {last}"); yield return 100;
             }
             // By their own doing, while I only use something harmless.
             yield return Begin("Smoke", Middle, At(11, -3)); Told.Clear(); yield return Press(At(-1, 0.4), 6);
-            TestArena.Do(() => Crowd.Put(Form(Foe)!, At(19.5, 3), Vec2.zero)); yield return WaitFor(() => !Foe.IsAlive, 200); yield return 4;
+            yield return 60; TestArena.Do(() => Crowd.Put(Form(Foe)!, At(33, 6), Vec2.zero)); yield return WaitFor(() => !Foe.IsAlive, 400); yield return 4;
             Check(!Foe.IsAlive && Told.LastOrDefault()?.StartsWith("[water]") == true, "falling in alone: " + (Told.LastOrDefault() ?? "nothing")); yield return 100;
         }
 

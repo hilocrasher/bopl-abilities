@@ -118,9 +118,11 @@ namespace GameImprovements.Extras
             if (!slime.TryGetComponent(out PlayerBody body)) return;
             int me = slime.playerNumber;
             Vector2 push = Eyes.V(body.externalVelocity);
-            bool same = pushed.TryGetValue(me, out var before) && Time.time - before.at < 0.12f; // coming out of an ability isn't a shove
-            pushed[me] = (push, Time.time);
-            if (!same || (push - before.push).magnitude < Hard || push.magnitude < before.push.magnitude + Hard * 0.5f) return;
+            // Gust pushes a little in every step, so it's compared with what was usual a moment ago. Coming out of an ability isn't a shove.
+            bool same = pushed.TryGetValue(me, out var before) && Time.time - before.at < 0.12f;
+            bool hard = same && (push - before.push).magnitude > Hard && push.magnitude > before.push.magnitude + Hard * 0.5f;
+            pushed[me] = (same && !hard ? Vector2.Lerp(push, before.push, Mathf.Exp(-5f * (Time.time - before.at))) : push, Time.time);
+            if (!hard) return;
             float mine = busy.TryGetValue(me, out var own) ? own.at : -99f;
             var others = busy.Where(b => b.Key != me && Time.time - b.Value.at < 1.3f && b.Value.at >= mine).ToList();
             if (others.Count == 1) shoved[me] = (others[0].Key, others[0].Value.name, Time.time); // with two it could have been either

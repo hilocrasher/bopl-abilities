@@ -50,8 +50,26 @@ namespace GameImprovements.Core
         private static ConfigEntry<float> theStickSpeed = null!, theGlow = null!, theColors = null!;
         private static ConfigEntry<Key> theStyleKey = null!;
 
+        private static bool unsaved;
+        private static float saveAt;
+
+        /// <summary>The launcher may be reading or writing the same file just then, so it's saved a moment later instead.</summary>
+        internal static void SaveSoon(ConfigFile file)
+        {
+            file.SaveOnConfigSet = false;
+            void Save()
+            {
+                if (!unsaved) return;
+                try { file.Save(); unsaved = false; }
+                catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException) { saveAt = UnityEngine.Time.unscaledTime + 0.5f; }
+            }
+            Stage.Every("save settings", () => { if (unsaved && UnityEngine.Time.unscaledTime > saveAt) Save(); });
+            UnityEngine.Application.quitting += Save;
+        }
+
         internal static void Load(ConfigFile file)
         {
+            file.SettingChanged += (_, _) => unsaved = true;
             file.SettingChanged += (_, e) => Changed?.Invoke(e.ChangedSetting.Definition.Section, e.ChangedSetting.Definition.Key);
             theBots = file.Bind("Bots", "Enabled", true, "Lets you add bots on the character select screen, also in a lobby with friends who have this mod too.");
 
@@ -92,6 +110,7 @@ namespace GameImprovements.Core
             theGlow = file.Bind(g, "Glow", 1f, new ConfigDescription("How strongly explosions, beams, lightning and portals shine. 0 turns it off.", new AcceptableValueRange<float>(0f, 2f)));
             theColors = file.Bind(g, "Colors", 1f, new ConfigDescription("How much richer the colors are. 0 is the normal game.", new AcceptableValueRange<float>(0f, 3f)));
             theDepth = file.Bind(g, "Depth", true, "Soft shadows behind the platforms, sunlight and slightly darker corners.");
+            SaveSoon(file);
         }
 
         /// <summary>The same switches for the page in the game, with fewer words.</summary>

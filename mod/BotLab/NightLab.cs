@@ -69,8 +69,8 @@ namespace GameImprovements.BotLab
             yield return Do(GamepadButton.Start); yield return For(0.2f); yield return Shoot("exit");
             yield return Do(GamepadButton.North); yield return For(0.2f);
             Check(SettingsPage.IsOpen, "in a match: options, then triangle opens the settings"); yield return Shoot("exit-page");
-            yield return Do(GamepadButton.RightShoulder);
-            bool aim = Options.Mouse; yield return Do(GamepadButton.South); 
+            yield return Do(GamepadButton.RightShoulder); yield return For(0.2f);
+            bool aim = Options.Mouse; yield return Do(GamepadButton.South); yield return For(0.1f);
             Check(Options.Mouse != aim, "cross switches better aiming off in the match");
             yield return Do(GamepadButton.South); yield return Do(GamepadButton.East); yield return For(0.2f);
             Check(!SettingsPage.IsOpen && me.ignoreAllInputs, "circle goes back to the exit menu only");

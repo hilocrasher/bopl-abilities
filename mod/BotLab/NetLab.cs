@@ -79,6 +79,7 @@ namespace GameImprovements.BotLab
         private static readonly bool[] thumbs = new bool[5];
         private static Vector2 lean;
         private static float letGoAt;
+        private static bool closing;
 
         /// <summary>What the made-up controller does in a round: walk, jump and use everything.</summary>
         private static void Thumbs()
@@ -198,6 +199,15 @@ namespace GameImprovements.BotLab
         private bool Between(CharacterStatsList list, float now)
         {
             if (!(Couch.Player is { } person)) return true;
+            if (pad != null && person.HasAbilitySelectOpenend && BotLab.Order("byhand", "") == "")
+            {
+                // The stick was up when the score came, which opens the list. Whoever holds the controller closes it again.
+                closing = !closing;
+                InputSystem.QueueStateEvent(pad, closing ? new GamepadState(GamepadButton.South) : new GamepadState());
+                if (closing) BotLab.Say("COUCH closes the list");
+                pressAt = now + 0.2f;
+                return false;
+            }
             if (couchStep == 0)
             {
                 couchStep = 1;
@@ -604,7 +614,7 @@ namespace GameImprovements.BotLab
             }
             if (!Host && BotLab.Order("byhand", "") != "" && now - sceneSince < 8f) return; // gives the second person time for their list
             if (!ByHand(list, now)) return;
-            Between(list, now);
+            if (!Between(list, now)) return;
             AbilityWorkshop.Screens.Pages.Tell(Doing.Ready);
             NamedSpriteList all = SteamManager.instance.abilityIcons;
             SteamManager.instance.BroadcastAbilityChoiceUpdate(all.IndexOf(me.Abilities[0].name), all.IndexOf(me.Abilities[1].name), all.IndexOf(me.Abilities[2].name));

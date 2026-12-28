@@ -179,4 +179,4 @@ No other mod is needed to run ours.
 
 ## 9. Playing on a Mac
 
-- The keyboard could go dead in three ways, all repaired by the mod (`Core/MacFocus.cs`): macOS leaves the keys with another app, Wine has no front window although macOS has the game in front, or Unity ignores that its window is active again after you come back from another app.
+- The keyboard could go dead in three ways, all repaired by whichever of the three mods is on (`mod/Shared/MacFocus.cs`): macOS leaves the keys with another app, Wine has no front window although macOS has the game in front, or Unity ignores that its window is active again after you come back from another app.

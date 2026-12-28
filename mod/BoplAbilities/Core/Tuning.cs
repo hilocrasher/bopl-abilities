@@ -13,7 +13,6 @@ namespace BoplAbilities.Core
     internal static partial class Tuning
     {
         internal static bool ArenaEnabled { get; private set; }
-        internal static bool MacFocusEnabled { get; private set; }
         internal static Key SnapKey { get; private set; }
 
         internal static class Repulsor
@@ -151,8 +150,8 @@ namespace BoplAbilities.Core
             foreach (string name in AbilityRegistry.Switches)
                 if (!file.Bind("Abilities", name.Replace("'", ""), true, "Set to false to take this out of the game.").Value) TurnedOff.Add(name);
 
-            MacFocusEnabled = file.Bind("Mac", "Take the keyboard at start-up", true,
-                "Mac only: keeps the keyboard working when the game opens and when you come back from another app.").Value;
+            file.Bind("Mac", "Take the keyboard at start-up", true,
+                "Mac only: keeps the keyboard working when the game opens and when you come back from another app."); // read by MacFocus
             ArenaEnabled = file.Bind("Test arena", "Enabled", false,
                 "Testing tools for local matches. Never active online.").Value;
 

@@ -21,7 +21,7 @@ namespace AbilityWorkshop
     {
         public const string Id = "abilityworkshop";
         public const string Name = "AbilityWorkshop";
-        public const string Version = "0.5.1";
+        public const string Version = "0.5.2";
 
         internal static ManualLogSource Log = null!;
         private static readonly HashSet<string> said = new HashSet<string>();
@@ -30,6 +30,7 @@ namespace AbilityWorkshop
         {
             Log = Logger;
             Options.Load(Config);
+            BoplShared.MacFocus.Install(Id, Logger);
             var harmony = new Harmony(Id);
             harmony.PatchAll(typeof(FriendsOnly));
             if (!Options.Enabled) { Logger.LogInfo($"{Name} {Version} is switched off"); return; }

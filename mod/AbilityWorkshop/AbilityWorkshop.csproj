@@ -7,7 +7,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>AbilityWorkshop</AssemblyName>
     <RootNamespace>AbilityWorkshop</RootNamespace>
-    <Version>0.5.1</Version>
+    <Version>0.5.2</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <DebugType>none</DebugType>
@@ -51,6 +51,7 @@
     <EmbeddedResource Include="Art/*.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Art/films.bin" LogicalName="films.bin" Condition="Exists('Art/films.bin')" />
     <Compile Include="../Shared/OneStart.cs" Link="Online/OneStart.cs" />
+    <Compile Include="../Shared/MacFocus.cs" Link="Core/MacFocus.cs" />
     <Compile Include="../Shared/BotId.cs" Link="Online/BotId.cs" />
     <InternalsVisibleTo Include="AbilityWorkshop.PartLab" />
     <InternalsVisibleTo Include="GameImprovements.BotLab" />

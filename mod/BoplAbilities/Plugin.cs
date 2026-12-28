@@ -60,15 +60,9 @@ namespace BoplAbilities
             harmony.PatchAll(typeof(SyncCheck.Check));
             ModMatch.Install();
             if (Tuning.ArenaEnabled) TestArena.Install(harmony);
-            if (Tuning.MacFocusEnabled) SceneManager.sceneLoaded += WindowIsUp;
+            BoplShared.MacFocus.Install(Id, Logger);
 
             Logger.LogInfo($"{Name} {Version} loaded (Unity {Application.unityVersion}, test arena {(Tuning.ArenaEnabled ? "on" : "off")})");
-        }
-
-        private static void WindowIsUp(Scene scene, LoadSceneMode mode)
-        {
-            SceneManager.sceneLoaded -= WindowIsUp;
-            MacFocus.Install();
         }
     }
 }

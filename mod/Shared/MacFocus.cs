@@ -2,11 +2,15 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using BepInEx;
+using BepInEx.Bootstrap;
+using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
-namespace BoplAbilities.Core
+namespace BoplShared
 {
     /// <summary>
     /// On a Mac, a game that Steam opens inside Wine shows its window but macOS keeps sending the keyboard to Steam.
@@ -15,6 +19,7 @@ namespace BoplAbilities.Core
     /// macOS has the game in front from the very start but inside Wine no window counts as the front one, so Wine drops every key;
     /// and after coming back from another app Unity ignores that its window is active again, so Unity drops every key.
     /// Does nothing on Windows and Linux.
+    /// Every mod brings it along, because any of them can be the only one switched on. Only one of them does the work.
     /// </summary>
     internal static class MacFocus
     {
@@ -112,7 +117,7 @@ namespace BoplAbilities.Core
                 next = now + Every;
                 bool nowLost = own != IntPtr.Zero && GetActiveWindow() == own && GetForegroundWindow() != own;
                 // Twice in a row, because switching between apps passes through this for a moment.
-                if (nowLost && lost) Plugin.Log.LogInfo($"Mac: the keys were getting lost, gave them to the game ({SetForegroundWindow(own)})");
+                if (nowLost && lost) log.LogInfo($"Mac: the keys were getting lost, gave them to the game ({SetForegroundWindow(own)})");
                 lost = nowLost;
             }
 
@@ -140,13 +145,44 @@ namespace BoplAbilities.Core
             }
         }
 
-        internal static void Install()
+        private static ManualLogSource log = null!;
+        private static string mine = "";
+
+        /// <summary>Call this while the mod loads. It waits for the first screen, because by then the window is up and every mod is known.</summary>
+        internal static void Install(string mod, ManualLogSource says)
         {
-            if (!OnMac()) return;
-            var watch = new GameObject("BoplAbilities Mac keyboard") { hideFlags = HideFlags.HideAndDontSave };
+            mine = mod;
+            log = says;
+            SceneManager.sceneLoaded += WindowIsUp;
+        }
+
+        private static void WindowIsUp(Scene scene, LoadSceneMode mode)
+        {
+            SceneManager.sceneLoaded -= WindowIsUp;
+            if (!MyJob() || !Wanted() || !OnMac()) return;
+            var watch = new GameObject("Bopl Mac keyboard") { hideFlags = HideFlags.HideAndDontSave };
             UnityEngine.Object.DontDestroyOnLoad(watch);
             watch.AddComponent<Watch>();
             TakeKeyboard();
+        }
+
+        /// <summary>The first of these that is on and can do it. Two at once would both take over the window.</summary>
+        private static bool MyJob()
+        {
+            foreach (var (mod, since) in new[] { ("boplabilities", "0.5.1"), ("gameimprovements", "0.3.2"), ("abilityworkshop", "0.5.2") })
+                if (Chainloader.PluginInfos.TryGetValue(mod, out PluginInfo there) && there.Metadata.Version >= new Version(since)) return mod == mine;
+            return false;
+        }
+
+        /// <summary>One switch for all of them. It stays where it always was, in the settings of BoplAbilities, also while that mod is off.</summary>
+        private static bool Wanted()
+        {
+            try
+            {
+                string file = Path.Combine(Paths.ConfigPath, "boplabilities.cfg");
+                return !File.Exists(file) || !Array.Exists(File.ReadAllLines(file), line => line.Replace(" ", "").Equals("Takethekeyboardatstart-up=false", StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception) { return true; }
         }
 
         private static void TakeKeyboard()
@@ -157,9 +193,9 @@ namespace BoplAbilities.Core
                 if (!File.Exists(Osascript)) return;
                 string oneLine = string.Join(" ", Script.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
                 Process.Start(new ProcessStartInfo(Osascript, $"-l JavaScript -e \"{oneLine}\"") { UseShellExecute = false, CreateNoWindow = true });
-                Plugin.Log.LogInfo("Mac: asked for the keyboard");
+                log.LogInfo("Mac: asked for the keyboard");
             }
-            catch (Exception e) { Plugin.Log.LogWarning("Mac: couldn't bring the game to the front, use Cmd+Tab if the keyboard doesn't respond. " + e.Message); }
+            catch (Exception e) { log.LogWarning("Mac: couldn't bring the game to the front, use Cmd+Tab if the keyboard doesn't respond. " + e.Message); }
         }
     }
 }

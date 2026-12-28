@@ -7,7 +7,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>GameImprovements</AssemblyName>
     <RootNamespace>GameImprovements</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <DebugType>none</DebugType>
@@ -48,6 +48,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/OneStart.cs" Link="Online/OneStart.cs" />
+    <Compile Include="../Shared/MacFocus.cs" Link="Core/MacFocus.cs" />
     <Compile Include="../Shared/BotId.cs" Link="Online/BotId.cs" />
     <InternalsVisibleTo Include="GameImprovements.BotLab" />
     <InternalsVisibleTo Include="GameImprovements.FriendCheck" />

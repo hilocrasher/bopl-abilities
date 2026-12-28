@@ -49,6 +49,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/MacFocus.cs" Link="Core/MacFocus.cs" />
     <InternalsVisibleTo Include="BoplAbilities.SelfTest" />
   </ItemGroup>
 

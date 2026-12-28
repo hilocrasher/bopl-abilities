@@ -1,5 +1,8 @@
 /** What an update brings, in the words of somebody who plays. Newest first. */
 export const NEWS: { version: string; items: [title: string, more: string][] }[] = [
+  { version: "0.11.2", items: [
+    ["Keyboard on a Mac", "It works with any of the mods on. Before, it needed BoplAbilities."],
+  ] },
   { version: "0.11.1", items: [
     ["Friends page fixed", "It connects again while BoplAbilities is on."],
     ["Switch sets between rounds", "When you're out or lost, press 1 to 4, or L1 and R1 on a controller."],

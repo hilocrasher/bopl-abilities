@@ -22,7 +22,7 @@ namespace GameImprovements
     {
         public const string Id = "gameimprovements";
         public const string Name = "GameImprovements";
-        public const string Version = "0.3.1";
+        public const string Version = "0.3.2";
 
         internal static ManualLogSource Log = null!;
         private static readonly HashSet<string> said = new HashSet<string>();
@@ -31,6 +31,7 @@ namespace GameImprovements
         {
             Log = Logger;
             Options.Load(Config);
+            BoplShared.MacFocus.Install(Id, Logger);
             var harmony = new Harmony(Id);
             harmony.PatchAll(typeof(FriendsOnly));
             BoplShared.OneStart.Install(harmony);

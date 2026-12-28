@@ -76,7 +76,7 @@ namespace GameImprovements.Extras
         [HarmonyPatch(typeof(ExitGameMenu), "Open")]
         private static class MenuOpened { private static void Postfix(ExitGameMenu __instance) => menu = __instance; }
 
-        private static bool ExitMenu => menu != null && menu.canvas != null && menu.canvas.activeInHierarchy;
+        internal static bool ExitMenu => menu != null && menu.canvas != null && menu.canvas.activeInHierarchy;
         private static bool Allowed => Invites.InMenus || ExitMenu;
 
         internal static void Open()

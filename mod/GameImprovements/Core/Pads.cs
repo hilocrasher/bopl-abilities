@@ -53,6 +53,9 @@ namespace GameImprovements.Core
         }
 
         internal static bool IsStandIn(InputDevice pad) => Array.IndexOf(standIns, pad) >= 0;
+        /// <summary>A stand-in that stays although the controller behind it went away.</summary>
+        internal static bool Silent(Gamepad pad) => Slot(pad) is var slot && slot >= 0 && silent[slot];
+        private static readonly bool[] silent = new bool[Slots];
         internal static int Slot(Gamepad pad) => Array.IndexOf(standIns, pad);
 
         private static void Tick()
@@ -78,9 +81,10 @@ namespace GameImprovements.Core
             if (now < lookAt[slot]) return;
             Hands? said = Read(slot);
             Gamepad? mine = standIns[slot];
+            silent[slot] = said == null;
             if (said is not { } hands)
             {
-                lookAt[slot] = now + LookAgain;
+                lookAt[slot] = now + (mine == null ? LookAgain : 0.1f);
                 missed[slot] = 0f;
                 // During a match it stays, so the player still has a controller when it comes back.
                 if (mine == null) return;

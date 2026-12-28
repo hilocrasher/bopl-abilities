@@ -53,6 +53,7 @@ namespace GameImprovements.BotLab
 
         private void Start()
         {
+            if (BotLab.Order("nightnet", "") != "") gameObject.AddComponent<NightNet>().Host = Host;
             wanted = int.Parse(BotLab.Order("rounds", "20")); speed = float.Parse(BotLab.Order("speed", "3")); limit = float.Parse(BotLab.Order("limit", "100"));
             Random.InitState(Environment.TickCount * (Host ? 3 : 7));
             second = Host ? BotLab.Order("couch", "") : "";

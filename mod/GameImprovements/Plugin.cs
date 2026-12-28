@@ -48,6 +48,12 @@ namespace GameImprovements
             Feed.Install(harmony);
             FinalKill.Install(harmony);
             Hurry.Install();
+            Maps.Install(harmony);
+            Cooldowns.Install();
+            Board.Install(harmony);
+            Sets.Install(harmony);
+            Signal.Install();
+            LostPad.Install();
             Picture.Install(harmony);
             Pointer.Install(harmony);
             Guide.Install();

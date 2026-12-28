@@ -31,6 +31,12 @@ namespace GameImprovements.Core
         internal static bool Sharp => theSharp.Value;
         internal static bool Smooth => theSmooth.Value;
         internal static bool Depth => theDepth.Value;
+        internal static bool Cooldowns => theCooldowns.Value;
+        internal static bool Stats => theStats.Value;
+        internal static bool Sets => theSets.Value;
+        internal static bool Signal => theSignal.Value;
+        internal static ConfigEntry<string> Maps { get; private set; } = null!;
+        internal static bool Lost => theLost.Value;
         internal static float Haptics => theHaptics.Value;
         internal static bool Triggers => theTriggers.Value;
         internal static bool Lights => theLights.Value;
@@ -38,7 +44,8 @@ namespace GameImprovements.Core
         internal static float Colors => theColors.Value;
 
         private static ConfigEntry<bool> theBots = null!, theMouse = null!, theGuide = null!, theThrough = null!, theCrosshair = null!, theKeepIn = null!, theCorners = null!, theRemember = null!, theFeed = null!, theHurry = null!, theAgain = null!, theInvites = null!, theGraphics = null!, theSharp = null!, theSmooth = null!, theDepth = null!;
-        private static ConfigEntry<bool> theTriggers = null!, theLights = null!;
+        private static ConfigEntry<bool> theCooldowns = null!, theStats = null!, theSets = null!, theSignal = null!;
+        private static ConfigEntry<bool> theLost = null!, theTriggers = null!, theLights = null!;
         private static ConfigEntry<float> theHaptics = null!;
         private static ConfigEntry<float> theStickSpeed = null!, theGlow = null!, theColors = null!;
         private static ConfigEntry<Key> theStyleKey = null!;
@@ -65,11 +72,17 @@ namespace GameImprovements.Core
             theHurry = file.Bind(e, "FastForward", true, "When only bots are left in a round, the rest of it plays three times as fast.");
             theAgain = file.Bind(e, "FinalKillReplay", true, "Shows the last hit of every round again, in slow motion and close up. Jump skips it.");
 
+            theCooldowns = file.Bind(e, "Cooldowns", true, "The seconds until your abilities are back, on their small pictures above your slime.");
+            theStats = file.Bind(e, "MatchStats", true, "Wins, kills, streaks and favorite weapons after every round. Always there in the exit menu.");
+            theSets = file.Bind(e, "SavedSets", true, "Four places for your favorite abilities on the character select screen.");
+            theSignal = file.Bind(e, "Connection", true, "How good the connection to every friend is, during an online match.");
+            Maps = file.Bind(e, "SkippedMaps", "", "The numbers of maps you don't want to see. Only counts for whoever owns the lobby.");
             theInvites = file.Bind(e, "InvitesInGame", true, "Invite friends and join them inside the game, without Steam's own window.");
 
             const string c = "Controller";
             theHaptics = file.Bind(c, "Vibration", 1f, new ConfigDescription("How strongly a controller lets you feel the match. 0 is the game's own simple rumble.", new AcceptableValueRange<float>(0f, 2f)));
             theTriggers = file.Bind(c, "Triggers", true, "The triggers of a DualSense push back while an ability is ready. Mac only.");
+            theLost = file.Bind(c, "WaitForLost", true, "When a controller drops out, a match on this computer waits for it. Any other controller can take over.");
             theLights = file.Bind(c, "Light", true, "The light of a PlayStation controller glows in your slime's color.");
 
             const string g = "Graphics";
@@ -91,6 +104,15 @@ namespace GameImprovements.Core
             SettingsPage.Add("match", Of("kill feed", theFeed, "who got whom, and with what"));
             SettingsPage.Add("match", Of("last hit replay", theAgain, "the end of every round again, jump skips it"));
             SettingsPage.Add("match", Of("fast forward", theHurry, "when only bots are left"));
+            SettingsPage.Add("match", Of("cooldown seconds", theCooldowns, "on the small pictures above your slime"));
+            SettingsPage.Add("match", Of("stats after a round", theStats, "they are always in the exit menu"));
+            SettingsPage.Add("match", Of("saved sets", theSets, "four places for your favorite abilities"));
+
+            SettingsPage.Add("game", Of("connection", theSignal, "bars for every friend during an online match"));
+            SettingsPage.Add("game", SettingsPage.Switch("play this map", () => !Extras.Maps.SkipsThis, v => Extras.Maps.Skip(!v), "off: it never comes again while you own the lobby", () => Extras.Maps.Chooses));
+            SettingsPage.Add("game", new SettingsPage.Item { Name = "skipped maps", About = "bring them all back", Value = () => Extras.Maps.Skipped.Count == 0 ? "none" : Extras.Maps.Skipped.Count + " back",
+                On = () => Extras.Maps.Skipped.Count > 0, Step = _ => Maps.Value = "" });
+            SettingsPage.Add("game", new SettingsPage.Item { Name = "score", About = "everybody back to 0, same abilities", Value = () => "to 0", Step = _ => Extras.Board.StartOver(), Here = () => Extras.Maps.Chooses });
 
             SettingsPage.Add("mouse", Of("better aiming", theMouse, "off is the normal game. only for you, friends pick their own"));
             SettingsPage.Add("mouse", Of("aim guide", theGuide, "shows where your shot will go"));
@@ -101,10 +123,11 @@ namespace GameImprovements.Core
             SettingsPage.Add("mouse", Much("stick speed", theStickSpeed, 3f, "only when aiming like a stick"));
             SettingsPage.Add("mouse", Of("walk around corners", theCorners, "hold one key to walk all the way around"));
 
-            SettingsPage.Add("controller", Much("vibration", theHaptics, 2f, "feel hits, landings and abilities that are ready. off is the normal game"));
-            if (Wine.Here) SettingsPage.Add("controller", Of("trigger feel", theTriggers, "a dualsense pushes back while an ability is ready"));
-            SettingsPage.Add("controller", Of("light", theLights, "playstation controllers glow in your slime's color"));
-            SettingsPage.Add("controller", new SettingsPage.Item { Name = "try it", About = "every controller shakes for a moment", Value = () => "shake", Step = _ => Feel.Sample() });
+            SettingsPage.Add("pads", Much("vibration", theHaptics, 2f, "feel hits, landings and abilities that are ready. off is the normal game"));
+            if (Wine.Here) SettingsPage.Add("pads", Of("trigger feel", theTriggers, "a dualsense pushes back while an ability is ready"));
+            SettingsPage.Add("pads", Of("light", theLights, "playstation controllers glow in your slime's color"));
+            SettingsPage.Add("pads", Of("wait for lost ones", theLost, "a match on this computer stops until the controller is back"));
+            SettingsPage.Add("pads", new SettingsPage.Item { Name = "try it", About = "every controller shakes for a moment", Value = () => "shake", Step = _ => Feel.Sample() });
 
             SettingsPage.Add("looks", Of("better graphics", theGraphics, "everything below, only on your screen"));
             SettingsPage.Add("looks", Of("sharp pictures", theSharp, "also for platforms that were made bigger"));

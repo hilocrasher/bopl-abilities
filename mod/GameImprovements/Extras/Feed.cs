@@ -245,6 +245,7 @@ namespace GameImprovements.Extras
             Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(fall != Fall.No ? fall.ToString().ToLowerInvariant() : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {thing})");
 
             Last = new Out { Victim = victim.Id, Killer = killer == null ? 0 : killer.Id, Fall = fall, At = when, Cause = cause, Tool = weapon?.sprite };
+            Board.Heard(Last, weapon?.name);
             if (!Options.Feed) return;
             if (home == null) Build();
             var line = new Line { Born = Time.unscaledTime, Root = Pill(home!, Last) };
@@ -280,6 +281,8 @@ namespace GameImprovements.Extras
             }
             return root;
         }
+
+        internal static void Face(RectTransform parent, Player player) { if (home == null) Build(); Slime(parent, player, 0f, null); }
 
         private static Color Tint(Player player) => player.Color != null && player.Color.HasProperty("_ShadowColor") ? player.Color.GetColor("_ShadowColor") : Color.white;
 

@@ -30,7 +30,7 @@ namespace GameImprovements.Extras
             bool now = Options.Hurry && outSince >= 0f && Time.unscaledTime - outSince > Wait; // somebody who comes back gets their moment
             if (now == On) return;
             On = now;
-            Time.timeScale = now ? Speed : 1f;
+            if (!LostPad.Waiting) Time.timeScale = now ? Speed : 1f;
             if (!now) return;
             Times++;
             Note.Show("fast forward");

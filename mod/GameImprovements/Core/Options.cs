@@ -31,10 +31,15 @@ namespace GameImprovements.Core
         internal static bool Sharp => theSharp.Value;
         internal static bool Smooth => theSmooth.Value;
         internal static bool Depth => theDepth.Value;
+        internal static float Haptics => theHaptics.Value;
+        internal static bool Triggers => theTriggers.Value;
+        internal static bool Lights => theLights.Value;
         internal static float Glow => theGlow.Value;
         internal static float Colors => theColors.Value;
 
         private static ConfigEntry<bool> theBots = null!, theMouse = null!, theGuide = null!, theThrough = null!, theCrosshair = null!, theKeepIn = null!, theCorners = null!, theRemember = null!, theFeed = null!, theHurry = null!, theAgain = null!, theInvites = null!, theGraphics = null!, theSharp = null!, theSmooth = null!, theDepth = null!;
+        private static ConfigEntry<bool> theTriggers = null!, theLights = null!;
+        private static ConfigEntry<float> theHaptics = null!;
         private static ConfigEntry<float> theStickSpeed = null!, theGlow = null!, theColors = null!;
         private static ConfigEntry<Key> theStyleKey = null!;
 
@@ -61,6 +66,11 @@ namespace GameImprovements.Core
             theAgain = file.Bind(e, "FinalKillReplay", true, "Shows the last hit of every round again, in slow motion and close up. Jump skips it.");
 
             theInvites = file.Bind(e, "InvitesInGame", true, "Invite friends and join them inside the game, without Steam's own window.");
+
+            const string c = "Controller";
+            theHaptics = file.Bind(c, "Vibration", 1f, new ConfigDescription("How strongly a controller lets you feel the match. 0 is the game's own simple rumble.", new AcceptableValueRange<float>(0f, 2f)));
+            theTriggers = file.Bind(c, "Triggers", true, "The triggers of a DualSense push back while an ability is ready. Mac only.");
+            theLights = file.Bind(c, "Light", true, "The light of a PlayStation controller glows in your slime's color.");
 
             const string g = "Graphics";
             theGraphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.");
@@ -90,6 +100,11 @@ namespace GameImprovements.Core
                 Step = _ => Style.Value = Style.Value == AimStyle.Stick ? AimStyle.Cursor : AimStyle.Stick });
             SettingsPage.Add("mouse", Much("stick speed", theStickSpeed, 3f, "only when aiming like a stick"));
             SettingsPage.Add("mouse", Of("walk around corners", theCorners, "hold one key to walk all the way around"));
+
+            SettingsPage.Add("controller", Much("vibration", theHaptics, 2f, "feel hits, landings and abilities that are ready. off is the normal game"));
+            if (Wine.Here) SettingsPage.Add("controller", Of("trigger feel", theTriggers, "a dualsense pushes back while an ability is ready"));
+            SettingsPage.Add("controller", Of("light", theLights, "playstation controllers glow in your slime's color"));
+            SettingsPage.Add("controller", new SettingsPage.Item { Name = "try it", About = "every controller shakes for a moment", Value = () => "shake", Step = _ => Feel.Sample() });
 
             SettingsPage.Add("looks", Of("better graphics", theGraphics, "everything below, only on your screen"));
             SettingsPage.Add("looks", Of("sharp pictures", theSharp, "also for platforms that were made bigger"));

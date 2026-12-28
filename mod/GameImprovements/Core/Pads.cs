@@ -53,6 +53,7 @@ namespace GameImprovements.Core
         }
 
         internal static bool IsStandIn(InputDevice pad) => Array.IndexOf(standIns, pad) >= 0;
+        internal static int Slot(Gamepad pad) => Array.IndexOf(standIns, pad);
 
         private static void Tick()
         {

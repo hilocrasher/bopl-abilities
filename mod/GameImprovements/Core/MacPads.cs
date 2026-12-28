@@ -34,6 +34,24 @@ namespace GameImprovements.Core
             return Time.realtimeSinceStartup - heard[slot] < Silence ? now[slot] : null;
         }
 
+        /// <summary>
+        /// The way back, for vibration: "BFEL", which controller, the two motors, how both triggers resist, and the color of
+        /// its light. The launcher stops everything by itself when it hears nothing for a moment.
+        /// </summary>
+        internal static void Touch(int slot, Feel.Touch touch)
+        {
+            if (deaf || ear == null || voice == 0 || Time.realtimeSinceStartup - heard[slot] > Silence) return;
+            byte Part(float x) => (byte)Mathf.RoundToInt(Mathf.Clamp01(x) * 255f);
+            answer[4] = (byte)slot;
+            answer[5] = Part(touch.Low); answer[6] = Part(touch.High);
+            answer[7] = (byte)touch.Left; answer[8] = Part(touch.LeftForce); answer[9] = (byte)touch.Right; answer[10] = Part(touch.RightForce);
+            answer[11] = Part(touch.Light.r); answer[12] = Part(touch.Light.g); answer[13] = Part(touch.Light.b);
+            try { ear.SendTo(answer, new IPEndPoint(IPAddress.Loopback, voice)); }
+            catch (SocketException) { } // it just left
+        }
+
+        private static readonly byte[] answer = { (byte)'B', (byte)'F', (byte)'E', (byte)'L', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
         private static void Listen()
         {
             if (deaf) return;

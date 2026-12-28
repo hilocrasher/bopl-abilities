@@ -40,6 +40,7 @@ namespace GameImprovements
             Guests.Install(harmony);
             ScreenFit.Install(harmony);
             Pads.Install();
+            Feel.Install(harmony);
             Note.Install();
             if (Options.Invites) Invites.Install(harmony);
             SettingsPage.Install(harmony);

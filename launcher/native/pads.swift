@@ -1,9 +1,11 @@
 // Reads controllers the way Mac games do and hands their buttons to the game, which runs in a Windows wrapper and
-// sometimes misses them there. It talks only to this computer, and it ends by itself once the game is closed.
+// sometimes misses them there. The game answers with what the controllers should feel like. It talks only to this
+// computer, and it ends by itself once the game is closed.
 //
 //   pads <port>                 the real controllers
 //   pads <port> --pretend FILE  made-up ones, for tests: lines of "seconds buttons lt rt lx ly rx ry"
 import AppKit
+import CoreHaptics
 import GameController
 
 struct Hands: Equatable {
@@ -69,6 +71,126 @@ func read(_ pad: GCExtendedGamepad) -> Hands {
   return h
 }
 
+// ---- what the game answers: "BFEL", which controller, two motors, two triggers (how and how strong), the light's color
+
+struct Touch: Equatable {
+  var low: UInt8 = 0, high: UInt8 = 0
+  var left: UInt8 = 0, leftForce: UInt8 = 0, right: UInt8 = 0, rightForce: UInt8 = 0
+  var red: UInt8 = 0, green: UInt8 = 0, blue: UInt8 = 0
+}
+
+/// One handle of a controller, or the whole controller if it can't tell them apart.
+final class Motor {
+  private let engine: CHHapticEngine
+  private var player: CHHapticPatternPlayer?
+  private var now: UInt8 = 0
+  private let sharpness: Float
+
+  init?(_ pad: GCController, _ side: GCHapticsLocality, _ sharpness: Float) {
+    guard let haptics = pad.haptics, haptics.supportedLocalities.contains(side), let engine = haptics.createEngine(withLocality: side) else { return nil }
+    self.engine = engine
+    self.sharpness = sharpness
+    engine.playsHapticsOnly = true
+    engine.isAutoShutdownEnabled = false
+    engine.stoppedHandler = { [weak self] _ in DispatchQueue.main.async { self?.player = nil; self?.now = 0 } }
+    engine.resetHandler = { [weak self] in DispatchQueue.main.async { self?.player = nil; self?.now = 0 } }
+  }
+
+  func set(_ force: UInt8) throws {
+    if force == now { return }
+    if player == nil {
+      try engine.start()
+      let hum = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1), CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+      ], relativeTime: 0, duration: TimeInterval(GCHapticDurationInfinite))
+      let made = try engine.makePlayer(with: CHHapticPattern(events: [hum], parameters: [
+        CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: 0, relativeTime: 0),
+      ]))
+      try made.start(atTime: 0)
+      player = made
+    }
+    try player?.sendParameters([CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: Float(force) / 255, relativeTime: 0)], atTime: 0)
+    now = force
+  }
+
+  func stop() { try? player?.stop(atTime: 0); player = nil; now = 0; engine.stop() }
+}
+
+/// Everything one controller can do besides being pressed.
+final class Skin {
+  private let pad: GCController
+  private var left: Motor?, right: Motor?, both: Motor?
+  private var last = Touch(), broken = false, dark = true
+  var heard = Date.distantPast
+
+  init(_ pad: GCController) {
+    self.pad = pad
+    left = Motor(pad, .leftHandle, 0.1)
+    right = Motor(pad, .rightHandle, 0.7)
+    if left == nil || right == nil { left = nil; right = nil; both = Motor(pad, .default, 0.4) }
+    print("\(pad.vendorName ?? "controller"): \(left != nil ? "two motors" : both != nil ? "one motor" : "no vibration")\(pad.extendedGamepad is GCDualSenseGamepad ? ", triggers" : "")\(pad.light != nil ? ", light" : "")")
+  }
+
+  func feel(_ t: Touch) {
+    if !broken {
+      do {
+        if let both { try both.set(max(t.low, t.high)) } else { try left?.set(t.low); try right?.set(t.high) }
+      } catch {
+        broken = true // the buttons are more important
+        print("no vibration: \(error.localizedDescription)")
+      }
+    }
+    if let sense = pad.extendedGamepad as? GCDualSenseGamepad {
+      if t.left != last.left || t.leftForce != last.leftForce { pull(sense.leftTrigger, t.left, t.leftForce) }
+      if t.right != last.right || t.rightForce != last.rightForce { pull(sense.rightTrigger, t.right, t.rightForce) }
+    }
+    if dark || t.red != last.red || t.green != last.green || t.blue != last.blue {
+      pad.light?.color = GCColor(red: Float(t.red) / 255, green: Float(t.green) / 255, blue: Float(t.blue) / 255)
+      dark = false
+    }
+    last = t
+  }
+
+  private func pull(_ trigger: GCDualSenseAdaptiveTrigger, _ how: UInt8, _ force: UInt8) {
+    switch how {
+    case 1: trigger.setModeFeedbackWithStartPosition(0.1, resistiveStrength: Float(force) / 255)
+    case 2: trigger.setModeWeaponWithStartPosition(0.25, endPosition: 0.6, resistiveStrength: Float(force) / 255)
+    default: trigger.setModeOff()
+    }
+  }
+
+  func rest() { var t = last; t.low = 0; t.high = 0; t.left = 0; t.right = 0; feel(t) }
+  func stop() { rest(); left?.stop(); right?.stop(); both?.stop() }
+}
+
+var skins = [Skin?](repeating: nil, count: 4), told = [Touch?](repeating: nil, count: 4)
+
+func hearAnswers() {
+  var letter = [UInt8](repeating: 0, count: 64)
+  for _ in 0..<64 {
+    let size = recv(line, &letter, letter.count, MSG_DONTWAIT)
+    if size <= 0 { break }
+    guard size >= 14, letter.starts(with: Array("BFEL".utf8)), letter[4] < 4 else { continue }
+    let i = Int(letter[4])
+    let t = Touch(low: letter[5], high: letter[6], left: letter[7], leftForce: letter[8], right: letter[9], rightForce: letter[10], red: letter[11], green: letter[12], blue: letter[13])
+    if pretend != nil {
+      if told[i] != t { told[i] = t; print("feel \(i + 1): \(t.low) \(t.high), triggers \(t.left) \(t.leftForce) \(t.right) \(t.rightForce), light \(t.red) \(t.green) \(t.blue)") }
+      continue
+    }
+    guard let pad = seats[i] else { continue }
+    if skins[i] == nil { skins[i] = Skin(pad) }
+    skins[i]?.heard = Date()
+    skins[i]?.feel(t)
+  }
+  // Never leave somebody with a shaking controller because the game hangs or is gone.
+  for i in 0..<4 { if let skin = skins[i], skin.heard != .distantPast, Date().timeIntervalSince(skin.heard) > 0.5 { skin.rest(); skin.heard = .distantPast } }
+}
+
+func leave() -> Never {
+  for skin in skins { skin?.stop() }
+  exit(0)
+}
+
 func isGameRunning() -> Bool {
   let look = Process()
   look.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
@@ -99,7 +221,8 @@ var last = [Hands?](repeating: nil, count: 4), said = [Date](repeating: .distant
 let beat = DispatchSource.makeTimerSource(queue: .main)
 beat.schedule(deadline: .now(), repeating: .milliseconds(4), leeway: .milliseconds(1))
 beat.setEventHandler {
-  if askedToLeave() { exit(0) }
+  if askedToLeave() { leave() }
+  hearAnswers()
   var now = [Hands?](repeating: nil, count: 4)
   if let rows = pretend {
     let t = Date().timeIntervalSince(began)
@@ -107,7 +230,7 @@ beat.setEventHandler {
     if let end = rows.last?.0, t > end + 1 { send(0, nil); exit(0) }
   } else {
     let here = GCController.controllers().filter { $0.extendedGamepad != nil }
-    for i in 0..<4 where seats[i] != nil && !here.contains(where: { $0 === seats[i] }) { seats[i] = nil }
+    for i in 0..<4 where seats[i] != nil && !here.contains(where: { $0 === seats[i] }) { seats[i] = nil; skins[i]?.stop(); skins[i] = nil }
     for pad in here where !seats.contains(where: { $0 === pad }) { if let free = seats.firstIndex(where: { $0 == nil }) { seats[free] = pad } }
     for i in 0..<4 { if let pad = seats[i]?.extendedGamepad { now[i] = read(pad) } }
     let found = seats.compactMap { $0 }.map { $0.vendorName ?? "controller" }
@@ -124,7 +247,7 @@ if pretend == nil {
   GCController.startWirelessControllerDiscovery {}
   var seen = false
   Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
-    if isGameRunning() { seen = true } else if seen || Date().timeIntervalSince(began) > 180 { exit(0) }
+    if isGameRunning() { seen = true } else if seen || Date().timeIntervalSince(began) > 180 { leave() }
   }
 }
 NSApplication.shared.run()

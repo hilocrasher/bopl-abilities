@@ -221,14 +221,14 @@ namespace GameImprovements.BotLab
 
         private static float Walks(Player me) => (float)me.HorizontalAxis();
 
-        internal static IEnumerator Match(Gamepad pad)
+        internal static IEnumerator Match(Gamepad pad, Gamepad? second = null)
         {
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
             List<Player> players = PlayerHandler.Get().PlayerList();
             players.Clear();
             for (int i = 0; i < 2; i++)
             {
-                var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true, IsLocalPlayer = i == 0, UsesKeyboardAndMouse = i == 1, inputDevice = i == 0 ? pad : null };
+                var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true, IsLocalPlayer = i == 0 || second != null, UsesKeyboardAndMouse = i == 1 && second == null, inputDevice = i == 0 ? pad : second ?? null };
                 foreach (string name in new[] { "Bow", "Grenade", "Repulsor" })
                 {
                     NamedSprite pick = SteamManager.instance.abilityIcons.sprites.First(a => a.name == name);

@@ -72,7 +72,7 @@ namespace GameImprovements.FriendCheck
                     if (scene == "MainMenu")
                     {
                         InviteFriendsButton? button = FindObjectOfType<InviteFriendsButton>();
-                        if (button == null) FriendList.Open(); else button.Click();
+                        if (button == null) FriendList.Open(); else { button.InputActive = true; button.Click(); } // as if the pointer were on it
                         log.WriteLine("opened with " + (button == null ? "no button" : "the menu's own button"));
                     }
                     else FriendList.Open();

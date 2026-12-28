@@ -2,6 +2,7 @@
 export const NEWS: { version: string; items: [title: string, more: string][] }[] = [
   { version: "0.11.1", items: [
     ["Friends page fixed", "It connects again while BoplAbilities is on."],
+    ["Switch sets between rounds", "When you're out or lost, press 1 to 4, or L1 and R1 on a controller."],
   ] },
   { version: "0.11.0", items: [
     ["Settings in the game", "Press the gear in the menus. In a match, open the exit menu first."],

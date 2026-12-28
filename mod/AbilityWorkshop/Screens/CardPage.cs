@@ -33,18 +33,31 @@ namespace AbilityWorkshop.Screens
             List<Player> here = Seats.Here;
             var news = News();
             shown = string.Join("|", news);
-            float high = 28f + here.Count * 178f + news.Count * 62f;
+            // With several people on one computer there's only one line for each, or the card would cover the game's own ability lists.
+            bool tight = here.Count * 178f + news.Count * 62f > 370f;
+            float each = tight ? 84f : 178f, high = 28f + here.Count * each + news.Count * 62f;
             var area = Draw.Framed(board.Root, 1920f - Wide - Right, Top, Wide, high, 36f, Draw.White, Draw.Ink, 6f).transform;
             float y = 14f;
             foreach (Player player in here)
             {
                 int got = Earnings.Last.TryGetValue(player.Id, out int coins) ? coins : 0;
+                string key = player.UsesKeyboardAndMouse ? "or press tab" : "or press " + Seats.North(player);
+                if (tight)
+                {
+                    Slimes.Show(area, 18f, y + 4f, 60f, player, player.IsMostRecentWinner);
+                    Draw.Words(area, 90f, y + 4f, 56f, 60f, $"+{got}", 34f, Draw.Ink);
+                    Draw.Coins(area, 146f, y + 14f, 40f, Seats.Wallet(player).Coins, Draw.Ink);
+                    board.Add("open" + player.Id, area, 246f, y + 2f, Wide - 276f, 52f, "workshop", 28f, Draw.Orange, () => Pages.Open(player));
+                    Draw.Words(area, 246f, y + 54f, Wide - 276f, 24f, key, 19f, Draw.Ink, TextAlignmentOptions.Center);
+                    y += each;
+                    continue;
+                }
                 Slimes.Show(area, 18f, y, 64f, player, player.IsMostRecentWinner);
                 Draw.Words(area, 96f, y, 190f, 64f, $"+{got} coins", 40f, Draw.Ink);
                 Draw.Coins(area, 300f, y + 10f, 44f, Seats.Wallet(player).Coins, Draw.Ink);
                 board.Add("open" + player.Id, area, 18f, y + 74f, Wide - 48f, 74f, "open the workshop", 36f, Draw.Orange, () => Pages.Open(player));
-                Draw.Words(area, 18f, y + 148f, Wide - 48f, 28f, player.UsesKeyboardAndMouse ? "or press tab" : "or press " + Seats.North(player), 22f, Draw.Ink, TextAlignmentOptions.Center);
-                y += 178f;
+                Draw.Words(area, 18f, y + 148f, Wide - 48f, 28f, key, 22f, Draw.Ink, TextAlignmentOptions.Center);
+                y += each;
             }
             foreach (var (text, bad) in news)
             {

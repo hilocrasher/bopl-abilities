@@ -35,7 +35,7 @@ namespace GameImprovements.BotLab
             Application.runInBackground = true;
             yield return For(2f);
             pad = InputSystem.AddDevice<Gamepad>();
-            foreach (string part in BotLab.Order("night", "page").Split(',')) yield return part switch { "page" => PagePart(), "feel" => FeelPart(), "sets" => SetsPart(), "match" => MatchPart(), "lost" => LostPart(), "feed" => FeedPart(), _ => PagePart() };
+            foreach (string part in BotLab.Order("night", "page").Split(',')) yield return part switch { "page" => PagePart(), "feel" => FeelPart(), "sets" => SetsPart(), "row" => RowPart(), "match" => MatchPart(), "lost" => LostPart(), "feed" => FeedPart(), _ => PagePart() };
             BotLab.Finish();
         }
 

@@ -32,6 +32,24 @@ namespace GameImprovements.Extras
             }
             catch (Exception e) { Plugin.Once("sets", e); }
             harmony.PatchAll(typeof(Sat));
+            SetRow.Install(harmony);
+            harmony.PatchAll(typeof(Online.SameKits));
+        }
+
+        /// <summary>Sets are kept as the select screen shows them, from the top down. The game counts its three abilities in another order. -1 if there are fewer.</summary>
+        internal static int Slot(int shown)
+        {
+            int many = Settings.Get() == null ? 3 : Settings.Get().NumberOfAbilities, at = 2 - shown;
+            return many == 3 ? (3 - at) % 3 : at < many ? at : -1;
+        }
+
+        private static Sprite? dot, dotEdge, pill, pillEdge;
+
+        internal static void Shape(out Sprite aDot, out Sprite aDotEdge, out Sprite aPill, out Sprite aPillEdge)
+        {
+            if (dot == null || dotEdge == null) Shapes.Capsule(128, 128, 17f, out dot, out dotEdge);
+            if (pill == null || pillEdge == null) Shapes.Capsule(384, 128, 17f, out pill, out pillEdge);
+            aDot = dot; aDotEdge = dotEdge; aPill = pill; aPillEdge = pillEdge;
         }
 
         internal static string[]? Get(int place) => saved[place];
@@ -57,7 +75,6 @@ namespace GameImprovements.Extras
     internal sealed class SetChips : MonoBehaviour
     {
         private const float Long = 0.55f;
-        private static Sprite? dot, dotEdge, pill, pillEdge;
         private CharacterSelectBox box = null!;
         private readonly List<SelectAbility> picks = new List<SelectAbility>();
         private readonly Tap[] chips = new Tap[Sets.Places];
@@ -73,8 +90,7 @@ namespace GameImprovements.Extras
             box = seat;
             picks.AddRange(seat.selectables.OfType<SelectAbility>().Reverse());
             var like = seat.joinColor.GetComponent<CharSelectClickToJoin>().textComponent;
-            if (dot == null || dotEdge == null) Shapes.Capsule(128, 128, 17f, out dot, out dotEdge);
-            if (pill == null || pillEdge == null) Shapes.Capsule(384, 128, 17f, out pill, out pillEdge);
+            Sets.Shape(out Sprite dot, out Sprite dotEdge, out Sprite pill, out Sprite pillEdge);
             for (int i = 0; i < Sets.Places; i++)
             {
                 int mine = i;

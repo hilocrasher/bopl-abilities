@@ -66,7 +66,7 @@ namespace GameImprovements.BotLab
         {
             if (scene.name != "MainMenu") return;
             SceneManager.sceneLoaded -= Begin;
-            var runner = Order("net", "") != "" ? new GameObject("net lab").AddComponent<NetLab>() : Order("look", "") != "" ? (MonoBehaviour)new GameObject("look lab").AddComponent<LookLab>() : Order("mouse", "") != "" ? (MonoBehaviour) new GameObject("mouse lab").AddComponent<MouseLab>() : Order("standin", "") != "" ? (MonoBehaviour)new GameObject("pad lab").AddComponent<PadLab>() : Order("invites", "") != "" ? (MonoBehaviour)new GameObject("invite lab").AddComponent<InviteLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
+            var runner = Order("night", "") != "" ? new GameObject("night lab").AddComponent<NightLab>() : Order("net", "") != "" ? (MonoBehaviour)new GameObject("net lab").AddComponent<NetLab>() : Order("net", "") != "" ? new GameObject("net lab").AddComponent<NetLab>() : Order("look", "") != "" ? (MonoBehaviour)new GameObject("look lab").AddComponent<LookLab>() : Order("mouse", "") != "" ? (MonoBehaviour) new GameObject("mouse lab").AddComponent<MouseLab>() : Order("standin", "") != "" ? (MonoBehaviour)new GameObject("pad lab").AddComponent<PadLab>() : Order("invites", "") != "" ? (MonoBehaviour)new GameObject("invite lab").AddComponent<InviteLab>() : Order("screen", "") != "" ? (MonoBehaviour)new GameObject("seat lab").AddComponent<SeatLab>() : new GameObject("bot lab").AddComponent<Rounds>();
             DontDestroyOnLoad(runner.gameObject);
             runner.gameObject.AddComponent<Watchdog>();
             Watchdog.Install(Folder);
@@ -294,7 +294,7 @@ namespace GameImprovements.BotLab
             {
                 // Recording goes on and off every five seconds in the same place; the first half second after a change doesn't count.
                 if (ticks > 3300) { Rates(); BotLab.Finish(); return; }
-                if (swapAt > 0) AccessTools.Property(typeof(Options), nameof(Options.Again)).SetValue(null, !Options.Again);
+                if (swapAt > 0) NightLab.Entry<bool>("Again").Value = !Options.Again;
                 swapAt = ticks + 300;
             }
             if (ticks > 200 && Time.unscaledDeltaTime > 0.06f) BotLab.Say($"  hitch {Time.unscaledDeltaTime * 1000f:0} ms at tick {ticks}, {(Options.Again ? "recording" : "not recording")}, tidied {GC.CollectionCount(0)} times, focus {Application.isFocused}");

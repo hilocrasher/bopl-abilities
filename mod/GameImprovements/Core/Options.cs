@@ -1,65 +1,102 @@
 using BepInEx.Configuration;
+using GameImprovements.Extras;
 using UnityEngine.InputSystem;
 
 namespace GameImprovements.Core
 {
     internal enum AimStyle { Cursor, Stick }
 
-    /// <summary>Everything that can be switched, read once from BepInEx/config/gameimprovements.cfg.</summary>
+    /// <summary>Everything that can be switched. Kept in BepInEx/config/gameimprovements.cfg, and changed while playing on the settings page.</summary>
     internal static class Options
     {
-        internal static bool Bots { get; private set; }
-        internal static bool Mouse { get; private set; }
-        internal static bool Guide { get; private set; }
-        internal static bool Through { get; private set; }
-        internal static bool Crosshair { get; private set; }
-        internal static bool KeepIn { get; private set; }
-        internal static bool Corners { get; private set; }
-        internal static float StickSpeed { get; private set; }
-        internal static Key StyleKey { get; private set; }
+        /// <summary>Which section and which key, right after somebody changed it.</summary>
+        internal static event System.Action<string, string>? Changed;
+
+        internal static bool Bots => theBots.Value;
+        internal static bool Mouse => theMouse.Value;
+        internal static bool Guide => theGuide.Value;
+        internal static bool Through => theThrough.Value;
+        internal static bool Crosshair => theCrosshair.Value;
+        internal static bool KeepIn => theKeepIn.Value;
+        internal static bool Corners => theCorners.Value;
+        internal static float StickSpeed => theStickSpeed.Value;
+        internal static Key StyleKey => theStyleKey.Value;
         internal static ConfigEntry<AimStyle> Style { get; private set; } = null!;
-        internal static bool Remember { get; private set; }
-        internal static bool Feed { get; private set; }
-        internal static bool Hurry { get; private set; }
-        internal static bool Again { get; private set; }
-        internal static bool Invites { get; private set; }
-        internal static bool Graphics { get; private set; }
-        internal static bool Sharp { get; private set; }
-        internal static bool Smooth { get; private set; }
-        internal static bool Depth { get; private set; }
-        internal static float Glow { get; private set; }
-        internal static float Colors { get; private set; }
+        internal static bool Remember => theRemember.Value;
+        internal static bool Feed => theFeed.Value;
+        internal static bool Hurry => theHurry.Value;
+        internal static bool Again => theAgain.Value;
+        internal static bool Invites => theInvites.Value;
+        internal static bool Graphics => theGraphics.Value;
+        internal static bool Sharp => theSharp.Value;
+        internal static bool Smooth => theSmooth.Value;
+        internal static bool Depth => theDepth.Value;
+        internal static float Glow => theGlow.Value;
+        internal static float Colors => theColors.Value;
+
+        private static ConfigEntry<bool> theBots = null!, theMouse = null!, theGuide = null!, theThrough = null!, theCrosshair = null!, theKeepIn = null!, theCorners = null!, theRemember = null!, theFeed = null!, theHurry = null!, theAgain = null!, theInvites = null!, theGraphics = null!, theSharp = null!, theSmooth = null!, theDepth = null!;
+        private static ConfigEntry<float> theStickSpeed = null!, theGlow = null!, theColors = null!;
+        private static ConfigEntry<Key> theStyleKey = null!;
 
         internal static void Load(ConfigFile file)
         {
-            Bots = file.Bind("Bots", "Enabled", true, "Lets you add bots on the character select screen, also in a lobby with friends who have this mod too.").Value;
+            file.SettingChanged += (_, e) => Changed?.Invoke(e.ChangedSetting.Definition.Section, e.ChangedSetting.Definition.Key);
+            theBots = file.Bind("Bots", "Enabled", true, "Lets you add bots on the character select screen, also in a lobby with friends who have this mod too.");
 
             const string m = "Mouse";
-            Mouse = file.Bind(m, "Enabled", true, "Makes aiming with the mouse exact, and keeps your aim when the cursor is over your own slime.").Value;
-            Guide = file.Bind(m, "Guide", true, "Shows where your shot will go while you hold the button. Only you see it.").Value;
-            Through = file.Bind(m, "HitTheCursor", true, "Arrows and thrown things fly through the cursor. The throw is raised by itself to make up for the drop.").Value;
-            Crosshair = file.Bind(m, "Crosshair", true, "A clear crosshair in your slime's color instead of the small arrow.").Value;
+            theMouse = file.Bind(m, "Enabled", true, "Makes aiming with the mouse exact, and keeps your aim when the cursor is over your own slime.");
+            theGuide = file.Bind(m, "Guide", true, "Shows where your shot will go while you hold the button. Only you see it.");
+            theThrough = file.Bind(m, "HitTheCursor", true, "Arrows and thrown things fly through the cursor. The throw is raised by itself to make up for the drop.");
+            theCrosshair = file.Bind(m, "Crosshair", true, "A clear crosshair in your slime's color instead of the small arrow.");
             Style = file.Bind(m, "Style", AimStyle.Cursor, "Cursor: you aim at the cursor. Stick: the crosshair stays with your slime, like the stick of a controller.");
-            StyleKey = file.Bind(m, "StyleKey", Key.G, "Switches between the two styles during a match. Does nothing if you use the same key to play.").Value;
-            StickSpeed = file.Bind(m, "StickSpeed", 1f, new ConfigDescription("How far the crosshair moves in the Stick style.", new AcceptableValueRange<float>(0.2f, 5f))).Value;
-            KeepIn = file.Bind(m, "KeepInWindow", true, "The cursor can't leave the window during a round. Windows only.").Value;
-            Corners = file.Bind(m, "WalkAroundCorners", false, "Keep holding a direction and you walk all the way around a platform, instead of stopping at the corner.").Value;
+            theStyleKey = file.Bind(m, "StyleKey", Key.G, "Switches between the two styles during a match. Does nothing if you use the same key to play.");
+            theStickSpeed = file.Bind(m, "StickSpeed", 1f, new ConfigDescription("How far the crosshair moves in the Stick style.", new AcceptableValueRange<float>(0.2f, 5f)));
+            theKeepIn = file.Bind(m, "KeepInWindow", true, "The cursor can't leave the window during a round. Windows only.");
+            theCorners = file.Bind(m, "WalkAroundCorners", false, "Keep holding a direction and you walk all the way around a platform, instead of stopping at the corner.");
 
             const string e = "Extras";
-            Remember = file.Bind(e, "RememberChoices", true, "Your abilities, color and keys are still there the next time you start the game.").Value;
-            Feed = file.Bind(e, "KillFeed", true, "Shows at the top right who got whom, and with what.").Value;
-            Hurry = file.Bind(e, "FastForward", true, "When only bots are left in a round, the rest of it plays three times as fast.").Value;
-            Again = file.Bind(e, "FinalKillReplay", true, "Shows the last hit of every round again, in slow motion and close up. Jump skips it.").Value;
+            theRemember = file.Bind(e, "RememberChoices", true, "Your abilities, color and keys are still there the next time you start the game.");
+            theFeed = file.Bind(e, "KillFeed", true, "Shows at the top right who got whom, and with what.");
+            theHurry = file.Bind(e, "FastForward", true, "When only bots are left in a round, the rest of it plays three times as fast.");
+            theAgain = file.Bind(e, "FinalKillReplay", true, "Shows the last hit of every round again, in slow motion and close up. Jump skips it.");
 
-            Invites = file.Bind(e, "InvitesInGame", true, "Invite friends and join them inside the game, without Steam's own window.").Value;
+            theInvites = file.Bind(e, "InvitesInGame", true, "Invite friends and join them inside the game, without Steam's own window.");
 
             const string g = "Graphics";
-            Graphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.").Value;
-            Sharp = file.Bind(g, "SharpTextures", true, "Always uses the full-size pictures, which the game shrinks on screens below 1550 pixels in height, and keeps platforms sharp when they grow.").Value;
-            Smooth = file.Bind(g, "SmoothEdges", true, "Draws everything larger and shrinks it, so edges look smooth. Turns itself down if your computer gets too slow.").Value;
-            Glow = file.Bind(g, "Glow", 1f, new ConfigDescription("How strongly explosions, beams, lightning and portals shine. 0 turns it off.", new AcceptableValueRange<float>(0f, 2f))).Value;
-            Colors = file.Bind(g, "Colors", 1f, new ConfigDescription("How much richer the colors are. 0 is the normal game.", new AcceptableValueRange<float>(0f, 3f))).Value;
-            Depth = file.Bind(g, "Depth", true, "Soft shadows behind the platforms, sunlight and slightly darker corners.").Value;
+            theGraphics = file.Bind(g, "Enabled", true, "The better graphics below. Only for you, it changes nothing in a match.");
+            theSharp = file.Bind(g, "SharpTextures", true, "Always uses the full-size pictures, which the game shrinks on screens below 1550 pixels in height, and keeps platforms sharp when they grow.");
+            theSmooth = file.Bind(g, "SmoothEdges", true, "Draws everything larger and shrinks it, so edges look smooth. Turns itself down if your computer gets too slow.");
+            theGlow = file.Bind(g, "Glow", 1f, new ConfigDescription("How strongly explosions, beams, lightning and portals shine. 0 turns it off.", new AcceptableValueRange<float>(0f, 2f)));
+            theColors = file.Bind(g, "Colors", 1f, new ConfigDescription("How much richer the colors are. 0 is the normal game.", new AcceptableValueRange<float>(0f, 3f)));
+            theDepth = file.Bind(g, "Depth", true, "Soft shadows behind the platforms, sunlight and slightly darker corners.");
+        }
+
+        /// <summary>The same switches for the page in the game, with fewer words.</summary>
+        internal static void List()
+        {
+            SettingsPage.Item Of(string name, ConfigEntry<bool> entry, string about) => SettingsPage.Switch(name, () => entry.Value, v => entry.Value = v, about);
+            SettingsPage.Item Much(string name, ConfigEntry<float> entry, float most, string about) => SettingsPage.Range(name, () => entry.Value, v => entry.Value = v, most, 0.25f, about);
+
+            SettingsPage.Add("match", Of("bot buttons", theBots, "add bots when you pick your abilities"));
+            SettingsPage.Add("match", Of("kill feed", theFeed, "who got whom, and with what"));
+            SettingsPage.Add("match", Of("last hit replay", theAgain, "the end of every round again, jump skips it"));
+            SettingsPage.Add("match", Of("fast forward", theHurry, "when only bots are left"));
+
+            SettingsPage.Add("mouse", Of("better aiming", theMouse, "off is the normal game. only for you, friends pick their own"));
+            SettingsPage.Add("mouse", Of("aim guide", theGuide, "shows where your shot will go"));
+            SettingsPage.Add("mouse", Of("hit the cursor", theThrough, "arrows and throws fly through your cursor"));
+            SettingsPage.Add("mouse", Of("crosshair", theCrosshair, "in your slime's color"));
+            SettingsPage.Add("mouse", new SettingsPage.Item { Name = "aim like", About = "a cursor, or the stick of a controller", Value = () => Style.Value == AimStyle.Stick ? "stick" : "cursor",
+                Step = _ => Style.Value = Style.Value == AimStyle.Stick ? AimStyle.Cursor : AimStyle.Stick });
+            SettingsPage.Add("mouse", Much("stick speed", theStickSpeed, 3f, "only when aiming like a stick"));
+            SettingsPage.Add("mouse", Of("walk around corners", theCorners, "hold one key to walk all the way around"));
+
+            SettingsPage.Add("looks", Of("better graphics", theGraphics, "everything below, only on your screen"));
+            SettingsPage.Add("looks", Of("sharp pictures", theSharp, "also for platforms that were made bigger"));
+            SettingsPage.Add("looks", Of("smooth edges", theSmooth, "turn it off if the game feels slow"));
+            SettingsPage.Add("looks", Of("shadows and sun", theDepth, "soft shadows behind the platforms"));
+            SettingsPage.Add("looks", Much("glow", theGlow, 3f, "explosions, beams, lightning and portals"));
+            SettingsPage.Add("looks", Much("colors", theColors, 3f, "how rich the colors are"));
         }
     }
 }

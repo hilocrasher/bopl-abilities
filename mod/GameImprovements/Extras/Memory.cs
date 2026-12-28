@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using BepInEx;
 using HarmonyLib;
+using GameImprovements.Core;
 using UnityEngine.InputSystem;
 
 namespace GameImprovements.Extras
@@ -44,6 +45,7 @@ namespace GameImprovements.Extras
 
         private static void Try(Action act)
         {
+            if (!Options.Remember) return;
             try { act(); }
             catch (Exception e) { Plugin.Once("memory", e); }
         }

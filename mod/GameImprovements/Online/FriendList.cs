@@ -5,6 +5,7 @@ using GameImprovements.Core;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using static GameImprovements.Core.Paper;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -19,7 +20,6 @@ namespace GameImprovements.Online
     internal static class FriendList
     {
         private const int Rows = 5;
-        private static readonly Color Sky = new Color32(92, 184, 255, 255), Deep = new Color32(16, 74, 120, 255), Sun = new Color32(255, 146, 43, 255), Pale = new Color32(222, 243, 255, 255), Rose = new Color32(255, 107, 107, 255);
 
         private sealed class Row { internal GameObject Whole = null!; internal TextMeshProUGUI Name = null!, State = null!; internal Image Body = null!, Face = null!; internal Tap Main = null!, Wave = null!; internal float Hop; }
         private sealed class Field { internal Image Back = null!; internal TextMeshProUGUI Words = null!; internal Tap Do = null!; }
@@ -36,7 +36,7 @@ namespace GameImprovements.Online
         private static List<Buddy> friends = new List<Buddy>();
         private static float looked, newsUntil;
         private static int page, at, openedAt, closedAt = -10;
-        private static bool keys, onWave, menuOff, editing, adds, naming, copied;
+        private static bool keys, onWave, editing, adds, naming, copied;
         private static string scene = "", typed = "", newName = "";
         private static Keyboard? hears;
         private static readonly Dictionary<ulong, float> waved = new Dictionary<ulong, float>();
@@ -47,19 +47,16 @@ namespace GameImprovements.Online
 
         internal static bool IsOpen { get; private set; }
         /// <summary>The screen behind doesn't get keys while the list is open, nor the key that closes it.</summary>
-        private static bool Busy => IsOpen || Time.frameCount <= closedAt + 1;
+        internal static bool Busy => IsOpen || Time.frameCount <= closedAt + 1;
 
-        internal static void Install(Harmony harmony)
+        internal static void Install()
         {
-            harmony.PatchAll(typeof(NoSelecting));
-            harmony.PatchAll(typeof(NoJoining));
-            harmony.PatchAll(typeof(NoLeaving));
             Stage.Every("friend list", Tick);
         }
 
         internal static void Open()
         {
-            if (Busy || !Invites.InMenus) return;
+            if (Front.Busy || !Invites.InMenus) return;
             Build();
             IsOpen = true;
             openedAt = Time.frameCount;
@@ -97,11 +94,6 @@ namespace GameImprovements.Online
         private static void Tick()
         {
             if (IsOpen && (!Invites.InMenus || SceneManager.GetActiveScene().name != scene)) Close();
-            if (Busy != menuOff)
-            {
-                menuOff = Busy;
-                if (menuOff) MenuInputHandler.Disable(); else MenuInputHandler.Enable();
-            }
             bool asked = Invites.Waiting != null && Invites.InMenus && !IsOpen;
             if (asked) Build();
             if (canvas == null) return;
@@ -341,17 +333,8 @@ namespace GameImprovements.Online
         {
             if (canvas != null) return;
             rows.Clear();
-            canvas = new GameObject("friends in bopl", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvas.SetActive(false); // until the first time it's filled in
+            canvas = Page("friends in bopl", 31000);
             Object.DontDestroyOnLoad(canvas);
-            Canvas surface = canvas.GetComponent<Canvas>();
-            surface.renderMode = RenderMode.ScreenSpaceOverlay;
-            surface.sortingOrder = 31000;
-            surface.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1;
-            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
             Shapes.Capsule(384, 128, 15f, out Sprite pill, out Sprite pillEdge);
             Shapes.Capsule(128, 128, 15f, out Sprite dot, out Sprite dotEdge);
             Shapes.Card(160, 10f, out Sprite panel, out Sprite panelEdge);
@@ -417,61 +400,7 @@ namespace GameImprovements.Online
             no.Text = "no";
         }
 
-        private static Image Plate(Transform parent, string name, Vector2 at, Vector2 size, Sprite? look, Color color)
-        {
-            Image made = Put(parent, name, at, size).AddComponent<Image>();
-            made.sprite = look;
-            if (look != null) made.type = Image.Type.Sliced;
-            made.color = color;
-            return made;
-        }
-
-        private static TextMeshProUGUI Words(Transform parent, string text, Vector2 at, Vector2 size, float big, TextAlignmentOptions side)
-        {
-            TextMeshProUGUI made = Put(parent, "words", at, size).AddComponent<TextMeshProUGUI>();
-            if (Note.Plain() is { } font) made.font = font;
-            made.text = text;
-            made.richText = false; // names may hold anything
-            made.enableWordWrapping = false;
-            made.enableAutoSizing = true;
-            made.fontSizeMin = big * 0.6f;
-            made.fontSizeMax = made.fontSize = big;
-            made.overflowMode = TextOverflowModes.Ellipsis;
-            made.alignment = side;
-            made.color = Deep;
-            made.raycastTarget = false;
-            return made;
-        }
-
-        private static GameObject Put(Transform parent, string name, Vector2 at, Vector2 size)
-        {
-            var made = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)made.transform;
-            rect.SetParent(parent, false);
-            rect.anchoredPosition = at;
-            rect.sizeDelta = size;
-            return made;
-        }
-
         /// <summary>A click next to the list closes it.</summary>
         private sealed class Outside : MonoBehaviour, IPointerClickHandler { public void OnPointerClick(PointerEventData eventData) => Close(); }
-
-        [HarmonyPatch(typeof(CharacterSelectBox), "Update")]
-        private static class NoSelecting { private static bool Prefix() => !Busy; }
-
-        [HarmonyPatch(typeof(CharSelectClickToJoin), "LateUpdate")]
-        private static class NoJoining { private static bool Prefix() => !Busy; }
-
-        /// <summary>That screen has to keep running for the others in the lobby, it just mustn't hear Escape. It only listens while nobody uses the keyboard.</summary>
-        [HarmonyPatch(typeof(CharacterSelectHandler_online), "Update")]
-        private static class NoLeaving
-        {
-            private static void Prefix(out bool? __state)
-            {
-                __state = Busy ? CharacterSelectBox.keyboardMouseIsOccupied : (bool?)null;
-                if (Busy) CharacterSelectBox.keyboardMouseIsOccupied = true;
-            }
-            private static void Finalizer(bool? __state) { if (__state is { } before) CharacterSelectBox.keyboardMouseIsOccupied = before; }
-        }
     }
 }

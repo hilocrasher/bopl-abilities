@@ -106,7 +106,15 @@ namespace GameImprovements.Looks
             large = null;
         }
 
-        private void OnDestroy() => Drop();
+        private void OnDestroy()
+        {
+            Drop();
+            if (glow != null) Destroy(glow.gameObject);
+            if (depth != null) Destroy(depth.gameObject);
+        }
+
+        /// <summary>Decide anew how large to draw.</summary>
+        internal static void Again() { step = -1; Struggles = false; }
 
         /// <summary>One picture over the whole view.</summary>
         internal static void Cover(Material paint, Color color)

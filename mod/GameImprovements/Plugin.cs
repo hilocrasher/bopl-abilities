@@ -34,22 +34,23 @@ namespace GameImprovements
             var harmony = new Harmony(Id);
             harmony.PatchAll(typeof(FriendsOnly));
             BoplShared.OneStart.Install(harmony);
-            if (Options.Bots) { BotMatch.Install(harmony); Seats.Install(harmony); Guests.Install(harmony); }
+            Front.Install(harmony);
+            BotMatch.Install(harmony);
+            Seats.Install(harmony);
+            Guests.Install(harmony);
             ScreenFit.Install(harmony);
             Pads.Install();
             Note.Install();
             if (Options.Invites) Invites.Install(harmony);
-            if (Options.Remember) Memory.Install(harmony);
-            if (Options.Feed || Options.Again) Feed.Install(harmony);
-            if (Options.Again) FinalKill.Install(harmony);
-            if (Options.Hurry && Options.Bots) Hurry.Install();
-            if (Options.Graphics || Options.Again) Picture.Install(harmony);
-            if (Options.Mouse)
-            {
-                Pointer.Install(harmony);
-                if (Options.Guide) Guide.Install();
-                if (Options.Crosshair) Crosshair.Install(harmony);
-            }
+            SettingsPage.Install(harmony);
+            Memory.Install(harmony);
+            Feed.Install(harmony);
+            FinalKill.Install(harmony);
+            Hurry.Install();
+            Picture.Install(harmony);
+            Pointer.Install(harmony);
+            Guide.Install();
+            Crosshair.Install(harmony);
             Logger.LogInfo($"{Name} {Version} loaded");
         }
 

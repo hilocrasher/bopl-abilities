@@ -162,7 +162,7 @@ namespace GameImprovements.Bots
                 second.Show(on, on ? side!.Frame.position + Away(side.Box) : Vector3.zero);
             }
             Place? next = Guests.Room ? places.FirstOrDefault(p => p.Free && p != side) ?? (second is { Taken: true } ? null : places.FirstOrDefault(p => p.Free)) : null;
-            add.Show(next != null);
+            add.Show(next != null && Options.Bots);
             if (next == null) return;
             // With only one place left, the button stands above "join" like on the local screen.
             add.transform.position = next.Frame.position + Away(next.Box) + (second != null && next == side ? next.Frame.TransformVector(Vector3.up * (next.Frame.rect.height * 0.5f + next.Frame.rect.width * 0.22f)) : Vector3.zero);

@@ -27,7 +27,7 @@ namespace GameImprovements.Extras
         {
             if (!OnlyBotsLeft()) outSince = -1f;
             else if (outSince < 0f) outSince = Time.unscaledTime;
-            bool now = outSince >= 0f && Time.unscaledTime - outSince > Wait; // somebody who comes back gets their moment
+            bool now = Options.Hurry && outSince >= 0f && Time.unscaledTime - outSince > Wait; // somebody who comes back gets their moment
             if (now == On) return;
             On = now;
             Time.timeScale = now ? Speed : 1f;

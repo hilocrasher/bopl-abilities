@@ -40,7 +40,7 @@ namespace GameImprovements.Mouse
 
         private static void Tick()
         {
-            bool now = Pointer.HasShot && Pointer.Playing && !GameTime.IsTimeStopped();
+            bool now = Options.Guide && Pointer.HasShot && Pointer.Playing && !GameTime.IsTimeStopped();
             shown = Mathf.MoveTowards(shown, now ? 1f : 0f, Time.unscaledDeltaTime * 9f);
             if (shown <= 0f) { if (home != null && home.gameObject.activeSelf) home.gameObject.SetActive(false); return; }
             if (home == null) { dots.Clear(); Build(); }

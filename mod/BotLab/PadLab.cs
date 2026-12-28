@@ -221,7 +221,7 @@ namespace GameImprovements.BotLab
 
         private static float Walks(Player me) => (float)me.HorizontalAxis();
 
-        private static IEnumerator Match(Gamepad pad)
+        internal static IEnumerator Match(Gamepad pad)
         {
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
             List<Player> players = PlayerHandler.Get().PlayerList();

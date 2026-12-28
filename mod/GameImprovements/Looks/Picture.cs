@@ -9,15 +9,17 @@ namespace GameImprovements.Looks
     {
         internal static void Install(Harmony harmony)
         {
-            if (Options.Graphics && Options.Sharp) Grown.Install(harmony);
-            if (Options.Graphics && Options.Sharp) { harmony.PatchAll(typeof(FullSize)); harmony.PatchAll(typeof(CleanIcons)); }
+            Grown.Install(harmony);
+            harmony.PatchAll(typeof(FullSize));
+            harmony.PatchAll(typeof(CleanIcons));
+            Options.Changed += (section, key) => { if (section == "Graphics") Renew(key); };
             Stage.Every("picture", Tick);
         }
 
         [HarmonyPatch(typeof(SettingsInitializer), nameof(SettingsInitializer.UpdateQualityLevelBasedOnResolution))]
         private static class FullSize
         {
-            private static void Postfix() => Sharpen();
+            private static void Postfix() { if (Options.Graphics && Options.Sharp) Sharpen(); }
         }
 
         private static void Sharpen()
@@ -27,6 +29,16 @@ namespace GameImprovements.Looks
         }
 
         private static Camera? seen;
+
+        /// <summary>Somebody changed the graphics: the camera gets its extras again.</summary>
+        private static void Renew(string key)
+        {
+            if (key is "Enabled" or "SmoothEdges") Lens.Again();
+            if (seen != null && seen.GetComponent<Lens>() is { } old) UnityEngine.Object.DestroyImmediate(old);
+            seen = null;
+            if (!Options.Graphics || !Options.Sharp) SettingsInitializer.UpdateQualityLevelBasedOnResolution(Screen.height);
+        }
+
 
         private static void Tick()
         {

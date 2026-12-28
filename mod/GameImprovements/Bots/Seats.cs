@@ -141,6 +141,7 @@ namespace GameImprovements.Bots
 
         private void Update()
         {
+            if (Front.Busy || !Options.Bots) return;
             foreach (CharacterSelectBox box in Boxes)
             {
                 if (box.menuState != CharSelectMenu.ready || !(box.currentGamePad is { } pad)) continue;
@@ -293,7 +294,7 @@ namespace GameImprovements.Bots
             // Everything that belongs to the box pops up once the box has slid into place.
             if (!IsBot) here = false;
             else if (Mathf.Abs(transform.InverseTransformVector(readyFill.transform.position - next.transform.position).y) < 60f) here = true;
-            add.Show(free);
+            add.Show(free && Options.Bots);
             level.Show(here);
             remove.Show(here);
             next.Show(here);

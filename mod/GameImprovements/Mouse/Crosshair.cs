@@ -16,6 +16,7 @@ namespace GameImprovements.Mouse
         {
             harmony.PatchAll(typeof(Recolor));
             Stage.Every("crosshair", Tick);
+            Options.Changed += (section, key) => { if (section == "Mouse" && key is "Enabled" or "Crosshair" && !GameSession.inMenus && CursorUpdater.selfRef != null) CursorUpdater.selfRef.SetCursor(color); };
         }
 
         /// <summary>The game calls this with the slime's color at the start of a level, and with its own color in the menus.</summary>
@@ -26,6 +27,7 @@ namespace GameImprovements.Mouse
             {
                 if (GameSession.inMenus || CursorColor == __instance.defaultCursorColor) return;
                 color = CursorColor;
+                if (!Options.Mouse || !Options.Crosshair) return;
                 if (cursor == null) cursor = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "crosshair", filterMode = FilterMode.Bilinear };
                 cursor.SetPixels32(Paint(Size, color));
                 cursor.Apply(false, false);
@@ -55,7 +57,7 @@ namespace GameImprovements.Mouse
 
         private static void Tick()
         {
-            bool stick = Options.Style.Value == AimStyle.Stick && Pointer.Playing && !GameSessionHandler.GameIsPaused;
+            bool stick = Options.Mouse && Options.Crosshair && Options.Style.Value == AimStyle.Stick && Pointer.Playing && !GameSessionHandler.GameIsPaused;
             if (!stick) { if (drawn != null) drawn.enabled = false; return; }
             if (drawn == null)
             {

@@ -68,7 +68,7 @@ namespace GameImprovements.Mouse
             {
                 Player player = ___linkedPlayer;
                 if (player == null || !player.UsesKeyboardAndMouse || GameLobby.isPlayingAReplay || ___mainCam == null || BotMatch.Of(player) != null) return;
-                if (player.ignoreAllInputs) { HasShot = false; return; }
+                if (player.ignoreAllInputs || !Options.Mouse) { HasShot = false; return; }
                 try { Point(player, ___inputProfile, ___mainCam, ___mousePos); }
                 catch (Exception e) { Plugin.Once("aim", e); }
             }
@@ -128,9 +128,9 @@ namespace GameImprovements.Mouse
         {
             Keyboard keys = Keyboard.current;
             if (Player != null && (GameSession.inMenus || PlayerHandler.Get().GetPlayer(Player.Id) != Player)) { Player = null; Slime = null; HasShot = false; }
-            bool playing = Playing && !GameSessionHandler.GameIsPaused && Application.isFocused;
+            bool playing = Options.Mouse && Playing && !GameSessionHandler.GameIsPaused && Application.isFocused;
             // Works in the whole match, also in the exit menu or when you're out, so nobody gets stuck in a style.
-            if (Player != null && !GameLobby.isPlayingAReplay && keys != null && Options.StyleKey != Key.None && keys[Options.StyleKey].wasPressedThisFrame && !Bound(Player, keys[Options.StyleKey]))
+            if (Options.Mouse && Player != null && !GameLobby.isPlayingAReplay && keys != null && Options.StyleKey != Key.None && keys[Options.StyleKey].wasPressedThisFrame && !Bound(Player, keys[Options.StyleKey]))
             {
                 Options.Style.Value = Options.Style.Value == AimStyle.Cursor ? AimStyle.Stick : AimStyle.Cursor;
                 swing = Vector2.ClampMagnitude(At - Eyes.V(Player.Position), 12f);

@@ -49,7 +49,7 @@ namespace GameImprovements.Online
             harmony.PatchAll(typeof(CornerButton));
             harmony.PatchAll(typeof(FindButton));
             harmony.PatchAll(typeof(FindLook));
-            FriendList.Install(harmony);
+            FriendList.Install();
             Buddies.Install();
             SteamMatchmaking.OnLobbyInvite += (friend, lobby) => Came(friend.Id.Value, friend.Name, lobby.Id.Value);
             Stage.Every("invites", Tick);

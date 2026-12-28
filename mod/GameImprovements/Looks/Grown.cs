@@ -57,7 +57,8 @@ namespace GameImprovements.Looks
             Stage.Every("grown platforms", Tick);
         }
 
-        internal static bool Off; // for tests
+        internal static bool Hidden; // for tests
+        private static bool Off => Hidden || !Options.Graphics || !Options.Sharp;
 
         private static void Tick()
         {

@@ -82,7 +82,7 @@ namespace GameImprovements.BotLab
         /// <summary>The final kill as a person meets it: watched, skipped, with the exit menu, a draw, an own goal, and left in the middle.</summary>
         private IEnumerator Films()
         {
-            if (BotLab.Order("off", "") != "") AccessTools.Property(typeof(Core.Options), nameof(Core.Options.Again)).SetValue(null, false);
+            if (BotLab.Order("off", "") != "") NightLab.Entry<bool>("Again").Value = false;
             foreach (string what in BotLab.Order("cases", "watch,hold,early,skip,menu,draw,oops,leave").Split(','))
             {
                 while (GameSessionHandler.HasGameEnded() || GameSession.inMenus) yield return null;

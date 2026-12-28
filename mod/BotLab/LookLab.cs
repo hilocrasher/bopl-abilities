@@ -90,7 +90,7 @@ namespace GameImprovements.BotLab
             yield return new WaitForSecondsRealtime(1.5f);
             if (BotLab.Order("stale", "") != "") { yield return Stale(); BotLab.Finish(); yield break; }
             if (BotLab.Order("fit", "") != "") { yield return Fit(); BotLab.Finish(); yield break; }
-            AccessTools.Property(typeof(Core.Options), nameof(Core.Options.Again)).SetValue(null, false); // no replay over the photos
+            NightLab.Entry<bool>("Again").Value = false; // no replay over the photos
             if (BotLab.Order("mix", "") != "") { Mix(); BotLab.Finish(); yield break; }
             NamedSpriteList icons = SteamManager.instance.abilityIcons;
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
@@ -264,12 +264,12 @@ namespace GameImprovements.BotLab
                 all = all.Append(placed).ToArray();
                 big = placed;
             }
-            Looks.Grown.Off = true;
+            Looks.Grown.Hidden = true;
             for (int i = 0; i < 40; i++) { yield return new WaitForFixedUpdate(); foreach (StickyRoundedRectangle p in all) if (p != null && !p.IsDestroyed) p.GetGroundBody().Scale += (Fix)((times - 1f) / 40f); }
             yield return new WaitForSecondsRealtime(0.8f);
             Time.timeScale = 0f; // so both pictures show the same moment
             yield return Photo("stretched");
-            Looks.Grown.Off = false;
+            Looks.Grown.Hidden = false;
             float since = Time.unscaledTime, worst = 0f; int frames = 0;
             var slow = new List<string>();
             while (Time.unscaledTime - since < 0.4f || (Looks.Grown.Busy && Time.unscaledTime - since < 8f)) { yield return null; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > 0.022f) slow.Add($"{Time.unscaledDeltaTime * 1000f:0} at {Time.unscaledTime:0.00}"); }

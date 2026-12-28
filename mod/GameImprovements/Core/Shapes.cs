@@ -125,6 +125,21 @@ namespace GameImprovements.Core
             face = Make(over, size, size);
         }
 
+        /// <summary>A gear in white: eight round teeth and a hole in the middle.</summary>
+        internal static Sprite Gear(int size)
+        {
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    var at = new Vector2((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f);
+                    float tooth = Mathf.Clamp01(Mathf.Cos(Mathf.Atan2(at.y, at.x) * 8f) * 2.4f + 0.5f), rim = Mathf.Lerp(0.7f, 0.95f, tooth);
+                    float inside = Mathf.Min(rim - at.magnitude, at.magnitude - 0.3f) * size / 2f;
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(inside + 0.5f)));
+                }
+            return Make(pixels, size, size);
+        }
+
         internal static Sprite Make(Color32[] pixels, int width, int height)
         {
             var picture = new Texture2D(width, height, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };

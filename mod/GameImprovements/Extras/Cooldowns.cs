@@ -43,7 +43,7 @@ namespace GameImprovements.Extras
                 number.transform.position = (Vector2)mark.transform.position;
                 number.transform.localScale = Vector3.one * Mathf.Max(0.35f, Mathf.Abs(mark.transform.lossyScale.x)) * 0.62f;
                 number.enabled = true;
-if (mark.TryGetComponent(out SpriteRenderer icon) && number.sortingLayerID != icon.sortingLayerID) number.sortingLayerID = icon.sortingLayerID; // or it hides behind its own picture
+                if (mark.TryGetComponent(out SpriteRenderer icon) && number.sortingLayerID != icon.sortingLayerID) number.sortingLayerID = icon.sortingLayerID; // or it hides behind its own picture
             }
         }
 

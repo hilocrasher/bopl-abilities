@@ -74,14 +74,14 @@ namespace BoplAbilities.Abilities.Military
     {
         private static readonly Fix Deadly = (Fix)0.06, HalfWide = (Fix)0.3;
         private readonly List<Strike> strikes = new List<Strike>();
-        private LineRenderer line = null!;
+        private LineRenderer line = null!, glow = null!;
         private float seen;
 
         internal static void Along(List<Vec2> points, Fix scale, int owner)
         {
             SniperShot shot = Put<SniperShot>(points[0], owner, scale);
-            shot.line.positionCount = points.Count;
-            for (int i = 0; i < points.Count; i++) shot.line.SetPosition(i, (Vector2)points[i]);
+            shot.line.positionCount = shot.glow.positionCount = points.Count;
+            for (int i = 0; i < points.Count; i++) { shot.line.SetPosition(i, (Vector2)points[i]); shot.glow.SetPosition(i, (Vector2)points[i]); }
             for (int i = 1; i < points.Count; i++)
             {
                 Vec2 way = points[i] - points[i - 1];
@@ -95,12 +95,18 @@ namespace BoplAbilities.Abilities.Military
                 shot.strikes.Add(strike);
             }
             Vector2 end = (Vector2)points[points.Count - 1];
+            float size = (float)scale;
+            Vector2 from = (Vector2)points[0], ahead = points.Count > 1 ? ((Vector2)points[1] - from).normalized : Vector2.right, tip = from + ahead * 2.8f * size;
+            Puffs.Begin("Muzzle", 0.18f).Add(Artwork.Bang, tip, ahead * 5f, Color.white, 0.3f * size, 0.75f * size, Like, 8);
+            for (int i = 0; i < 6; i++) Puffs.Begin("Gun smoke", 0.5f).Add(Artwork.Smoke, tip, ahead * Random.Range(2f, 12f) + Random.insideUnitCircle * 2.5f, new Color(1f, 1f, 1f, 0.55f), 0.4f * size, 0.9f * size, Like, 5);
+            Puffs.Begin("Bullet hit", 0.16f).Add(Artwork.Bang, end, Vector2.zero, Color.white, 0.2f * size, 0.55f * size, Like, 8);
             Puffs.Splash("Bullet hole", end, 0.8f * (float)scale, new Color32(0xFF, 0xD8, 0x70, 255), 8, Like);
         }
 
         protected override void Awake()
         {
             base.Awake();
+            glow = Parts.Line(gameObject, "glow", 2, AnimationCurve.Linear(0f, 0.55f, 1f, 1f), Like, 5);
             line = Parts.Line(gameObject, "trail", 2, AnimationCurve.Linear(0f, 0.55f, 1f, 1f), Like, 6);
         }
 
@@ -116,7 +122,10 @@ namespace BoplAbilities.Abilities.Military
             float left = Mathf.Clamp01(1f - seen / 0.26f);
             line.widthMultiplier = 0.62f * Size * left;
             line.startColor = new Color(1f, 0.93f, 0.7f, 0.25f * left);
-            line.endColor = new Color(1f, 0.93f, 0.7f, left);
+            line.endColor = new Color(1f, 0.97f, 0.84f, left);
+            glow.widthMultiplier = 1.35f * Size * Mathf.Sqrt(left);
+            glow.startColor = new Color(1f, 0.55f, 0.16f, 0.1f * left);
+            glow.endColor = new Color(1f, 0.55f, 0.16f, 0.6f * left);
         }
     }
 

@@ -341,6 +341,7 @@ namespace GameImprovements.BotLab
             var colors = Resources.FindObjectsOfTypeAll<PlayerColors>().First().playerColors;
             string[] levels = BotLab.Order("levels", "Normal").Split(',');
             Worn.Sure = null;
+            if (BotLab.Order("sharp", "") != "") Brain.OnlyOne = played % 2 + 1; // one of the two reads the other one's abilities, in turns
             for (int i = 0; i < bots; i++)
             {
                 var player = new Player(i + 1, i) { Color = colors[i + 1].playerMaterial, CanUseAbilities = true };
@@ -759,7 +760,7 @@ namespace GameImprovements.BotLab
             }
             // One line per round that a script can count: who won, what everybody had, and what the kill feed said.
             Extras.Feed.Tick();
-            BotLab.Say($"DUEL {GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}{(BotLab.Order("parts", "") != "" ? " | PARTS " + Worn.Told : "")} | AGAIN {string.Join(",", BotMatch.Brains.Select(b => b.Presses))}");
+            BotLab.Say($"DUEL {(Brain.OnlyOne == 0 || winner == null || dummyLeft || ticks > 6000 ? "" : winner.Player.Id == Brain.OnlyOne ? "SHARP " : "DULL ")}{GameSession.CurrentLevel()} {(Constants.isSpaceLevel ? 1 : 0)} {ticks} {(winner == null || dummyLeft || ticks > 6000 ? 0 : winner.Player.Id)} | {string.Join(" | ", BotMatch.Brains.Select(b => string.Join(",", b.Player.AbilityIcons.Select(i => SteamManager.instance.abilityIcons.sprites.First(s => s.sprite == i).name)) + ":" + string.Join(",", b.Used)))} | {string.Join("; ", Extras.Feed.Told.Skip(toldBefore))}{(BotLab.Order("parts", "") != "" ? " | PARTS " + Worn.Told : "")} | AGAIN {string.Join(",", BotMatch.Brains.Select(b => b.Presses))}");
             if (BotLab.Order("guess", "") != "" && played % 5 == 0) GuessLab.Tell();
             toldBefore = Extras.Feed.Told.Count;
             Time.captureDeltaTime = 0f;

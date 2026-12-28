@@ -82,6 +82,8 @@ test("play, tune, share a code and use it", async t => {
   await page.click("#openLog");
   await page.waitForSelector(".log .error");
   await shot(page, "6-log");
+  await page.click("text=Copy report");
+  await page.waitForFunction(() => /Report copied/.test(document.getElementById("toast")!.textContent!));
   await page.click("#closeDialog");
   await page.click("#openSettings");
   await shot(page, "7-settings");
@@ -166,4 +168,35 @@ test("a finished update waits until nobody is busy, then installs once", async t
   await change({ state: "getting" });
   await page.waitForFunction(() => /Getting launcher 9\.0\.0/.test(document.getElementById("notices")!.textContent!));
   await shot(page, "10-update-getting");
+});
+
+test("controllers show up, and an update says what's new", async t => {
+  const { page } = await open(t);
+  await page.evaluate(() => {
+    const button = { pressed: false, touched: false, value: 0 };
+    const pads = [["DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", { ...button }], ["Xbox 360 Controller (XInput STANDARD GAMEPAD)", { ...button }]] as const;
+    Object.assign(window, { pads });
+    navigator.getGamepads = () => pads.map(([id, b]) => ({ id, connected: true, buttons: [b], axes: [0, 0, 0, 0] })) as unknown as Gamepad[];
+  });
+  await page.waitForSelector("#pads li:nth-child(2)");
+  assert.deepEqual(await page.locator("#pads li").allTextContents().then(all => all.map(x => x.trim())), ["DualSense", "Xbox"]);
+  await page.evaluate(() => { (window as unknown as { pads: [string, { pressed: boolean }][] }).pads[1]![1].pressed = true; });
+  await page.waitForSelector("#pads li:nth-child(2).pressed");
+  assert.equal(await page.locator("#pads li.pressed").count(), 1, "only the one that was pressed");
+  await page.waitForTimeout(200);
+  await shot(page, "11-controllers");
+  for (const [a, b] of [["#pads", "#vanilla"], ["#pads", "footer"], ["#pads", ".mods"]]) {
+    const [x, y] = await Promise.all([page.locator(a!).boundingBox(), page.locator(b!).boundingBox()]);
+    assert.ok(x!.x + x!.width <= y!.x || y!.x + y!.width <= x!.x || x!.y + x!.height <= y!.y || y!.y + y!.height <= x!.y, `${a} doesn't lie on ${b}`);
+  }
+  await page.evaluate(() => { const { pads } = window as unknown as { pads: unknown[] }; pads.push(pads[0], pads[1]); });
+  await page.waitForSelector("#pads li:nth-child(4)");
+  assert.deepEqual(await page.locator("#pads li").allTextContents().then(all => all.map(x => x.trim())), ["1", "2", "3", "4"], "four of them still fit");
+  await page.click("#openSettings");
+  await page.click("text=Look");
+  await page.waitForSelector(".news li:nth-child(5)");
+  await page.waitForTimeout(200);
+  await shot(page, "12-news");
+  await page.click("text=Got it");
+  assert.equal(await page.locator("#dialog[open]").count(), 0);
 });

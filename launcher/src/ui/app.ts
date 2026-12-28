@@ -2,6 +2,7 @@ import type { ModView, View } from "../core/launcher.ts";
 import type { StoreMod } from "../core/thunderstore.ts";
 import type { Setting } from "../core/config.ts";
 import type { SetupState, SetupStep } from "../platform/platform.ts";
+import { NEWS } from "./news.ts";
 
 type Answer<T> = { ok: true; value: T } | { ok: false; message: string; help: string };
 declare global {
@@ -300,12 +301,46 @@ async function openLog() {
     }) : ["Nothing here yet. The log appears after you press Play modded."]));
     if (atEnd) box.scrollTop = box.scrollHeight;
   };
-  show("Log", box, el("div", { className: "actions" }, button("Copy", () => void ask("copyLog").then(() => toast("Log copied")))));
+  show("Log", box, el("div", { className: "actions" },
+    button("Copy report", () => void ask("copyReport").then(() => toast("Report copied", "Short enough for a chat: versions, mods and errors, without your name.")).catch(() => {}), "main"),
+    button("Copy the whole log", () => void ask("copyLog").then(() => toast("Log copied")).catch(() => {}))));
   try {
     await fill();
     box.scrollTop = box.scrollHeight;
     const timer = setInterval(() => (box.isConnected && $<HTMLDialogElement>("dialog").open ? void fill().catch(() => clearInterval(timer)) : clearInterval(timer)), 1500);
   } catch { close(); }
+}
+
+function openNews(version = NEWS[0]!.version) {
+  const news = NEWS.find(n => n.version === version);
+  if (!news) return false;
+  show(`New in ${news.version}`, el("ul", { className: "news" }, ...news.items.map(([title, more]) => el("li", {}, el("strong", {}, title), el("p", {}, more)))),
+    el("div", { className: "actions" }, button("Got it", close, "main")));
+  return true;
+}
+
+// ---- controllers
+
+/** "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)" is a DualSense. */
+function padName(id: string): string {
+  if (/dualsense|0ce6|0df2/i.test(id)) return "DualSense";
+  if (/dualshock|054c|^wireless controller/i.test(id)) return "DualShock";
+  if (/xbox|xinput|045e/i.test(id)) return "Xbox";
+  if (/pro controller|057e/i.test(id)) return "Switch Pro";
+  return id.replace(/\s*\(.*$/, "").slice(0, 22) || "Controller";
+}
+
+let padsShown = "";
+/** Browsers only tell about a controller after a button was pressed on it, so that's also how you find out which is which. */
+function lookAtPads() {
+  if (document.hidden || view?.running) return;
+  const pads = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected);
+  const now = pads.map(p => padName(p.id)).join("|");
+  if (now !== padsShown) {
+    padsShown = now;
+    $("pads").replaceChildren(...pads.map((p, i) => el("li", { title: `Controller ${i + 1}: ${padName(p.id)}` }, $<HTMLTemplateElement>("padIcon").content.cloneNode(true), pads.length > 2 ? String(i + 1) : padName(p.id))));
+  }
+  pads.forEach((p, i) => $("pads").children[i]?.classList.toggle("pressed", p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.6)));
 }
 
 function openSettings() {
@@ -317,6 +352,8 @@ function openSettings() {
     platform === "mac" && el("div", { className: "row" }, el("div", { className: "words" }, el("strong", {}, "Wine wrapper"), el("p", {}, wine ?? "Not found"))),
     ...others.map(file => el("div", { className: "row" }, el("div", { className: "words" }, el("strong", {}, file.replace(/\.cfg$/, "")), el("p", {}, "Mod settings")), button("Tune", () => void openTuning(file, file.replace(/\.cfg$/, ""))))),
     loaderInstalled && el("div", { className: "row" }, el("div", { className: "words" }, el("strong", {}, "Remove mods from the game"), el("p", {}, "Puts the game back to how Steam installed it. Your mods stay in the launcher.")), button("Remove", () => void work("Removing", () => ask("removeMods")).then(ok => { if (ok) { close(); toast("Mods removed from the game"); } }), "danger")),
+    el("div", { className: "row" }, el("div", { className: "words" }, el("strong", {}, "Controllers"), el("p", {}, "Press a button on one, and it shows up at the bottom of the window."))),
+    el("div", { className: "row" }, el("div", { className: "words" }, el("strong", {}, "What's new"), el("p", {}, `The last update was ${NEWS[0]!.version}`)), button("Look", () => openNews())),
     el("p", { className: "soft" }, `BoplLauncher ${version}. A fan project, not made by the makers of Bopl Battle or by Marvel.`));
 }
 
@@ -355,4 +392,5 @@ document.addEventListener("pointermove", ({ clientX, clientY }) => {
   $("slime").style.setProperty("--look-y", `${(y / far) * reach}px`);
 });
 
-void load().then(() => { if (view?.updated) toast(`Updated to ${view.version}`); });
+setInterval(lookAtPads, 60);
+void load().then(() => { if (view?.updated && (view.running || !openNews(view.version))) toast(`Updated to ${view.version}`); });

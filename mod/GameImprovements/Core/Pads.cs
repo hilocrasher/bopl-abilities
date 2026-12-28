@@ -20,6 +20,7 @@ namespace GameImprovements.Core
         internal struct Hands
         {
             internal ushort Buttons;
+            internal bool Sony;
             internal Vector2 Left, Right;
             internal float LeftTrigger, RightTrigger;
             internal bool Busy => Buttons != 0 || Left.magnitude > 0.5f || Right.magnitude > 0.5f || LeftTrigger > 0.5f || RightTrigger > 0.5f;
@@ -51,6 +52,9 @@ namespace GameImprovements.Core
             InputSystem.onBeforeUpdate -= Tick;
             InputSystem.onBeforeUpdate += Tick;
         }
+
+        /// <summary>What the button at the top is called on this one.</summary>
+        internal static string North(InputDevice? pad) => pad is UnityEngine.InputSystem.DualShock.DualShockGamepad || pad?.name.StartsWith("PlayStation") == true ? "triangle" : "Y";
 
         internal static bool IsStandIn(InputDevice pad) => Array.IndexOf(standIns, pad) >= 0;
         /// <summary>A stand-in that stays although the controller behind it went away.</summary>
@@ -102,7 +106,7 @@ namespace GameImprovements.Core
             missed[slot] = noticed ? 0f : missed[slot] + passed;
             if (missed[slot] < Patience) return;
             missed[slot] = twice[slot] = 0f;
-            mine = standIns[slot] = InputSystem.AddDevice<Gamepad>("Controller " + (slot + 1));
+            mine = standIns[slot] = InputSystem.AddDevice<Gamepad>((hands.Sony ? "PlayStation " : "Controller ") + (slot + 1));
             Plugin.Log.LogInfo($"The game missed controller {slot + 1}, handing its buttons on.");
             TakeOver(mine);
         }

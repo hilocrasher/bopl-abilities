@@ -28,6 +28,9 @@ namespace AbilityWorkshop.Screens
         internal static bool IsGuest(Player player) => GameLobby.isOnlineGame && BoplShared.BotId.IsPerson(player.steamId);
         internal static Wallet GuestWallet => Shop.Wallet.Of(1);
 
+        /// <summary>What the button at the top is called on this player's controller.</summary>
+        internal static string North(Player player) => player.inputDevice is UnityEngine.InputSystem.DualShock.DualShockGamepad || player.inputDevice?.name.StartsWith("PlayStation") == true ? "triangle" : "y";
+
         internal static bool IsHere(Player player) => GameLobby.isOnlineGame ? player.IsLocalPlayer && !IsGuest(player) : !IsBot(player);
 
         /// <summary>The people on this computer, in the order they sit.</summary>

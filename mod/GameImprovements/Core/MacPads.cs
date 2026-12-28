@@ -76,6 +76,7 @@ namespace GameImprovements.Core
                     heard[letter[4]] = Time.realtimeSinceStartup;
                     now[letter[4]] = letter[5] == 0 ? (Pads.Hands?)null : new Pads.Hands
                     {
+                        Sony = letter[5] == 2,
                         Buttons = (ushort)(letter[6] | letter[7] << 8), LeftTrigger = letter[8] / 255f, RightTrigger = letter[9] / 255f,
                         Left = new Vector2(Side(10), Side(12)), Right = new Vector2(Side(14), Side(16)),
                     };

@@ -17,15 +17,20 @@ namespace AbilityWorkshop.Screens
     internal static class WorkshopPage
     {
         private enum View { Parts, Swap, Saved }
+        private enum Sort { Kind, Price, Yours }
 
         private const float Low = 1040f, Side = 60f, Under = 240f, Right = 904f, RightWide = 956f;
         private static readonly string[] ShelfNames = { "tune it", "hit harder", "move you", "protect you" };
         private static readonly Color[] ShelfColors = { new Color32(0x6A, 0xA9, 0xDD, 255), new Color32(0xF0, 0x6A, 0x4F, 255), new Color32(0x5F, 0xD0, 0x6A, 255), new Color32(0xB7, 0x8B, 0xF2, 255) };
 
+        private static readonly Color Gained = new Color32(0x1C, 0x86, 0x3A, 255);
+
         private static Player player = null!;
         private static Wallet wallet = null!;
         private static int slot;
         private static View view;
+        private static Sort sort;
+        private static Part newest = Part.None;
         private static string typed = "", pointed = "";
         private static int typingSince;
         private static TextMeshProUGUI? nameText;
@@ -69,9 +74,12 @@ namespace AbilityWorkshop.Screens
             board.Clear();
             board.Backdrop(Draw.Deep);
             Draw.Words(board.Root, Side, 26f, 900f, 74f, "ability workshop", 62f, Draw.White);
+            Draw.Words(board.Root, 700f, 36f, 510f, 56f, player.UsesKeyboardAndMouse ? "q and e: next ability" : "shoulders: next ability. triggers: next page. " + Seats.North(player) + ": done", 23f, Draw.Pale);
             Draw.Coins(board.Root, 1660f, 32f, 62f, wallet.Coins, Draw.White);
             Three(board);
             Working(board, Pointed());
+            if (view == View.Parts)
+                board.Add("sort", board.Root, 1230f, 34f, 380f, 56f, sort switch { Sort.Price => "sorted: cheap first", Sort.Yours => "sorted: yours first", _ => "sorted: by kind" }, 27f, Draw.Pale, () => { sort = (Sort)(((int)sort + 1) % 3); Pages.Redraw(); });
             Tabs(board);
             if (view == View.Parts) Parts(board, Pointed()); else if (view == View.Swap) Swap(board); else Saved(board);
             board.Add("next", board.Root, Right + 300f, Low - 84f, RightWide - 300f, 84f, "use it next round", 42f, Draw.Orange, () => { AudioManager.Get()?.Play("accept"); Pages.Go(Page.Versus); });
@@ -113,8 +121,9 @@ namespace AbilityWorkshop.Screens
         {
             const float Wide = 820f, In = 20f;
             Build now = Now;
-            bool tries = trying != null && !now.Has(trying.Part) && Fits.Can(Ability, trying.Part) && now.Parts.Length < PartInfo.Most;
-            Build shown = tries ? now.With(parts: now.Parts.Append(trying!.Part)) : now;
+            bool tries = trying != null && !now.Has(trying.Part) && Fits.Can(Ability, trying.Part);
+            Part leaves = tries ? Leaves(now) : Part.None;
+            Build shown = tries ? With(now, trying!.Part) : now;
             Transform area = Draw.Framed(board.Root, Side, Under, Wide, Low - Under, 40f, Draw.White, Draw.Ink, 6f).transform;
             float wide = Wide - 12f - 2f * In;
 
@@ -134,7 +143,7 @@ namespace AbilityWorkshop.Screens
             if (tries)
             {
                 Transform tag = Draw.Box(area, In + wide / 2f - 170f, y + 306f, 340f, 42f, 21f, Draw.Gold).transform;
-                Draw.Words(tag, 16f, 0f, 308f, 42f, "this is it with " + trying!.Name, 25f, Draw.Ink, TextAlignmentOptions.Center);
+                Draw.Words(tag, 16f, 0f, 308f, 42f, leaves == Part.None ? "this is it with " + trying!.Name : $"{trying!.Name} instead of {leaves}", 25f, Draw.Ink, TextAlignmentOptions.Center);
             }
 
             y += 372f;
@@ -142,7 +151,7 @@ namespace AbilityWorkshop.Screens
             bool fits = Fits.For(Ability).Length > 0;
             for (int i = 0; i < PartInfo.Most; i++)
             {
-                bool has = i < now.Parts.Length, next = tries && i == now.Parts.Length;
+                bool goes = tries && i < now.Parts.Length && now.Parts[i] == leaves, has = i < now.Parts.Length && !goes, next = goes || tries && leaves == Part.None && i == now.Parts.Length;
                 Part part = has ? now.Parts[i] : next ? trying!.Part : Part.None;
                 RectTransform socket = board.Add("socket" + i, area, In + i * (half + 14f), y, half, 84f, 30f, has ? Draw.Chosen : next ? Draw.Gold : Draw.Pale, has || next ? Draw.Ink : Draw.Same, () => TakeOff(part), off: !has, thick: 4f);
                 if (has || next) Draw.Picture(socket, 18f, 17f, 50f, 50f, Draw.Icon(part)).color = Draw.Ink;
@@ -153,26 +162,30 @@ namespace AbilityWorkshop.Screens
             y += 98f;
             float cooldown = 1f, size = 1f, speed = 1f;
             foreach (PartInfo part in shown.Parts.Select(PartInfo.Of)) { cooldown *= (float)part.Cooldown; size *= (float)part.Size; speed *= (float)part.Speed; }
+            float cooldownNow = 1f, sizeNow = 1f, speedNow = 1f;
+            foreach (PartInfo part in now.Parts.Select(PartInfo.Of)) { cooldownNow *= (float)part.Cooldown; sizeNow *= (float)part.Size; speedNow *= (float)part.Speed; }
             float seconds = Seconds(player.Abilities[slot]);
-            Stat(area, In, y, wide, "cooldown", cooldown, seconds > 0f ? (seconds * cooldown).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " seconds" : Change(cooldown), true);
-            Stat(area, In, y + 46f, wide, "size", size, Change(size), false);
-            Stat(area, In, y + 92f, wide, "speed", speed, Change(speed), false);
+            Stat(area, In, y, wide, "cooldown", cooldown, cooldownNow, t => seconds > 0f ? (seconds * t).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s" : Change(t), true);
+            Stat(area, In, y + 46f, wide, "size", size, sizeNow, Change, false);
+            Stat(area, In, y + 92f, wide, "speed", speed, speedNow, Change, false);
 
             bool saved = wallet.Saved.Any(b => b.Text == now.Text), empty = now.Plain && now.Named.Length == 0;
-            Draw.Words(area, In, y + 150f, wide - 330f, 60f, "the dark line is the ability without parts.", 22f, Draw.Ink, wrap: true);
+            Draw.Words(area, In, y + 150f, wide - 330f, 60f, tries ? "from what you have now to what it would be." : "the dark line is the ability without parts.", 22f, Draw.Ink, wrap: true);
             board.Add("save", area, In + wide - 310f, y + 148f, 310f, 64f, saved ? "saved" : "save this build", 28f, Draw.White, () => { AudioManager.Get()?.Play("accept2"); wallet.Keep(Now); Pages.Redraw(); }, off: saved || empty);
         }
 
         private static string Change(float times) => Mathf.Abs(times - 1f) < 0.01f ? "normal" : times.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x";
 
-        private static void Stat(Transform area, float x, float y, float wide, string name, float times, string value, bool moreIsWorse)
+        private static void Stat(Transform area, float x, float y, float wide, string name, float times, float before, Func<float, string> say, bool moreIsWorse)
         {
-            float bar = wide - 340f;
+            float bar = wide - 400f;
+            bool moves = Mathf.Abs(times - before) > 0.01f;
             Draw.Words(area, x, y, 160f, 42f, name, 28f, Draw.Ink);
             Draw.Box(area, x + 160f, y + 11f, bar, 20f, 10f, Draw.Pale);
             Draw.Box(area, x + 160f, y + 11f, Mathf.Clamp(bar * times * 0.4f, 20f, bar), 20f, 10f, Mathf.Abs(times - 1f) < 0.01f ? Draw.Same : times > 1f == moreIsWorse ? Draw.Worse : Draw.Better);
             Draw.Box(area, x + 160f + bar * 0.4f - 2f, y + 5f, 4f, 32f, 2f, Draw.Ink);
-            Draw.Words(area, x + 160f + bar, y, 180f, 42f, value, 28f, Draw.Ink, TextAlignmentOptions.Right);
+            if (moves) Draw.Box(area, x + 160f + Mathf.Clamp(bar * before * 0.4f, 20f, bar) - 11f, y + 10f, 22f, 22f, 11f, Draw.Gold); // where it is now
+            Draw.Words(area, x + 160f + bar, y, 240f, 42f, moves ? say(before) + " > " + say(times) : say(times), 28f, moves ? times > before == moreIsWorse ? Draw.Warn : Gained : Draw.Ink, TextAlignmentOptions.Right);
         }
 
         /// <summary>How long the ability needs without parts. Some keep that number somewhere else.</summary>
@@ -203,23 +216,37 @@ namespace AbilityWorkshop.Screens
 
         private static void Parts(Board board, PartInfo? pointedAt)
         {
-            const float Label = 148f, Gap = 10f, High = 116f, Wide = (RightWide - Label - 4f * Gap) / 4f;
+            const float Gap = 10f, High = 116f;
+            float label = sort == Sort.Kind ? 148f : 0f, wide = (RightWide - label - (sort == Sort.Kind ? 4f : 3f) * Gap) / 4f, left = label == 0f ? 0f : label + Gap;
             Build now = Now;
-            for (int shelf = 0; shelf < ShelfNames.Length; shelf++)
+            List<PartInfo[]> lines;
+            if (sort == Sort.Kind) lines = Enumerable.Range(0, ShelfNames.Length).Select(shelf => PartInfo.All.Where(p => (int)p.Shelf == shelf).ToArray()).ToList();
+            else
             {
-                float y = Inside + shelf * (High + Gap);
-                Draw.Box(board.Root, Right, y, Label, High, 24f, ShelfColors[shelf]);
-                Draw.Words(board.Root, Right + 12f, y, Label - 24f, High, ShelfNames[shelf], 33f, Draw.Ink, TextAlignmentOptions.Center, wrap: true);
+                List<PartInfo> all = (sort == Sort.Price
+                    ? PartInfo.All.OrderBy(p => Fits.Can(Ability, p.Part) ? 0 : 1).ThenBy(p => wallet.Owns(p.Part) ? 0 : p.Price)
+                    : PartInfo.All.OrderBy(p => now.Has(p.Part) ? 0 : wallet.Owns(p.Part) ? 1 : 2).ThenBy(p => Fits.Can(Ability, p.Part) ? 0 : 1)).ThenBy(p => p.Price).ToList();
+                lines = Enumerable.Range(0, (all.Count + 3) / 4).Select(i => all.Skip(i * 4).Take(4).ToArray()).ToList();
+            }
+            for (int line = 0; line < lines.Count; line++)
+            {
+                float y = Inside + line * (High + Gap);
+                if (label > 0f)
+                {
+                    Draw.Box(board.Root, Right, y, label, High, 24f, ShelfColors[line]);
+                    Draw.Words(board.Root, Right + 12f, y, label - 24f, High, ShelfNames[line], 33f, Draw.Ink, TextAlignmentOptions.Center, wrap: true);
+                }
                 int across = 0;
-                foreach (PartInfo part in PartInfo.All.Where(p => (int)p.Shelf == shelf))
+                foreach (PartInfo part in lines[line])
                 {
                     bool on = now.Has(part.Part), own = wallet.Owns(part.Part), fits = Fits.Can(Ability, part.Part);
-                    RectTransform tile = board.Add("part " + part.Name, board.Root, Right + Label + Gap + across++ * (Wide + Gap), y, Wide, High, 26f, !fits ? Draw.Navy : on ? Draw.Chosen : own ? Draw.White : Draw.Pale, fits ? Draw.Ink : Draw.Clear, () => Act(part.Part), thick: 4f);
+                    RectTransform tile = board.Add("part " + part.Name, board.Root, Right + left + across++ * (wide + Gap), y, wide, High, 26f, !fits ? Draw.Navy : on ? Draw.Chosen : own ? Draw.White : Draw.Pale, fits ? Draw.Ink : Draw.Clear, () => Act(part.Part), thick: 4f);
                     Color ink = fits ? Draw.Ink : Draw.Same;
+                    if (label == 0f && fits) Draw.Box(tile, wide - 34f, 14f, 18f, 18f, 9f, ShelfColors[(int)part.Shelf]);
                     Draw.Picture(tile, 14f, 14f, 44f, 44f, Draw.Icon(part.Part)).color = ink;
-                    Draw.Words(tile, 66f, 12f, Wide - 78f, 48f, part.Name, 34f, ink);
-                    if (!fits) Draw.Words(tile, 14f, 66f, Wide - 28f, 36f, "doesn't fit", 24f, ink);
-                    else if (on || own) Draw.Words(tile, 14f, 66f, Wide - 28f, 36f, on ? "on" : "yours", 24f, ink);
+                    Draw.Words(tile, 66f, 12f, wide - 78f, 48f, part.Name, 34f, ink);
+                    if (!fits) Draw.Words(tile, 14f, 66f, wide - 28f, 36f, "doesn't fit", 24f, ink);
+                    else if (on || own) Draw.Words(tile, 14f, 66f, wide - 28f, 36f, on ? "on" : "yours", 24f, ink);
                     else Draw.Coins(tile, 14f, 70f, 28f, part.Price, wallet.Coins < part.Price ? Draw.Warn : Draw.Ink);
                 }
             }
@@ -246,7 +273,7 @@ namespace AbilityWorkshop.Screens
             if (!Fits.Can(Ability, part.Part)) return "doesn't fit";
             if (now.Has(part.Part)) return "press to take off";
             bool full = now.Parts.Length >= PartInfo.Most;
-            if (wallet.Owns(part.Part)) return full ? "take one off first" : "press to put on";
+            if (wallet.Owns(part.Part)) return full ? "press to trade for " + Leaves(now) : "press to put on";
             if (wallet.Coins < part.Price) return $"{part.Price - wallet.Coins} more {(part.Price - wallet.Coins == 1 ? "coin" : "coins")}";
             return "press to buy";
         }
@@ -329,7 +356,7 @@ namespace AbilityWorkshop.Screens
             Build now = Now;
             StopTyping();
             if (now.Has(part)) { TakeOff(part); return; }
-            if (!Fits.Can(Ability, part) || wallet.Owns(part) && now.Parts.Length >= PartInfo.Most) { AudioManager.Get()?.Play("smallError"); return; }
+            if (!Fits.Can(Ability, part)) { AudioManager.Get()?.Play("smallError"); return; }
             bool bought = false;
             if (!wallet.Owns(part))
             {
@@ -337,7 +364,31 @@ namespace AbilityWorkshop.Screens
                 bought = true;
             }
             AudioManager.Get()?.Play(bought ? "accept" : "accept2");
-            if (now.Parts.Length < PartInfo.Most) wallet.Use(now.With(parts: now.Parts.Append(part)));
+            wallet.Use(With(now, part));
+            newest = part;
+            Pages.Redraw();
+        }
+
+        /// <summary>With both places taken, a new part goes where the older one was. That one stays yours.</summary>
+        private static Part Leaves(Build now) => now.Parts.Length < PartInfo.Most ? Part.None : now.Parts.FirstOrDefault(p => p != newest);
+        private static Build With(Build now, Part part) => Leaves(now) is var old && old == Part.None ? now.With(parts: now.Parts.Append(part)) : now.With(parts: now.Parts.Where(p => p != old).Append(part));
+
+        /// <summary>The next or the previous of your three, from the shoulder buttons or Q and E.</summary>
+        internal static void Turn(int way)
+        {
+            int[] order = Order(player);
+            slot = order[(Array.IndexOf(order, slot) + way + order.Length) % order.Length];
+            StopTyping();
+            AudioManager.Get()?.Play("navigateMenu2");
+            Pages.Redraw();
+        }
+
+        /// <summary>From parts to swapping to the saved ones, from the triggers.</summary>
+        internal static void Flip(int way)
+        {
+            view = (View)(((int)view + way + 3) % 3);
+            StopTyping();
+            AudioManager.Get()?.Play("navigateMenu2");
             Pages.Redraw();
         }
 

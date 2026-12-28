@@ -166,7 +166,7 @@ namespace GameImprovements.Bots
             if (next == null) return;
             // With only one place left, the button stands above "join" like on the local screen.
             add.transform.position = next.Frame.position + Away(next.Box) + (second != null && next == side ? next.Frame.TransformVector(Vector3.up * (next.Frame.rect.height * 0.5f + next.Frame.rect.width * 0.22f)) : Vector3.zero);
-            add.Text = screen.characterSelectBox.currentGamePad != null ? "bot (Y)" : "add bot";
+            add.Text = screen.characterSelectBox.currentGamePad != null ? "bot (" + Core.Pads.North(screen.characterSelectBox.currentGamePad) + ")" : "add bot";
             add.Color(screen.blue, screen.darkBlue, screen.darkBlue);
         }
 

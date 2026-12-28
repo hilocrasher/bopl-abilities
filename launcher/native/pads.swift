@@ -46,8 +46,8 @@ func askedToLeave() -> Bool {
 }
 
 /// "BPAD", which controller, then the same numbers in the same order as Windows has them.
-func send(_ slot: Int, _ hands: Hands?) {
-  var bytes: [UInt8] = [0x42, 0x50, 0x41, 0x44, UInt8(slot), hands == nil ? 0 : 1]
+func send(_ slot: Int, _ hands: Hands?, sony: Bool = false) {
+  var bytes: [UInt8] = [0x42, 0x50, 0x41, 0x44, UInt8(slot), hands == nil ? 0 : sony ? 2 : 1] // so the game can say triangle instead of Y
   let h = hands ?? Hands()
   bytes += [UInt8(h.buttons & 0xFF), UInt8(h.buttons >> 8), h.leftTrigger, h.rightTrigger]
   for side in [h.leftX, h.leftY, h.rightX, h.rightY] { let u = UInt16(bitPattern: side); bytes += [UInt8(u & 0xFF), UInt8(u >> 8)] }
@@ -238,7 +238,7 @@ beat.setEventHandler {
   }
   for i in 0..<4 where now[i] != last[i] || now[i] != nil && Date().timeIntervalSince(said[i]) > 0.1 {
     if last[i] == Hands(), let h = now[i], h != last[i], pretend == nil { print("controller \(i + 1) pressed") }
-    send(i, now[i]); last[i] = now[i]; said[i] = Date()
+    send(i, now[i], sony: seats[i]?.extendedGamepad is GCDualSenseGamepad || seats[i]?.extendedGamepad is GCDualShockGamepad || pretend != nil); last[i] = now[i]; said[i] = Date()
   }
 }
 beat.resume()

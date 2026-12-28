@@ -43,7 +43,7 @@ namespace AbilityWorkshop.Screens
                 Draw.Words(area, 96f, y, 190f, 64f, $"+{got} coins", 40f, Draw.Ink);
                 Draw.Coins(area, 300f, y + 10f, 44f, Seats.Wallet(player).Coins, Draw.Ink);
                 board.Add("open" + player.Id, area, 18f, y + 74f, Wide - 48f, 74f, "open the workshop", 36f, Draw.Orange, () => Pages.Open(player));
-                Draw.Words(area, 18f, y + 148f, Wide - 48f, 28f, player.UsesKeyboardAndMouse ? "or press tab" : "or press y", 22f, Draw.Ink, TextAlignmentOptions.Center);
+                Draw.Words(area, 18f, y + 148f, Wide - 48f, 28f, player.UsesKeyboardAndMouse ? "or press tab" : "or press " + Seats.North(player), 22f, Draw.Ink, TextAlignmentOptions.Center);
                 y += 178f;
             }
             foreach (var (text, bad) in news)

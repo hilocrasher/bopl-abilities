@@ -3,6 +3,7 @@ import path from "node:path";
 import { Launcher } from "./core/launcher.ts";
 import { OUR_MODS } from "./core/mods.ts";
 import { explain } from "./core/problem.ts";
+import { report } from "./core/report.ts";
 import { Mac } from "./platform/mac.ts";
 import type { Platform } from "./platform/platform.ts";
 import { Pretend } from "./platform/pretend.ts";
@@ -79,6 +80,7 @@ const start = async () => {
     removeMods: () => launcher.removeMods(),
     log: () => launcher.log(),
     copyLog: async () => copy(await launcher.log()),
+    copyReport: async () => copy(report(await launcher.view(), await launcher.log().catch(() => ""))),
     openGameFolder: async () => { const { game } = await launcher.view(); if (game) await shell.openPath(game); },
     openStorePage: async (page: unknown) => { if (/^https:\/\/thunderstore\.io\//.test(String(page))) await shell.openExternal(String(page)); },
     updateMods: () => launcher.updateMods(),

@@ -90,11 +90,26 @@ namespace AbilityWorkshop.Screens
             {
                 bool typing = WorkshopPage.Typing;
                 bool back = big!.Listen(typing);
+                if (Page == Page.Workshop && !typing && Shortcut()) return;
                 if (Page == Page.Workshop) WorkshopPage.Tick(big);
                 if (Page == Page.Versus) VersusPage.Tick();
                 if (back && Busy) { AudioManager.Get()?.Play("return3"); if (Page == Page.Versus) Go(Page.Workshop); else Go(Page.Card); return; }
             }
             if (stale) Paint();
+        }
+
+        /// <summary>The quick ways around the workshop, so nobody has to walk through it with the stick.</summary>
+        private static bool Shortcut()
+        {
+            Gamepad? pad = big!.Pad is { added: true } mine ? mine : null;
+            Keyboard? keys = big.Keys ? Keyboard.current : null;
+            int turn = (pad?.rightShoulder.wasPressedThisFrame == true || keys?.eKey.wasPressedThisFrame == true ? 1 : 0) - (pad?.leftShoulder.wasPressedThisFrame == true || keys?.qKey.wasPressedThisFrame == true ? 1 : 0);
+            int flip = (pad?.rightTrigger.wasPressedThisFrame == true ? 1 : 0) - (pad?.leftTrigger.wasPressedThisFrame == true ? 1 : 0);
+            if (turn != 0) WorkshopPage.Turn(turn);
+            if (flip != 0) WorkshopPage.Flip(flip);
+            if (pad?.buttonWest.wasPressedThisFrame == true) big.Press("sort");
+            if (pad?.buttonNorth.wasPressedThisFrame == true) { big.Press("next"); return true; }
+            return false;
         }
 
         internal static void Open(Player player)

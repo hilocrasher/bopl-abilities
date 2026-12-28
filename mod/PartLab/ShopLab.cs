@@ -88,7 +88,7 @@ namespace AbilityWorkshop.PartLab
         {
             yield return Wait(0.5f);
             foreach (string line in Pretend.Run()) { if (line.StartsWith("FAIL")) failed++; Say(line); }
-            var walk = Order("shop", "1") switch { "hands" => Hands(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "picker" => Picker(), "films" => Films(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), "tour" => Tour(), _ => Walk() };
+            var walk = Order("shop", "1") switch { "hands" => Hands(), "ways" => Ways(), "odd" => new Odd(this).Run(), "mash" => new Odd(this).Mash(), "looks" => new Odd(this).Looks(), "picker" => Picker(), "films" => Films(), "resize" => new Odd(this).Resize(), "replays" => new Odd(this).Replays(), "ends" => new Odd(this).Ends(), "tour" => Tour(), _ => Walk() };
             while (true)
             {
                 object? step;
@@ -188,6 +188,81 @@ namespace AbilityWorkshop.PartLab
             AccessTools.Field(typeof(Wallet), "read").SetValue(null, false);
             Check(Wallet.Of(0) != first && Pocket(Wallet.Of(0)) == before && Wallet.Of(0).Saved.Count == 1 && Wallet.Of(0).Saved[0].Name == "Wasp 7", "still there after a restart: " + Pocket(Wallet.Of(0)));
             Check(Foe.Abilities.Sum(a => BotParts.For(Foe, a.name).Parts.Length) >= mine, "the bot kept its parts: " + (Slime(Foe) == null ? "(already gone)" : Worn(Foe)));
+        }
+
+        /// <summary>Sorting, comparing, trading a part for another one, and the whole workshop with nothing but a controller.</summary>
+        private IEnumerator Ways()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            Wallet first = Wallet.Of(0);
+            first.Earn(60);
+            foreach (Part part in new[] { Part.Quick, Part.Twin, Part.Big }) first.Buy(part);
+            first.Use(new Build("Bow", new[] { Part.Quick, Part.Twin }));
+            Match(new[] { "Bow", "Dash", "Grenade" }, new[] { "Grenade", "Missile", "Bow" }, true);
+            Me.UsesKeyboardAndMouse = false;
+            Me.inputDevice = pad;
+            yield return EndRound(true);
+            for (float t = 0f; t < 8f && Pages.Page != Page.Card; t += Time.unscaledDeltaTime) yield return null;
+            yield return Wait(0.4f);
+            yield return Tap(pad, GamepadButton.Y);
+            Check(Pages.Page == Page.Workshop, "Y opens the workshop");
+            Check(Big.Ids.Contains("sort"), "there is a button to sort");
+            string Parts() => string.Join(" ", Big.Ids.Where(i => i.StartsWith("part ")).Select(i => i.Substring(5)));
+            string kind = Parts();
+            int count = PartInfo.All.Length;
+            Big.Focus = "part Big"; yield return Wait(0.5f);
+            yield return Shoot("compare");
+            yield return Tap(pad, GamepadButton.A); yield return Wait(0.1f);
+            Build now = Mine.For("Bow");
+            Check(now.Parts.Length == 2 && now.Has(Part.Big), "a third part takes the place of one: " + now.Name);
+            Check(Mine.Owns(Part.Quick) && Mine.Owns(Part.Twin), "and the other one stays mine");
+            yield return Tap(pad, GamepadButton.X); yield return Wait(0.1f);
+            string price = Parts();
+            Check(price != kind && Big.Ids.Count(i => i.StartsWith("part ")) == count, "X sorts by price: " + price);
+            var prices = price.Split(' ').Select(n => PartInfo.All.First(p => p.Name == n)).Where(p => Fits.Can("Bow", p.Part)).Select(p => Mine.Owns(p.Part) ? 0 : p.Price).ToList();
+            Check(prices.SequenceEqual(prices.OrderBy(p => p)), "cheap ones first: " + string.Join(" ", prices));
+            yield return Shoot("cheap");
+            yield return Tap(pad, GamepadButton.X); yield return Wait(0.1f);
+            Check(Parts().Split(' ').Take(2).All(n => now.Parts.Any(p => p.ToString() == n)), "then what's on it and what's mine: " + Parts());
+            yield return Shoot("yours");
+            yield return Tap(pad, GamepadButton.X); yield return Wait(0.1f);
+            Check(Parts() == kind, "and by kind again");
+            var seen = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < 3; i++) { yield return Tap(pad, GamepadButton.RightShoulder); yield return Wait(0.1f); seen.Add((string)AccessTools.PropertyGetter(typeof(WorkshopPage), "Ability").Invoke(null, null)); }
+            Check(seen.Distinct().Count() == 3 && seen[2] == "Bow", "the shoulder goes through my three: " + string.Join(", ", seen));
+            yield return Tap(pad, GamepadButton.LeftShoulder); yield return Wait(0.1f);
+            Check((string)AccessTools.PropertyGetter(typeof(WorkshopPage), "Ability").Invoke(null, null) == seen[1], "and back");
+            InputSystem.QueueStateEvent(pad, new GamepadState { rightTrigger = 1f }); yield return Wait(0.08f); InputSystem.QueueStateEvent(pad, new GamepadState()); yield return Wait(0.1f);
+            Check(Big.Ids.Any(i => i.StartsWith("all ")), "the trigger opens swapping");
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1f }); yield return Wait(0.08f); InputSystem.QueueStateEvent(pad, new GamepadState()); yield return Wait(0.1f);
+            Check(Big.Ids.Any(i => i.StartsWith("part ")), "and the other one goes back to the parts");
+            yield return Tap(pad, GamepadButton.RightShoulder); yield return Wait(0.1f); // back to the one with parts
+            // Every part can be reached with the stick, in every order.
+            for (int order = 0; order < 3; order++)
+            {
+                var been = new System.Collections.Generic.HashSet<string>();
+                been.Add("tab parts");
+                var open = new System.Collections.Generic.Queue<string>(been);
+                while (open.Count > 0)
+                {
+                    string from = open.Dequeue();
+                    foreach (Vector2 way in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
+                    {
+                        Big.Focus = from;
+                        AccessTools.Method(typeof(Board), "Step").Invoke(Big, new object[] { way });
+                        if (been.Add(Big.Focus)) open.Enqueue(Big.Focus);
+                    }
+                }
+                string[] never = Big.Ids.Where(i => !been.Contains(i)).ToArray();
+                Check(never.Length == 0, $"the stick gets everywhere (order {order}, {been.Count} buttons){(never.Length > 0 ? ", never: " + string.Join(", ", never) : "")}");
+                Big.Focus = "tab parts";
+                yield return Tap(pad, GamepadButton.X); yield return Wait(0.1f);
+            }
+            yield return Tap(pad, GamepadButton.Y); yield return Wait(0.1f);
+            Check(Pages.Page == Page.Versus, "Y is done here, on to the next round");
+            yield return Tap(pad, GamepadButton.B); yield return Wait(0.1f);
+            Check(Pages.Page == Page.Workshop, "B goes back");
         }
 
         /// <summary>Points at every part and takes a picture in the middle of its little scene.</summary>

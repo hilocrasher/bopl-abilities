@@ -110,7 +110,7 @@ namespace GameImprovements.Bots
                 }
                 if (use.Name == "Gust" || use.Name == "Time stop" || use.Name == "Revival") use.StillGood ??= () => Stays(me, use.Name); // it has moved on a bit by the time the button goes down
                 if (use.Name == "Duplicator" || use.Name == "Growth ray" || use.Name == "Smoke" || use.Name == "Engine" || use.Name == "Tesla coil") use.Score -= 0.1f * me.Used[slot];
-                float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f);
+                float needed = Mathf.Lerp(0.62f, 0.36f, me.Persona.Trigger) - Mathf.Min(0.3f, me.Waiting(slot) * 0.08f) - 0.07f * me.Opening;
                 if (use.Score < needed || use.Score + Random.value * 0.12f <= most) continue;
                 most = use.Score;
                 best = use;

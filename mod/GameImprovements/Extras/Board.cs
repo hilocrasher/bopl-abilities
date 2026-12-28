@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameImprovements.Bots;
@@ -117,6 +118,20 @@ namespace GameImprovements.Extras
 
         // ---- the card
 
+        private static Func<bool>? shopping;
+
+        /// <summary>The Ability Workshop needs the whole screen while somebody builds.</summary>
+        internal static bool Shopping()
+        {
+            if (shopping == null)
+            {
+                Type? pages = AccessTools.TypeByName("AbilityWorkshop.Screens.Pages");
+                var busy = pages == null ? null : AccessTools.PropertyGetter(pages, "Busy");
+                shopping = busy == null ? () => false : (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), busy);
+            }
+            return shopping();
+        }
+
         private static void Tick()
         {
             Maps.Look();
@@ -128,7 +143,7 @@ namespace GameImprovements.Extras
             if (Time.frameCount % 20 == 0) Watch();
             if (over && !GameSessionHandler.HasGameEnded()) over = false;
             bool menu = SettingsPage.ExitMenu && !Front.Busy;
-            bool score = over && !inMenus && Options.Stats && !FinalKill.Playing && Time.unscaledTime - endedAt > 1.2f && WinnerTriangleCanvas.HasBeenSpawned
+            bool score = over && !inMenus && !Shopping() && Options.Stats && !FinalKill.Playing && Time.unscaledTime - endedAt > 1.2f && WinnerTriangleCanvas.HasBeenSpawned
                 && WinnerTriangleCanvas.instance.gameObject.activeInHierarchy && !Front.Busy;
             bool show = !inMenus && !GameLobby.isPlayingAReplay && (menu || score);
             if (canvas == null) { if (!show) return; Build(); }
@@ -156,7 +171,7 @@ namespace GameImprovements.Extras
                 if (row.Shows != player.Id)
                 {
                     row.Shows = player.Id;
-                    foreach (Transform old in row.Face) Object.Destroy(old.gameObject);
+                    foreach (Transform old in row.Face) UnityEngine.Object.Destroy(old.gameObject);
                     Feed.Face(row.Face, player);
                 }
                 int[] numbers = { tally.Wins, tally.Kills, tally.Deaths, tally.Best };
@@ -170,7 +185,7 @@ namespace GameImprovements.Extras
         private static void Build()
         {
             canvas = Page("bopl board", 29000);
-            Object.DontDestroyOnLoad(canvas);
+            UnityEngine.Object.DontDestroyOnLoad(canvas);
             Shapes.Card(160, 10f, out Sprite panel, out Sprite panelEdge);
             card = (RectTransform)Put(canvas.transform, "card", Vector2.zero, new Vector2(620f, 300f)).transform;
             back = Plate(card, "panel", Vector2.zero, card.sizeDelta, panel, Sky);

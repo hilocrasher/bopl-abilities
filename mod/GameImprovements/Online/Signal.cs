@@ -56,7 +56,7 @@ namespace GameImprovements.Online
             for (int i = 0; i < rows.Count; i++)
             {
                 Row row = rows[i];
-                bool used = Options.Signal && i < people.Count && !Extras.Board.Visible;
+                bool used = Options.Signal && i < people.Count && !Extras.Board.Visible && !Extras.Board.Shopping();
                 if (row.Whole.activeSelf != used) row.Whole.SetActive(used);
                 if (!used) continue;
                 var (id, _, quiet, ping) = people[i];

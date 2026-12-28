@@ -22,7 +22,7 @@ namespace GameImprovements
     {
         public const string Id = "gameimprovements";
         public const string Name = "GameImprovements";
-        public const string Version = "0.2.1";
+        public const string Version = "0.3.0";
 
         internal static ManualLogSource Log = null!;
         private static readonly HashSet<string> said = new HashSet<string>();

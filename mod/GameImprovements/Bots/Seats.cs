@@ -301,7 +301,7 @@ namespace GameImprovements.Bots
             for (int i = 0; i < kit.Count; i++) kit[i].Show(here && i < Slots);
             if (free)
             {
-                add.Text = Gamepad.all.Count > 0 && CharacterSelectBox.deviceIds.Any(d => d != 0) ? "bot (Y)" : "add bot";
+                add.Text = Gamepad.all.Count > 0 && CharacterSelectBox.deviceIds.Any(d => d != 0) ? "bot (" + Pads.North(Gamepad.all[0]) + ")" : "add bot";
                 add.Color(join.baseColor, join.borderBaseColor, join.textBaseColor);
             }
             if (!IsBot) { Named(false); return; }

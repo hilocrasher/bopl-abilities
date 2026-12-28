@@ -193,7 +193,7 @@ namespace GameImprovements.Extras
                 Take(next);
                 return;
             }
-            Note.Show("hold triangle or Y to save these three", 2.5f);
+            Note.Show($"hold {Pads.North(Gamepad.current)} to save these three", 2.5f);
         }
 
         private sealed class Hold : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler

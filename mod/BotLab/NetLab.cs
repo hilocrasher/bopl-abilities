@@ -79,7 +79,7 @@ namespace GameImprovements.BotLab
         private static readonly bool[] thumbs = new bool[5];
         private static Vector2 lean;
         private static float letGoAt;
-        private static bool closing;
+        private static bool closing, scored;
 
         /// <summary>What the made-up controller does in a round: walk, jump and use everything.</summary>
         private static void Thumbs()
@@ -242,7 +242,7 @@ namespace GameImprovements.BotLab
             private static void Prefix()
             {
                 if (!GameLobby.isOnlineGame) return;
-                round++; tick = 0; pausedAt = int.MaxValue; apartNow = false; mine.Clear(); trail.Clear();
+                round++; tick = 0; scored = false; pausedAt = int.MaxValue; apartNow = false; mine.Clear(); trail.Clear();
                 foreach (var old in theirs.Keys.Where(k => k.Item1 < round).ToList()) theirs.Remove(old);
                 Player? me = PlayerHandler.Get().PlayerList().FirstOrDefault(p => p.IsLocalPlayer);
                 brain = me == null || mash || Random.value < 0.15f ? null : new Brain(me, Level.All[Random.Range(0, 3)], Persona.All[Random.Range(0, Persona.All.Length)]);
@@ -438,7 +438,8 @@ namespace GameImprovements.BotLab
             {
                 if (Time.timeScale > 0f) Time.timeScale = speed;
                 Thumbs();
-                if (tick != lastTick) { lastTick = tick; lastTickAt = now; } else if (tick > 0 && !GameSessionHandler.HasGameEnded()) worstStop = Mathf.Max(worstStop, now - lastTickAt);
+                if (GameSessionHandler.HasGameEnded()) scored = true; // the way to the next round is no stop
+                if (tick != lastTick) { lastTick = tick; lastTickAt = now; } else if (tick > 0 && !scored && !GameSessionHandler.HasGameEnded()) worstStop = Mathf.Max(worstStop, now - lastTickAt);
                 if (Alarm && !told) { told = true; BotLab.Say($"the sign says out of sync, round {round} tick {tick}"); }
                 if (leaving && tick > 200) { leaving = false; left++; BotLab.Say($"I leave in round {round}"); PretendSteam.Say("left"); GameSessionHandler.LeaveGame(true); PretendSteam.Leave(); pressAt = now + 4f; StartCoroutine(Again(4f)); }
                 return;

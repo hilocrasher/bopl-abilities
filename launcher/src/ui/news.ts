@@ -1,5 +1,8 @@
 /** What an update brings, in the words of somebody who plays. Newest first. */
 export const NEWS: { version: string; items: [title: string, more: string][] }[] = [
+  { version: "0.11.1", items: [
+    ["Friends page fixed", "It connects again while BoplAbilities is on."],
+  ] },
   { version: "0.11.0", items: [
     ["Settings in the game", "Press the gear in the menus. In a match, open the exit menu first."],
     ["Better aiming on or off", "Everyone picks for themselves, even in the same match."],

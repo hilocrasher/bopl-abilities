@@ -23,7 +23,10 @@ namespace GameImprovements.Online
         internal static Crew? Mine;
 
         /// <summary>Test games are full of made-up things, so they never write to a real person.</summary>
-        internal static bool Quiet => Chainloader.PluginInfos.Keys.Any(k => k.IndexOf("lab", StringComparison.OrdinalIgnoreCase) >= 0 || k.IndexOf("selftest", StringComparison.OrdinalIgnoreCase) >= 0);
+        internal static bool Quiet => Chainloader.PluginInfos.Keys.Any(IsTest);
+
+        /// <summary>Test plugins are called "one of our mods, dot, something". The whole start of the name counts: "boplabilities" itself has "lab" in it.</summary>
+        internal static bool IsTest(string plugin) => new[] { "boplabilities.", "gameimprovements.", "abilityworkshop." }.Any(ours => plugin.StartsWith(ours, StringComparison.OrdinalIgnoreCase));
 
         internal static void Install()
         {

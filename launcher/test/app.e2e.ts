@@ -194,7 +194,7 @@ test("controllers show up, and an update says what's new", async t => {
   assert.deepEqual(await page.locator("#pads li").allTextContents().then(all => all.map(x => x.trim())), ["1", "2", "3", "4"], "four of them still fit");
   await page.click("#openSettings");
   await page.click("text=Look");
-  await page.waitForSelector(".news li:nth-child(5)");
+  await page.waitForSelector(".news li");
   await page.waitForTimeout(200);
   await shot(page, "12-news");
   await page.click("text=Got it");

@@ -79,6 +79,7 @@ namespace GameImprovements.Extras
                 bool wet = cause == CauseOfDeath.Accident || cause == CauseOfDeath.Other && (float)victim.Position.y < (float)SceneBounds.WaterHeight + 2f;
                 if (!known && hitBy == null && wet && Pulled(victim.Id) is var who && who != 0) { killer = who; tool = Icon("Blink gun"); }
                 Fall fall = tool == null && hitBy == null && (cause == CauseOfDeath.Accident || at.y < (float)SceneBounds.WaterHeight + 2f) ? Where(at) : Fall.No;
+                if (fall != Fall.No && (!known || killer == victim.Id) && Shover(victim.Id) is { player: not 0 } by) { killer = by.player; tool = Icon(by.name); }
                 // Now, not when it is shown: whatever hit them may be gone by then.
                 if (fall == Fall.No && tool == null) tool = Weapon(PlayerHandler.Get().GetPlayer(killer) ?? victim, cause, hitBy);
                 news.Add((victim.Id, killer, cause, hitBy == null ? "-" : Eyes.Plain(hitBy.name), fall, tool, Time.time));
@@ -106,6 +107,27 @@ namespace GameImprovements.Extras
         {
             private static void Postfix(Boulder __instance) { if (thrower != 0) threw[__instance.gameObject.GetInstanceID()] = (thrower, Time.time); }
         }
+
+        // Somebody who is shoved and never stands again until the water has them didn't just fall.
+        private const float Hard = 9f;
+        private static readonly Dictionary<int, (Vector2 push, float at)> pushed = new Dictionary<int, (Vector2, float)>();
+        private static readonly Dictionary<int, (int player, string name, float at)> shoved = new Dictionary<int, (int, string, float)>();
+
+        private static void Watch(SlimeController slime)
+        {
+            if (!slime.TryGetComponent(out PlayerBody body)) return;
+            int me = slime.playerNumber;
+            Vector2 push = Eyes.V(body.externalVelocity);
+            bool same = pushed.TryGetValue(me, out var before) && Time.time - before.at < 0.12f; // coming out of an ability isn't a shove
+            pushed[me] = (push, Time.time);
+            if (!same || (push - before.push).magnitude < Hard || push.magnitude < before.push.magnitude + Hard * 0.5f) return;
+            float mine = busy.TryGetValue(me, out var own) ? own.at : -99f;
+            var others = busy.Where(b => b.Key != me && Time.time - b.Value.at < 1.3f && b.Value.at >= mine).ToList();
+            if (others.Count == 1) shoved[me] = (others[0].Key, others[0].Value.name, Time.time); // with two it could have been either
+        }
+
+        private static (int player, string name) Shover(int victim) =>
+            shoved.TryGetValue(victim, out var by) && Time.time - by.at < 4.5f && (!stood.TryGetValue(victim, out var last) || last.at < by.at + 0.5f) ? (by.player, by.name) : (0, "");
 
         // Somebody whose platform was blinked away and who fell into the water: that is the Blink gun's work.
         private static readonly Dictionary<int, (int player, float at)> gone = new Dictionary<int, (int, float)>();
@@ -151,7 +173,7 @@ namespace GameImprovements.Extras
             if (name.StartsWith("Spike", StringComparison.Ordinal))
             {
                 int last = 0;
-                float when = Time.unscaledTime - 5f;
+                float when = Time.time - 5f;
                 foreach (var pair in busy) if (pair.Value.name == "Spike" && pair.Value.at > when) { when = pair.Value.at; last = pair.Key; }
                 return last;
             }
@@ -161,7 +183,7 @@ namespace GameImprovements.Extras
 
         internal static void Tick()
         {
-            if (GameSession.inMenus) { news.Clear(); threw.Clear(); bombs.Clear(); gone.Clear(); stood.Clear(); Clear(); return; }
+            if (GameSession.inMenus) { news.Clear(); threw.Clear(); bombs.Clear(); gone.Clear(); stood.Clear(); pushed.Clear(); shoved.Clear(); busy.Clear(); Clear(); return; }
             List<MonoUpdatable> all = Updater.updatables;
             for (int i = 0; i < all.Count; i++)
             {
@@ -173,12 +195,13 @@ namespace GameImprovements.Extras
                 if (!(all[i] is SlimeController slime) || slime == null) continue;
                 if (slime.gameObject.activeInHierarchy)
                 {
+                    Watch(slime);
                     if (slime.GetComponent<PlayerPhysics>() is { } legs && legs != null && legs.IsGrounded() && legs.getAttachedGround() is { } ground && ground != null)
                         stood[slime.playerNumber] = (ground.gameObject.GetInstanceID(), Time.time);
                     continue;
                 }
                 for (int k = 0; k < slime.abilities.Count; k++)
-                    if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.unscaledTime);
+                    if (slime.abilities[k] is { } ability && ability != null && ability.gameObject.activeInHierarchy) busy[slime.playerNumber] = (Eyes.Plain(ability.gameObject.name), Time.time);
             }
             foreach (var (victim, killer, cause, thing, fall, tool, when) in news) Tell(victim, killer, cause, thing, fall, tool, when);
             news.Clear();
@@ -224,7 +247,7 @@ namespace GameImprovements.Extras
                 }
             }
             if (killer == null) return null;
-            if (busy.TryGetValue(killer.Id, out var last) && Time.unscaledTime - last.at < 2.5f) return Named(last.name);
+            if (busy.TryGetValue(killer.Id, out var last) && Time.time - last.at < 2.5f) return Named(last.name);
             return null;
         }
 
@@ -242,7 +265,7 @@ namespace GameImprovements.Extras
             Player victim = PlayerHandler.Get().GetPlayer(victimId), killer = PlayerHandler.Get().GetPlayer(killerId);
             if (victim == null) return;
             if (killer == victim) killer = null!;
-            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(fall != Fall.No ? fall.ToString().ToLowerInvariant() : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {thing})");
+            Told.Add($"{(killer == null ? "" : "P" + killer.Id + " ")}[{(fall != Fall.No && killer != null ? weapon?.name + " > " : "")}{(fall != Fall.No ? fall.ToString().ToLowerInvariant() : weapon?.name ?? "?")}] P{victim.Id}  ({cause}, {thing})");
 
             Last = new Out { Victim = victim.Id, Killer = killer == null ? 0 : killer.Id, Fall = fall, At = when, Cause = cause, Tool = weapon?.sprite };
             Board.Heard(Last, weapon?.name);
@@ -276,12 +299,13 @@ namespace GameImprovements.Extras
             RectTransform root = Box(parent, "line", Vector2.zero);
             Image back = Draw(root, fill!, new Color(0.16f, 0.22f, 0.42f, 0.88f), 0f, 0f, 0f), rim = Draw(root, edge!, Tint(killer ?? victim), 0f, 0f, 0f);
             if (killer != null) { Slime(root, killer, x, null); x += 62f; }
-            bool fell = hit.Fall != Fall.No;
-            Sprite sign = hit.Fall switch { Fall.Water => drop!, Fall.Space => moon!, Fall.Away => away!, _ => hit.Tool ?? cross! };
-            Color tint = hit.Fall switch { Fall.Water => new Color(0.45f, 0.8f, 1f), Fall.Space => new Color(1f, 0.89f, 0.5f), _ => Color.white };
+            bool pushed = hit.Fall != Fall.No && killer != null && hit.Tool != null, fell = hit.Fall != Fall.No && !pushed;
+            Sprite sign = pushed ? hit.Tool! : hit.Fall switch { Fall.Water => drop!, Fall.Space => moon!, Fall.Away => away!, _ => hit.Tool ?? cross! };
+            Color tint = pushed ? Color.white : hit.Fall switch { Fall.Water => new Color(0.45f, 0.8f, 1f), Fall.Space => new Color(1f, 0.89f, 0.5f), _ => Color.white };
             Image what = Draw(root, sign, tint, fell ? x + 3f : x - 6f, fell ? 44f : 62f, fell ? 44f : 62f);
             what.preserveAspect = true;
             x += 58f;
+            if (pushed) { Draw(root, hit.Fall switch { Fall.Water => drop!, Fall.Space => moon!, _ => away! }, hit.Fall switch { Fall.Water => new Color(0.45f, 0.8f, 1f), Fall.Space => new Color(1f, 0.89f, 0.5f), _ => Color.white }, x, 40f, 40f); x += 44f; }
             Slime(root, victim, x, hit.Cause);
             foreach (var (who, how) in hit.Also) if (PlayerHandler.Get().GetPlayer(who) is { } next) { x += 50f; Slime(root, next, x, how); }
             x += 56f + 14f;

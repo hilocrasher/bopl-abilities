@@ -109,6 +109,25 @@ namespace BoplAbilities.SelfTest
             yield return Press(At(1, 0.12), 5); yield return WaitFor(() => Count<AirRaid>() > 0, 100); yield return 40; yield return Photo("m09-flare"); yield return 36; yield return Photo("m10-plane"); yield return 16; yield return Photo("m11-bombs"); yield return 50; Check(!Foe.IsAlive, "the bombs get them"); yield return 150; Check(Count<AirRaid>() == 0 && Count<Shell>() == 0, "nothing stays behind"); yield return 60;
         }
 
+        private static List<string> Told => (List<string>)HarmonyLib.AccessTools.Field(HarmonyLib.AccessTools.TypeByName("GameImprovements.Extras.Feed"), "Told").GetValue(null);
+
+        /// <summary>Shoving somebody into the water is a kill, falling in by yourself isn't anybody's.</summary>
+        internal static IEnumerator Shoves()
+        {
+            foreach (string name in new[] { "Gust", RocketFist.Name, "Charged Card", "Repulsor" })
+            {
+                yield return Begin(name, At(name == "Gust" ? 9 : 5, -3), At(11, -3)); Told.Clear();
+                yield return Press(At(1, name == "Repulsor" ? 1.2 : 0.35), name == "Charged Card" ? 90 : 8);
+                yield return 12; yield return Photo("p-" + name.Replace(" ", ""));
+                yield return WaitFor(() => !Foe.IsAlive, 260); yield return 4; yield return Photo("p-" + name.Replace(" ", "") + "-told"); string last = Told.LastOrDefault() ?? "nothing";
+                Check(!Foe.IsAlive && last.StartsWith($"P{Me.Id} [") && last.Contains($"P{Foe.Id}"), $"{name}: {last}"); yield return 100;
+            }
+            // By their own doing, while I only use something harmless.
+            yield return Begin("Smoke", Middle, At(11, -3)); Told.Clear(); yield return Press(At(-1, 0.4), 6);
+            TestArena.Do(() => Crowd.Put(Form(Foe)!, At(19.5, 3), Vec2.zero)); yield return WaitFor(() => !Foe.IsAlive, 200); yield return 4;
+            Check(!Foe.IsAlive && Told.LastOrDefault()?.StartsWith("[water]") == true, "falling in alone: " + (Told.LastOrDefault() ?? "nothing")); yield return 100;
+        }
+
         internal static IEnumerator Army2()
         {
             yield return Begin(Shotgun.Name, Middle, Middle + At(4.4, 0));

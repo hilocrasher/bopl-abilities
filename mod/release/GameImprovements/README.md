@@ -10,7 +10,7 @@ Makes Bopl Battle nicer to play, with a mouse and alone.
 - **Score:** Wins, kills, deaths, streak and favorite weapon in the exit menu and after every round. You can start it over, and skip maps you don't like.
 - **Final kill replay:** Every round ends with its last hit again, in slow motion and close up. Jump skips it.
 - **Graphics:** Full-size pictures, smooth edges, glow, soft shadows and richer colors. Platforms stay sharp when they grow.
-- **Extras:** Your abilities, color and keys are still there after a restart, and a small list shows who got whom. The seconds until your abilities are ready are written on them. When only bots are left, the rest of the round plays faster.
+- **Extras:** Your abilities, color and keys are still there after a restart, and a small list shows who got whom, also when somebody was pushed into the water. The seconds until your abilities are ready are written on them. When only bots are left, the rest of the round plays faster.
 - **Two on one computer, online:** whoever opens the lobby can have a second player right next to them, together with friends online. Press **A** on another controller, or click the free seat. Everyone needs the same version.
 - **Friends:** Your own friends list inside the game. Press **invite friend**, then **add friend**, and give a friend your code. One of you enters it once, and you're on each other's list. Anybody you play with shows up by themselves. You see who's on and what they're doing, and you can **join**, **invite** or **wave**. No Steam window needed.
 - **Controller on a Mac:** BoplLauncher reads your controller itself and hands its buttons to the game.

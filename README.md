@@ -121,7 +121,7 @@ To practice, switch on **Test arena** under **Tune**, start a local match alone,
 - **Ability sets:** save four sets next to your abilities. Hold one to save it, press it or **1** to **4** to use it.
 - **Score:** wins, kills, deaths, streak and favorite weapon in the exit menu and after every round. You can start it over, and skip maps you don't like.
 - **Connection:** online you see how good it is, and who everybody is waiting for.
-- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom. The seconds until your abilities are ready are written on them. When only bots are left, the rest of the round plays faster.
+- **Extras:** your abilities, color and keys are still there after a restart, and a small list shows who got whom, also when somebody was pushed into the water. The seconds until your abilities are ready are written on them. When only bots are left, the rest of the round plays faster.
 
 It changes nothing about the rules of a match, so everyone can set it up the way they like. Press **Tune** next to it in the launcher to switch any part off.
 

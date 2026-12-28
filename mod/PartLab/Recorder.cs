@@ -295,7 +295,10 @@ namespace AbilityWorkshop.PartLab
                         var points = new Vector3[line.positionCount];
                         line.GetPositions(points);
                         if (!line.useWorldSpace) for (int i = 0; i < points.Length; i++) points[i] = line.transform.TransformPoint(points[i]);
-                        int step = Mathf.Max(1, points.Length / 14);
+                        // A straight one is one piece, or its ripples turn into steps.
+                        Vector2 first = points[0], along = ((Vector2)points[points.Length - 1] - first).normalized;
+                        bool straight = points.All(p => Mathf.Abs(along.x * (p.y - first.y) - along.y * (p.x - first.x)) < 0.05f);
+                        int step = straight ? points.Length - 1 : Mathf.Max(1, points.Length / 14);
                         for (int i = 0; i + 1 < points.Length; i += step)
                         {
                             Vector2 a = (Vector2)points[i] - zero, b = (Vector2)points[Mathf.Min(points.Length - 1, i + step)] - zero;

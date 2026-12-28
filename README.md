@@ -2,8 +2,8 @@
 
 Three mods for [Bopl Battle](https://store.steampowered.com/app/1686940/Bopl_Battle/), and an app that installs them and starts the game:
 
-- **BoplAbilities:** eight Avengers-inspired abilities, twelve more of our own, and six Infinity Stones.
-- **Game Improvements:** bots that play like people, easier mouse aiming, a final kill replay, and nicer graphics.
+- **BoplAbilities:** forty-one new abilities, some of them inspired by the Avengers, and six Infinity Stones to collect.
+- **Game Improvements:** bots that play like people, easier mouse aiming, controllers you can feel, a final kill replay, and nicer graphics.
 - **Ability Workshop:** win coins, buy parts, and build your own abilities.
 
 Everyone needs their own copy of Bopl Battle on Steam.
